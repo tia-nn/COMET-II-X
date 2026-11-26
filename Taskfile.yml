@@ -1,0 +1,54 @@
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+
+# ルートのTaskfile。各ディレクトリの手順はそれぞれのTaskfile.ymlに書き、ここではincludeしてまとめるだけ。
+# 入口は`npm test`（= `task test`）と`npm run lint`（= `task lint`）。CIも同じ入口を呼ぶ。
+version: "3"
+
+output:
+  group:
+    error_only: true
+
+includes:
+  sim:
+    taskfile: ./sim/Taskfile.yml
+    dir: ./sim
+  tests:
+    taskfile: ./tests/Taskfile.yml
+    dir: ./tests
+
+tasks:
+  build:
+    desc: Build the simulator core
+    deps:
+      - sim:build
+
+  test:
+    desc: Run all tests
+    deps:
+      - tests:test
+
+  # フォーマッタ・リンターはHaxeのソースすべて（sim/とtests/）にまとめてかける。
+  # 設定はルートのhxformat.json（formatterが対象ファイルから親ディレクトリへ探す）と
+  # checkstyle.json（checkstyleが作業ディレクトリ＝ルートから読む）
+  format:
+    desc: Format all Haxe sources in place
+    cmds:
+      - npm exec haxelib run formatter -- -s sim -s tests
+
+  format-check:
+    desc: Check that all Haxe sources are formatted (fails on diff)
+    cmds:
+      - npm exec haxelib run formatter -- --check -s sim -s tests
+
+  checkstyle:
+    desc: Run haxe-checkstyle on all Haxe sources
+    cmds:
+      # --exitcode: 重大度がERRORの違反の数を終了コードにする（WARNING・INFOは数えない）。
+      # そのためcheckstyle.jsonでは既定の重大度をERRORにしている
+      - npm exec haxelib run checkstyle -- --exitcode --nostyle -s sim -s tests
+
+  lint:
+    desc: Check formatting and run checkstyle
+    deps:
+      - format-check
+      - checkstyle

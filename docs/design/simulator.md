@@ -102,9 +102,13 @@ tests/               テスト（Claude が書く。docs/design/test.md）
 
 | 道具 | 版、選択 |
 |---|---|
-| Haxe | 4.3 系（今は 4.3.7） |
+| Haxe | 4.3.7。lix で版とライブラリを固定する（`.haxerc`、`haxe_libraries/`） |
 | Node.js | テストの実行器とフロントエンドの開発に使う（今は v26） |
 | JS のパッケージマネージャ | npm |
+| タスクランナー | Task（`Taskfile.yml`。ルートから `sim/` と `tests/` の Taskfile を include する） |
+| Haxe のライブラリ | utest（テスト）、hxnodejs（テストの実行器から Node.js の API を使う）、formatter、checkstyle |
+
+構成は、別のプロジェクト（rawpdf）の Haxe 周りの構成を移したもの。コマンドの一覧と、フォーマッタ・リンターの設定の意図は CLAUDE.md に書く。
 
 ### 4.3 Haxe の出力の渡し方（決定）
 
@@ -139,5 +143,3 @@ export const Machine = __hx.Machine;   // @:expose したものを 1 行ずつ�
 |---|---|
 | 包む手順の置き場所 | `.hxml` の後に走らせる小さなスクリプトにするか、`package.json` のスクリプトにまとめるか |
 | 型定義の置き場所 | `sim/dist/` に一緒に置くか（その場合 `dist/` はコミットしないので、手書きの `.d.ts` は別の場所から写す）、`web/` 側に置くか |
-| テストの実行器のファイル読み込み | Node.js のファイル API を、hxnodejs（haxelib。12.2.0 がインストールできることは確認した）で使うか、最小限の extern を書くか。テストの道具なので Claude が決めて test.md に書く |
-| ビルドの入口 | `haxe` と `npm` のコマンドを、直下の `package.json` のスクリプトにまとめるか |

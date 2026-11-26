@@ -1,0 +1,17 @@
+# エディタ（vshaxe）の補完・エラー表示専用。ビルドやテストには使わない。
+#
+# コア（sim/src）とテスト（tests/runner）を1つのクラスパスに並べ、どのファイルを開いても同じ設定で型検査されるようにする。
+# パスはリポジトリのルートから解決される。
+
+--class-path sim/src
+--class-path tests/runner
+
+# テスト
+--library utest
+--library hxnodejs
+--main TestMain
+
+--macro nullSafety("comet2x", Strict)
+
+--js bin/display.js
+--no-output

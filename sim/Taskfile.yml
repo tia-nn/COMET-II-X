@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+
+# シミュレータのコア（Haxe）のタスク。ルートのTaskfile.ymlから`sim`という名前空間でincludeされ、
+# `task sim:build`のように呼ぶ。作業ディレクトリはinclude側の`dir`でsim/に固定される。
+version: "3"
+
+output:
+  group:
+    error_only: true
+
+tasks:
+  build:
+    desc: Type-check the core and emit JS (build.hxml)
+    cmds:
+      - npm exec haxe build.hxml

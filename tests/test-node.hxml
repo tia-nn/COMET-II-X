@@ -1,0 +1,8 @@
+# テストの実行器（utest）を、コアのソースと一緒に1つのJSにビルドする。Node.jsで動かす。
+--class-path ../sim/src
+--class-path runner
+--library utest
+--library hxnodejs
+--main TestMain
+--macro nullSafety("comet2x", Strict)
+--js bin/test.js

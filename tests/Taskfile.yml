@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+
+# テストのタスク。ルートのTaskfile.ymlから`tests`という名前空間でincludeされ、
+# `task tests:test`のように呼ぶ。作業ディレクトリはinclude側の`dir`でtests/に固定される。
+# テストはNode.js（JSターゲット）で動かす（docs/design/simulator.md 1.2節）。
+version: "3"
+
+output:
+  group:
+    error_only: true
+
+tasks:
+  test-build:
+    desc: Build tests for Node
+    cmds:
+      - npm exec haxe test-node.hxml
+
+  test:
+    desc: Run tests on Node
+    deps:
+      - test-build
+    cmds:
+      - node bin/test.js

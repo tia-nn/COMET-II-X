@@ -1,1 +1,10 @@
+### Node ###
+node_modules/
+
+### Haxe ###
+bin/
+# コアのJS出力（docs/design/simulator.md 4.1節）
+sim/dist/
+
+### Obsidian ###
 .obsidian

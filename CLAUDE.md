@@ -56,7 +56,25 @@ COMET II/X: IPA の COMET II を OS 向けに拡張したシステム。CPU（CO
   - `sim/`: Haxe のコア（ユーザーが書く）。JS の出力は `sim/dist/`（コミットしない）。
   - `web/`: Vite + React のフロントエンド（ユーザーが書く）。
   - `tests/`: テスト（Claude が書く）。`tests/programs/` に手書きのテストプログラム、`tests/runner/` に Haxe のテストの実行器。
-- 道具: Haxe 4.3 系、Node.js、npm。
-- ビルドの方法とテストの実行方法のコマンドは、まだ決まっていない。決まったらここに書き足す。
+- 道具: Haxe 4.3.7（lix で固定。`.haxerc` と `haxe_libraries/`）、Node.js、npm、Task（`Taskfile.yml`）。構成は rawpdf から移した。
+- コマンド（初回は `npm install` と `npx lix download`）:
+  - `npx task build`: コアを型検査して `sim/dist/comet2x.js` に出力する（`sim/build.hxml`）
+  - `npm test`: テストを Node.js で動かす（`tests/test-node.hxml`。utest と hxnodejs を使う）
+  - `npm run lint`: フォーマットの検査と checkstyle。pre-commit（`.githooks/`）と CI でも走る
+  - `npx task format`: Haxe のソースを整形する
+- テストの入口は `tests/runner/TestMain.hx`。テストクラスを足したら、そこの配列に加える。
+- コア（`comet2x` パッケージ）は null safety（`nullSafety(Strict)`）の下で書く。`sim/build.hxml`、`tests/test-node.hxml`、`display.hxml`（エディタ）で有効にしている。
+
+### フォーマッタ・リンターの設定の意図
+
+`hxformat.json`・`checkstyle.json`（ルート）は JSON でコメントを書けないため、意図をここに書く。rawpdf と同じ設定。
+
+- `hxformat.json` は空（haxe-formatter の既定どおり。タブインデント・1 行 160 文字）。ファイルを置くのは、親ディレクトリへの設定探索をここで止めるため。
+- 整形（空白・空行・インデント・波括弧の位置・行の長さ）は formatter だけが決める。checkstyle の同種のチェックは、判定の食い違いを避けるため外している。
+- checkstyle の既定の重大度は `ERROR`。`--exitcode` は ERROR の違反しか数えないので、有効にしたチェックはすべて CI を落とす。警告にとどめたいチェックだけ個別に `severity` を下げる。
+- 外しているチェック: 型注釈を求めるもの（`Return`・`VarTypeHint`・`Type`）、ドキュメントコメントを求めるもの（`FieldDocComment`・`TypeDocComment`・`DocCommentStyle`）、誤検出の多いもの（`MagicNumber`・`CyclomaticComplexity`・`ReturnCount`・`TODOComment`・`AvoidTernaryOperator`・`MultipleStringLiterals`・`CodeSimilarity`・`CommentedOutCode`）。命令のデコードのような大きな `switch` や、ビット値の定数が普通に出てくるため。
+- `Trace` は警告（`WARNING`）に下げている。実装中のデバッグ出力で CI を落とさないため。
+- 命名: 普通のフィールドは camelCase、enum のコンストラクタは PascalCase。abstract のフィールドはどちらも許す。`static inline` の定数は UPPER_CASE、`static final` は UPPER_CASE と camelCase のどちらも許す。
+- VS Code の haxe-checkstyle 拡張が同梱する checkstyle は、lix で固定した版より古いことがある。結果が食い違ったら `npm run lint` を正とする。
 - コミットは、ユーザーに頼まれたときだけ行う。`.obsidian/` はコミットしない。
 - ユーザーとのやり取りは日本語で行う。

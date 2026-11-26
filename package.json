@@ -1,0 +1,13 @@
+{
+  "name": "comet2x",
+  "private": true,
+  "scripts": {
+    "prepare": "git config core.hooksPath .githooks",
+    "test": "task test",
+    "lint": "task lint"
+  },
+  "devDependencies": {
+    "@go-task/cli": "^3.54.0",
+    "lix": "^17.0.4-alpha.0"
+  }
+}
