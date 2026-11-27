@@ -1,0 +1,539 @@
+// 04_logic: AND、OR、XOR
+//
+// r,adr,x の形と r1,r2 の形の両方で確かめる。SF・ZF は結果で決まり、OF は 0。
+// 前の FR は OF = 1、SF = 1 にしておく。
+//
+// 終了コード: 0 は成功。それ以外は、失敗した検査の番号（下の「check n」）。
+// GR0 に検査の番号を置き、失敗したら FAIL で GR0 を電源（#FF01）に書く。GR5〜GR7 は検査の道具が使う。
+
+
+// check 1: AND GR1,=#FF00（GR1 = #F0F0）→ #F000、OF=0 SF=1 ZF=0
+@0010
+1200 // 0010:        LAD   GR0,#0001
+0001
+1250 // 0012:        LAD   GR5,#7FFF
+7FFF
+1260 // 0014:        LAD   GR6,#0001
+0001
+2456 // 0016:        ADDA  GR5,GR6
+1210 // 0017:        LAD   GR1,#F0F0
+F0F0
+3010 // 0019:        AND   GR1,=#FF00
+01F0
+6600 // 001B:        JOV   FAIL
+01EE
+6100 // 001D:        JMI   L1
+0021
+6400 // 001F:        JUMP  FAIL
+01EE
+6300 // 0021: L1     JZE   FAIL
+01EE
+1270 // 0023:        LAD   GR7,#F000
+F000
+4517 // 0025:        CPL   GR1,GR7
+6200 // 0026:        JNZ   FAIL
+01EE
+
+// check 2: AND GR1,GR2（GR1 = #F0F0、GR2 = #FF00）→ #F000、OF=0 SF=1 ZF=0。GR2 は変えない
+1200 // 0028:        LAD   GR0,#0002
+0002
+1250 // 002A:        LAD   GR5,#7FFF
+7FFF
+1260 // 002C:        LAD   GR6,#0001
+0001
+2456 // 002E:        ADDA  GR5,GR6
+1210 // 002F:        LAD   GR1,#F0F0
+F0F0
+1220 // 0031:        LAD   GR2,#FF00
+FF00
+3412 // 0033:        AND   GR1,GR2
+6600 // 0034:        JOV   FAIL
+01EE
+6100 // 0036:        JMI   L2
+003A
+6400 // 0038:        JUMP  FAIL
+01EE
+6300 // 003A: L2     JZE   FAIL
+01EE
+1270 // 003C:        LAD   GR7,#F000
+F000
+4517 // 003E:        CPL   GR1,GR7
+6200 // 003F:        JNZ   FAIL
+01EE
+1270 // 0041:        LAD   GR7,#FF00
+FF00
+4527 // 0043:        CPL   GR2,GR7
+6200 // 0044:        JNZ   FAIL
+01EE
+
+// check 3: AND GR1,=#F0F0（GR1 = #0F0F）→ #0000、OF=0 SF=0 ZF=1
+1200 // 0046:        LAD   GR0,#0003
+0003
+1250 // 0048:        LAD   GR5,#7FFF
+7FFF
+1260 // 004A:        LAD   GR6,#0001
+0001
+2456 // 004C:        ADDA  GR5,GR6
+1210 // 004D:        LAD   GR1,#0F0F
+0F0F
+3010 // 004F:        AND   GR1,=#F0F0
+01F1
+6600 // 0051:        JOV   FAIL
+01EE
+6100 // 0053:        JMI   FAIL
+01EE
+6300 // 0055:        JZE   L3
+0059
+6400 // 0057:        JUMP  FAIL
+01EE
+1270 // 0059: L3     LAD   GR7,#0000
+0000
+4517 // 005B:        CPL   GR1,GR7
+6200 // 005C:        JNZ   FAIL
+01EE
+
+// check 4: AND GR1,GR2（GR1 = #0F0F、GR2 = #F0F0）→ #0000、OF=0 SF=0 ZF=1。GR2 は変えない
+1200 // 005E:        LAD   GR0,#0004
+0004
+1250 // 0060:        LAD   GR5,#7FFF
+7FFF
+1260 // 0062:        LAD   GR6,#0001
+0001
+2456 // 0064:        ADDA  GR5,GR6
+1210 // 0065:        LAD   GR1,#0F0F
+0F0F
+1220 // 0067:        LAD   GR2,#F0F0
+F0F0
+3412 // 0069:        AND   GR1,GR2
+6600 // 006A:        JOV   FAIL
+01EE
+6100 // 006C:        JMI   FAIL
+01EE
+6300 // 006E:        JZE   L4
+0072
+6400 // 0070:        JUMP  FAIL
+01EE
+1270 // 0072: L4     LAD   GR7,#0000
+0000
+4517 // 0074:        CPL   GR1,GR7
+6200 // 0075:        JNZ   FAIL
+01EE
+1270 // 0077:        LAD   GR7,#F0F0
+F0F0
+4527 // 0079:        CPL   GR2,GR7
+6200 // 007A:        JNZ   FAIL
+01EE
+
+// check 5: AND GR1,=#FFFF（GR1 = #1234）→ #1234、OF=0 SF=0 ZF=0
+1200 // 007C:        LAD   GR0,#0005
+0005
+1250 // 007E:        LAD   GR5,#7FFF
+7FFF
+1260 // 0080:        LAD   GR6,#0001
+0001
+2456 // 0082:        ADDA  GR5,GR6
+1210 // 0083:        LAD   GR1,#1234
+1234
+3010 // 0085:        AND   GR1,=#FFFF
+01F2
+6600 // 0087:        JOV   FAIL
+01EE
+6100 // 0089:        JMI   FAIL
+01EE
+6300 // 008B:        JZE   FAIL
+01EE
+1270 // 008D:        LAD   GR7,#1234
+1234
+4517 // 008F:        CPL   GR1,GR7
+6200 // 0090:        JNZ   FAIL
+01EE
+
+// check 6: AND GR1,GR2（GR1 = #1234、GR2 = #FFFF）→ #1234、OF=0 SF=0 ZF=0。GR2 は変えない
+1200 // 0092:        LAD   GR0,#0006
+0006
+1250 // 0094:        LAD   GR5,#7FFF
+7FFF
+1260 // 0096:        LAD   GR6,#0001
+0001
+2456 // 0098:        ADDA  GR5,GR6
+1210 // 0099:        LAD   GR1,#1234
+1234
+1220 // 009B:        LAD   GR2,#FFFF
+FFFF
+3412 // 009D:        AND   GR1,GR2
+6600 // 009E:        JOV   FAIL
+01EE
+6100 // 00A0:        JMI   FAIL
+01EE
+6300 // 00A2:        JZE   FAIL
+01EE
+1270 // 00A4:        LAD   GR7,#1234
+1234
+4517 // 00A6:        CPL   GR1,GR7
+6200 // 00A7:        JNZ   FAIL
+01EE
+1270 // 00A9:        LAD   GR7,#FFFF
+FFFF
+4527 // 00AB:        CPL   GR2,GR7
+6200 // 00AC:        JNZ   FAIL
+01EE
+
+// check 7: OR GR1,=#00F0（GR1 = #0F00）→ #0FF0、OF=0 SF=0 ZF=0
+1200 // 00AE:        LAD   GR0,#0007
+0007
+1250 // 00B0:        LAD   GR5,#7FFF
+7FFF
+1260 // 00B2:        LAD   GR6,#0001
+0001
+2456 // 00B4:        ADDA  GR5,GR6
+1210 // 00B5:        LAD   GR1,#0F00
+0F00
+3110 // 00B7:        OR    GR1,=#00F0
+01F3
+6600 // 00B9:        JOV   FAIL
+01EE
+6100 // 00BB:        JMI   FAIL
+01EE
+6300 // 00BD:        JZE   FAIL
+01EE
+1270 // 00BF:        LAD   GR7,#0FF0
+0FF0
+4517 // 00C1:        CPL   GR1,GR7
+6200 // 00C2:        JNZ   FAIL
+01EE
+
+// check 8: OR GR1,GR2（GR1 = #0F00、GR2 = #00F0）→ #0FF0、OF=0 SF=0 ZF=0。GR2 は変えない
+1200 // 00C4:        LAD   GR0,#0008
+0008
+1250 // 00C6:        LAD   GR5,#7FFF
+7FFF
+1260 // 00C8:        LAD   GR6,#0001
+0001
+2456 // 00CA:        ADDA  GR5,GR6
+1210 // 00CB:        LAD   GR1,#0F00
+0F00
+1220 // 00CD:        LAD   GR2,#00F0
+00F0
+3512 // 00CF:        OR    GR1,GR2
+6600 // 00D0:        JOV   FAIL
+01EE
+6100 // 00D2:        JMI   FAIL
+01EE
+6300 // 00D4:        JZE   FAIL
+01EE
+1270 // 00D6:        LAD   GR7,#0FF0
+0FF0
+4517 // 00D8:        CPL   GR1,GR7
+6200 // 00D9:        JNZ   FAIL
+01EE
+1270 // 00DB:        LAD   GR7,#00F0
+00F0
+4527 // 00DD:        CPL   GR2,GR7
+6200 // 00DE:        JNZ   FAIL
+01EE
+
+// check 9: OR GR1,=#0000（GR1 = #0000）→ #0000、OF=0 SF=0 ZF=1
+1200 // 00E0:        LAD   GR0,#0009
+0009
+1250 // 00E2:        LAD   GR5,#7FFF
+7FFF
+1260 // 00E4:        LAD   GR6,#0001
+0001
+2456 // 00E6:        ADDA  GR5,GR6
+1210 // 00E7:        LAD   GR1,#0000
+0000
+3110 // 00E9:        OR    GR1,=#0000
+01F4
+6600 // 00EB:        JOV   FAIL
+01EE
+6100 // 00ED:        JMI   FAIL
+01EE
+6300 // 00EF:        JZE   L5
+00F3
+6400 // 00F1:        JUMP  FAIL
+01EE
+1270 // 00F3: L5     LAD   GR7,#0000
+0000
+4517 // 00F5:        CPL   GR1,GR7
+6200 // 00F6:        JNZ   FAIL
+01EE
+
+// check 10: OR GR1,GR2（GR1 = #0000、GR2 = #0000）→ #0000、OF=0 SF=0 ZF=1。GR2 は変えない
+1200 // 00F8:        LAD   GR0,#000A
+000A
+1250 // 00FA:        LAD   GR5,#7FFF
+7FFF
+1260 // 00FC:        LAD   GR6,#0001
+0001
+2456 // 00FE:        ADDA  GR5,GR6
+1210 // 00FF:        LAD   GR1,#0000
+0000
+1220 // 0101:        LAD   GR2,#0000
+0000
+3512 // 0103:        OR    GR1,GR2
+6600 // 0104:        JOV   FAIL
+01EE
+6100 // 0106:        JMI   FAIL
+01EE
+6300 // 0108:        JZE   L6
+010C
+6400 // 010A:        JUMP  FAIL
+01EE
+1270 // 010C: L6     LAD   GR7,#0000
+0000
+4517 // 010E:        CPL   GR1,GR7
+6200 // 010F:        JNZ   FAIL
+01EE
+1270 // 0111:        LAD   GR7,#0000
+0000
+4527 // 0113:        CPL   GR2,GR7
+6200 // 0114:        JNZ   FAIL
+01EE
+
+// check 11: OR GR1,=#0001（GR1 = #8000）→ #8001、OF=0 SF=1 ZF=0
+1200 // 0116:        LAD   GR0,#000B
+000B
+1250 // 0118:        LAD   GR5,#7FFF
+7FFF
+1260 // 011A:        LAD   GR6,#0001
+0001
+2456 // 011C:        ADDA  GR5,GR6
+1210 // 011D:        LAD   GR1,#8000
+8000
+3110 // 011F:        OR    GR1,=#0001
+01F5
+6600 // 0121:        JOV   FAIL
+01EE
+6100 // 0123:        JMI   L7
+0127
+6400 // 0125:        JUMP  FAIL
+01EE
+6300 // 0127: L7     JZE   FAIL
+01EE
+1270 // 0129:        LAD   GR7,#8001
+8001
+4517 // 012B:        CPL   GR1,GR7
+6200 // 012C:        JNZ   FAIL
+01EE
+
+// check 12: OR GR1,GR2（GR1 = #8000、GR2 = #0001）→ #8001、OF=0 SF=1 ZF=0。GR2 は変えない
+1200 // 012E:        LAD   GR0,#000C
+000C
+1250 // 0130:        LAD   GR5,#7FFF
+7FFF
+1260 // 0132:        LAD   GR6,#0001
+0001
+2456 // 0134:        ADDA  GR5,GR6
+1210 // 0135:        LAD   GR1,#8000
+8000
+1220 // 0137:        LAD   GR2,#0001
+0001
+3512 // 0139:        OR    GR1,GR2
+6600 // 013A:        JOV   FAIL
+01EE
+6100 // 013C:        JMI   L8
+0140
+6400 // 013E:        JUMP  FAIL
+01EE
+6300 // 0140: L8     JZE   FAIL
+01EE
+1270 // 0142:        LAD   GR7,#8001
+8001
+4517 // 0144:        CPL   GR1,GR7
+6200 // 0145:        JNZ   FAIL
+01EE
+1270 // 0147:        LAD   GR7,#0001
+0001
+4527 // 0149:        CPL   GR2,GR7
+6200 // 014A:        JNZ   FAIL
+01EE
+
+// check 13: XOR GR1,=#0F0F（GR1 = #FFFF）→ #F0F0、OF=0 SF=1 ZF=0
+1200 // 014C:        LAD   GR0,#000D
+000D
+1250 // 014E:        LAD   GR5,#7FFF
+7FFF
+1260 // 0150:        LAD   GR6,#0001
+0001
+2456 // 0152:        ADDA  GR5,GR6
+1210 // 0153:        LAD   GR1,#FFFF
+FFFF
+3210 // 0155:        XOR   GR1,=#0F0F
+01F6
+6600 // 0157:        JOV   FAIL
+01EE
+6100 // 0159:        JMI   L9
+015D
+6400 // 015B:        JUMP  FAIL
+01EE
+6300 // 015D: L9     JZE   FAIL
+01EE
+1270 // 015F:        LAD   GR7,#F0F0
+F0F0
+4517 // 0161:        CPL   GR1,GR7
+6200 // 0162:        JNZ   FAIL
+01EE
+
+// check 14: XOR GR1,GR2（GR1 = #FFFF、GR2 = #0F0F）→ #F0F0、OF=0 SF=1 ZF=0。GR2 は変えない
+1200 // 0164:        LAD   GR0,#000E
+000E
+1250 // 0166:        LAD   GR5,#7FFF
+7FFF
+1260 // 0168:        LAD   GR6,#0001
+0001
+2456 // 016A:        ADDA  GR5,GR6
+1210 // 016B:        LAD   GR1,#FFFF
+FFFF
+1220 // 016D:        LAD   GR2,#0F0F
+0F0F
+3612 // 016F:        XOR   GR1,GR2
+6600 // 0170:        JOV   FAIL
+01EE
+6100 // 0172:        JMI   L10
+0176
+6400 // 0174:        JUMP  FAIL
+01EE
+6300 // 0176: L10    JZE   FAIL
+01EE
+1270 // 0178:        LAD   GR7,#F0F0
+F0F0
+4517 // 017A:        CPL   GR1,GR7
+6200 // 017B:        JNZ   FAIL
+01EE
+1270 // 017D:        LAD   GR7,#0F0F
+0F0F
+4527 // 017F:        CPL   GR2,GR7
+6200 // 0180:        JNZ   FAIL
+01EE
+
+// check 15: XOR GR1,=#1234（GR1 = #1234）→ #0000、OF=0 SF=0 ZF=1
+1200 // 0182:        LAD   GR0,#000F
+000F
+1250 // 0184:        LAD   GR5,#7FFF
+7FFF
+1260 // 0186:        LAD   GR6,#0001
+0001
+2456 // 0188:        ADDA  GR5,GR6
+1210 // 0189:        LAD   GR1,#1234
+1234
+3210 // 018B:        XOR   GR1,=#1234
+01F7
+6600 // 018D:        JOV   FAIL
+01EE
+6100 // 018F:        JMI   FAIL
+01EE
+6300 // 0191:        JZE   L11
+0195
+6400 // 0193:        JUMP  FAIL
+01EE
+1270 // 0195: L11    LAD   GR7,#0000
+0000
+4517 // 0197:        CPL   GR1,GR7
+6200 // 0198:        JNZ   FAIL
+01EE
+
+// check 16: XOR GR1,GR2（GR1 = #1234、GR2 = #1234）→ #0000、OF=0 SF=0 ZF=1。GR2 は変えない
+1200 // 019A:        LAD   GR0,#0010
+0010
+1250 // 019C:        LAD   GR5,#7FFF
+7FFF
+1260 // 019E:        LAD   GR6,#0001
+0001
+2456 // 01A0:        ADDA  GR5,GR6
+1210 // 01A1:        LAD   GR1,#1234
+1234
+1220 // 01A3:        LAD   GR2,#1234
+1234
+3612 // 01A5:        XOR   GR1,GR2
+6600 // 01A6:        JOV   FAIL
+01EE
+6100 // 01A8:        JMI   FAIL
+01EE
+6300 // 01AA:        JZE   L12
+01AE
+6400 // 01AC:        JUMP  FAIL
+01EE
+1270 // 01AE: L12    LAD   GR7,#0000
+0000
+4517 // 01B0:        CPL   GR1,GR7
+6200 // 01B1:        JNZ   FAIL
+01EE
+1270 // 01B3:        LAD   GR7,#1234
+1234
+4527 // 01B5:        CPL   GR2,GR7
+6200 // 01B6:        JNZ   FAIL
+01EE
+
+// check 17: XOR GR1,=#0F0F（GR1 = #00FF）→ #0FF0、OF=0 SF=0 ZF=0
+1200 // 01B8:        LAD   GR0,#0011
+0011
+1250 // 01BA:        LAD   GR5,#7FFF
+7FFF
+1260 // 01BC:        LAD   GR6,#0001
+0001
+2456 // 01BE:        ADDA  GR5,GR6
+1210 // 01BF:        LAD   GR1,#00FF
+00FF
+3210 // 01C1:        XOR   GR1,=#0F0F
+01F6
+6600 // 01C3:        JOV   FAIL
+01EE
+6100 // 01C5:        JMI   FAIL
+01EE
+6300 // 01C7:        JZE   FAIL
+01EE
+1270 // 01C9:        LAD   GR7,#0FF0
+0FF0
+4517 // 01CB:        CPL   GR1,GR7
+6200 // 01CC:        JNZ   FAIL
+01EE
+
+// check 18: XOR GR1,GR2（GR1 = #00FF、GR2 = #0F0F）→ #0FF0、OF=0 SF=0 ZF=0。GR2 は変えない
+1200 // 01CE:        LAD   GR0,#0012
+0012
+1250 // 01D0:        LAD   GR5,#7FFF
+7FFF
+1260 // 01D2:        LAD   GR6,#0001
+0001
+2456 // 01D4:        ADDA  GR5,GR6
+1210 // 01D5:        LAD   GR1,#00FF
+00FF
+1220 // 01D7:        LAD   GR2,#0F0F
+0F0F
+3612 // 01D9:        XOR   GR1,GR2
+6600 // 01DA:        JOV   FAIL
+01EE
+6100 // 01DC:        JMI   FAIL
+01EE
+6300 // 01DE:        JZE   FAIL
+01EE
+1270 // 01E0:        LAD   GR7,#0FF0
+0FF0
+4517 // 01E2:        CPL   GR1,GR7
+6200 // 01E3:        JNZ   FAIL
+01EE
+1270 // 01E5:        LAD   GR7,#0F0F
+0F0F
+4527 // 01E7:        CPL   GR2,GR7
+6200 // 01E8:        JNZ   FAIL
+01EE
+
+// すべての検査に通った。終了コード 0 で電源オフ
+1200 // 01EA:        LAD   GR0,#0000
+0000
+1100 // 01EC:        ST    GR0,#FF01
+FF01
+
+// 失敗。GR0（検査の番号）を終了コードにして電源オフ
+1100 // 01EE: FAIL   ST    GR0,#FF01
+FF01
+
+// リテラル
+FF00 // 01F0: =#FF00 DC    #FF00
+F0F0 // 01F1: =#F0F0 DC    #F0F0
+FFFF // 01F2: =#FFFF DC    #FFFF
+00F0 // 01F3: =#00F0 DC    #00F0
+0000 // 01F4: =#0000 DC    #0000
+0001 // 01F5: =#0001 DC    #0001
+0F0F // 01F6: =#0F0F DC    #0F0F
+1234 // 01F7: =#1234 DC    #1234

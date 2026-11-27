@@ -10,7 +10,8 @@ class TestMain {
 			new CpuTest(),
 			new MachineTest(),
 			new ReadMemHTest(),
-			new LoadImageTest()
+			new LoadImageTest(),
+			new ProgramTest()
 		]);
 	}
 }

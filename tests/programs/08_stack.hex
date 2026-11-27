@@ -1,0 +1,281 @@
+// 08_stack: PUSH、POP、CALL、RET
+//
+// リセット直後の SP は #E000。積むと #DFFF から下へ伸びる。
+// PUSH が積むのは実効アドレスそのもの。CALL は次の命令の番地を積んで飛び、RET で戻る。
+// どれも FR を変えない。SP の値は、積んだ番地の内容を LD で読んで確かめる。
+//
+// 終了コード: 0 は成功。それ以外は、失敗した検査の番号（下の「check n」）。
+// GR0 に検査の番号を置き、失敗したら FAIL で GR0 を電源（#FF01）に書く。GR5〜GR7 は検査の道具が使う。
+
+
+// check 1: PUSH #1234 は #DFFF に積む
+@0010
+1200 // 0010:        LAD   GR0,#0001
+0001
+7000 // 0012:        PUSH  #1234
+1234
+1070 // 0014:        LD    GR7,#DFFF
+DFFF
+1260 // 0016:        LAD   GR6,#1234
+1234
+4576 // 0018:        CPL   GR7,GR6
+6200 // 0019:        JNZ   FAIL
+00EF
+
+// check 2: PUSH 0,GR1（GR1 = #ABCD）は #DFFE に GR1 の値を積む
+1200 // 001B:        LAD   GR0,#0002
+0002
+1210 // 001D:        LAD   GR1,#ABCD
+ABCD
+7001 // 001F:        PUSH  #0000,GR1
+0000
+1070 // 0021:        LD    GR7,#DFFE
+DFFE
+1260 // 0023:        LAD   GR6,#ABCD
+ABCD
+4576 // 0025:        CPL   GR7,GR6
+6200 // 0026:        JNZ   FAIL
+00EF
+
+// check 3: POP は後に積んだものから取り出す
+1200 // 0028:        LAD   GR0,#0003
+0003
+7120 // 002A:        POP   GR2
+7130 // 002B:        POP   GR3
+1270 // 002C:        LAD   GR7,#ABCD
+ABCD
+4527 // 002E:        CPL   GR2,GR7
+6200 // 002F:        JNZ   FAIL
+00EF
+1270 // 0031:        LAD   GR7,#1234
+1234
+4537 // 0033:        CPL   GR3,GR7
+6200 // 0034:        JNZ   FAIL
+00EF
+
+// check 4: 取り出した後、SP は #E000 に戻っている（次の PUSH は #DFFF に入る）
+1200 // 0036:        LAD   GR0,#0004
+0004
+7000 // 0038:        PUSH  #5555
+5555
+1070 // 003A:        LD    GR7,#DFFF
+DFFF
+1260 // 003C:        LAD   GR6,#5555
+5555
+4576 // 003E:        CPL   GR7,GR6
+6200 // 003F:        JNZ   FAIL
+00EF
+7140 // 0041:        POP   GR4
+1270 // 0042:        LAD   GR7,#5555
+5555
+4547 // 0044:        CPL   GR4,GR7
+6200 // 0045:        JNZ   FAIL
+00EF
+
+// check 5: PUSH の実効アドレスは回り込む。PUSH #FFFF,GR1（GR1 = 2）は 1 を積む
+1200 // 0047:        LAD   GR0,#0005
+0005
+1210 // 0049:        LAD   GR1,#0002
+0002
+7001 // 004B:        PUSH  #FFFF,GR1
+FFFF
+7120 // 004D:        POP   GR2
+1270 // 004E:        LAD   GR7,#0001
+0001
+4527 // 0050:        CPL   GR2,GR7
+6200 // 0051:        JNZ   FAIL
+00EF
+
+// check 6: PUSH は FR を変えない
+1200 // 0053:        LAD   GR0,#0006
+0006
+1250 // 0055:        LAD   GR5,#7FFF
+7FFF
+1260 // 0057:        LAD   GR6,#0001
+0001
+2456 // 0059:        ADDA  GR5,GR6
+7000 // 005A:        PUSH  #0000
+0000
+6600 // 005C:        JOV   L1
+0060
+6400 // 005E:        JUMP  FAIL
+00EF
+6100 // 0060: L1     JMI   L2
+0064
+6400 // 0062:        JUMP  FAIL
+00EF
+6300 // 0064: L2     JZE   FAIL
+00EF
+
+// check 7: POP は FR を変えない（0 を取り出しても ZF は立たない）
+1200 // 0066:        LAD   GR0,#0007
+0007
+1250 // 0068:        LAD   GR5,#7FFF
+7FFF
+1260 // 006A:        LAD   GR6,#0001
+0001
+2456 // 006C:        ADDA  GR5,GR6
+7110 // 006D:        POP   GR1
+6600 // 006E:        JOV   L3
+0072
+6400 // 0070:        JUMP  FAIL
+00EF
+6100 // 0072: L3     JMI   L4
+0076
+6400 // 0074:        JUMP  FAIL
+00EF
+6300 // 0076: L4     JZE   FAIL
+00EF
+1270 // 0078:        LAD   GR7,#0000
+0000
+4517 // 007A:        CPL   GR1,GR7
+6200 // 007B:        JNZ   FAIL
+00EF
+
+// check 8: CALL は次の命令の番地を積んで飛ぶ。RET でその番地へ戻る
+1200 // 007D:        LAD   GR0,#0008
+0008
+1210 // 007F:        LAD   GR1,#0000
+0000
+1220 // 0081:        LAD   GR2,#0000
+0000
+8000 // 0083:        CALL  SUB1
+00F1
+1270 // 0085: RA1    LAD   GR7,#0077
+0077
+4527 // 0087:        CPL   GR2,GR7
+6200 // 0088:        JNZ   FAIL
+00EF
+1270 // 008A:        LAD   GR7,RA1
+0085
+4517 // 008C:        CPL   GR1,GR7
+6200 // 008D:        JNZ   FAIL
+00EF
+
+// check 9: 呼び出しを入れ子にできる。戻った後、SP は #E000 に戻っている
+1200 // 008F:        LAD   GR0,#0009
+0009
+8000 // 0091:        CALL  SUBA
+00F6
+1270 // 0093:        LAD   GR7,#00B0
+00B0
+4537 // 0095:        CPL   GR3,GR7
+6200 // 0096:        JNZ   FAIL
+00EF
+1270 // 0098:        LAD   GR7,#00A0
+00A0
+4547 // 009A:        CPL   GR4,GR7
+6200 // 009B:        JNZ   FAIL
+00EF
+1270 // 009D:        LAD   GR7,RASUBA
+00F8
+4517 // 009F:        CPL   GR1,GR7
+6200 // 00A0:        JNZ   FAIL
+00EF
+7000 // 00A2:        PUSH  #0042
+0042
+1070 // 00A4:        LD    GR7,#DFFF
+DFFF
+1260 // 00A6:        LAD   GR6,#0042
+0042
+4576 // 00A8:        CPL   GR7,GR6
+6200 // 00A9:        JNZ   FAIL
+00EF
+7110 // 00AB:        POP   GR1
+
+// check 10: CALL の飛び先は実効アドレス。CALL SUB1-#0010,GR1（GR1 = #0010）
+1200 // 00AC:        LAD   GR0,#000A
+000A
+1220 // 00AE:        LAD   GR2,#0000
+0000
+1210 // 00B0:        LAD   GR1,#0010
+0010
+8001 // 00B2:        CALL  SUB1-#0010,GR1
+00E1
+1270 // 00B4:        LAD   GR7,#0077
+0077
+4527 // 00B6:        CPL   GR2,GR7
+6200 // 00B7:        JNZ   FAIL
+00EF
+
+// check 11: CALL と RET は FR を変えない
+1200 // 00B9:        LAD   GR0,#000B
+000B
+1250 // 00BB:        LAD   GR5,#7FFF
+7FFF
+1260 // 00BD:        LAD   GR6,#0001
+0001
+2456 // 00BF:        ADDA  GR5,GR6
+8000 // 00C0:        CALL  SUBR
+0100
+6600 // 00C2:        JOV   L5
+00C6
+6400 // 00C4:        JUMP  FAIL
+00EF
+6100 // 00C6: L5     JMI   L6
+00CA
+6400 // 00C8:        JUMP  FAIL
+00EF
+6300 // 00CA: L6     JZE   FAIL
+00EF
+
+// check 12: SP = #E000 から POP すると #E000（ディスプレイの領域のメモリ）を読み、SP は #E001 になる
+1200 // 00CC:        LAD   GR0,#000C
+000C
+1210 // 00CE:        LAD   GR1,#4242
+4242
+1110 // 00D0:        ST    GR1,#E000
+E000
+7120 // 00D2:        POP   GR2
+1270 // 00D3:        LAD   GR7,#4242
+4242
+4527 // 00D5:        CPL   GR2,GR7
+6200 // 00D6:        JNZ   FAIL
+00EF
+7000 // 00D8:        PUSH  #0000
+0000
+7000 // 00DA:        PUSH  #0001
+0001
+1070 // 00DC:        LD    GR7,#DFFF
+DFFF
+1260 // 00DE:        LAD   GR6,#0001
+0001
+4576 // 00E0:        CPL   GR7,GR6
+6200 // 00E1:        JNZ   FAIL
+00EF
+1070 // 00E3:        LD    GR7,#E000
+E000
+1260 // 00E5:        LAD   GR6,#0000
+0000
+4576 // 00E7:        CPL   GR7,GR6
+6200 // 00E8:        JNZ   FAIL
+00EF
+7110 // 00EA:        POP   GR1
+
+// すべての検査に通った。終了コード 0 で電源オフ
+1200 // 00EB:        LAD   GR0,#0000
+0000
+1100 // 00ED:        ST    GR0,#FF01
+FF01
+
+// 失敗。GR0（検査の番号）を終了コードにして電源オフ
+1100 // 00EF: FAIL   ST    GR0,#FF01
+FF01
+
+// サブルーチン
+1010 // 00F1: SUB1   LD    GR1,#DFFF
+DFFF
+1220 // 00F3:        LAD   GR2,#0077
+0077
+8100 // 00F5:        RET
+8000 // 00F6: SUBA   CALL  SUBB
+00FB
+1240 // 00F8: RASUBA LAD   GR4,#00A0
+00A0
+8100 // 00FA:        RET
+1230 // 00FB: SUBB   LAD   GR3,#00B0
+00B0
+1010 // 00FD:        LD    GR1,#DFFE
+DFFE
+8100 // 00FF:        RET
+8100 // 0100: SUBR   RET
