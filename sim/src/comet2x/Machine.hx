@@ -3,6 +3,7 @@ package comet2x;
 import comet2x.bus.Bus;
 import comet2x.bus.PowerDevice;
 import comet2x.core.Cpu;
+import comet2x.loader.ReadMemH;
 
 /**
 	外側の層（フロントエンド、テストの実行器）に見せるコアの API（docs/design/simulator.md 2 章）。
@@ -33,9 +34,16 @@ class Machine {
 		illegalStop = false;
 	}
 
-	/** `$readmemh` 形式の文字列をメモリに読み込む。形式の誤りは例外にする。 **/
+	/**
+		`$readmemh` 形式の文字列をメモリに読み込む。書かれていない番地は 0 になる。レジスタは変えない。
+		@throws comet2x.loader.ReadMemH.ImageFormatError 形式の誤り。そのときメモリは変えない
+	**/
 	public function loadImage(text:String):Void {
-		throw "not implemented";
+		final words = ReadMemH.parse(text, Bus.MEMORY_SIZE);
+		bus.clearMemory();
+		for (w in words) {
+			bus.write(w.addr, w.value);
+		}
 	}
 
 	/**

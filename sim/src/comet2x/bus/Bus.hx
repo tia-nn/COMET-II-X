@@ -13,7 +13,7 @@ import comet2x.utils.Word;
 **/
 class Bus {
 	/** RAM とディスプレイの領域の大きさ（`0x0000`〜`0xEFFF`）。 **/
-	static inline final MEMORY_SIZE = 0xF000;
+	public static inline final MEMORY_SIZE = 0xF000;
 
 	final memory:Ram;
 	final devices:Array<Device>;
@@ -22,6 +22,11 @@ class Bus {
 	public function new(?devices:Array<Device>) {
 		memory = new Ram(MEMORY_SIZE);
 		this.devices = devices ?? [];
+	}
+
+	/** RAM とディスプレイの領域をすべて 0 にする。装置には触れない。 **/
+	public function clearMemory():Void {
+		memory.clear();
 	}
 
 	public function read(addr:Word):Word {

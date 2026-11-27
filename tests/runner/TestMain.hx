@@ -8,7 +8,9 @@ class TestMain {
 			new DecoderTest(),
 			new BusTest(),
 			new CpuTest(),
-			new MachineTest()
+			new MachineTest(),
+			new ReadMemHTest(),
+			new LoadImageTest()
 		]);
 	}
 }

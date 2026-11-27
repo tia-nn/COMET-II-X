@@ -12,6 +12,12 @@ abstract Ram(Array<Word>) {
 		}
 	}
 
+	public function clear():Void {
+		for (i in 0...this.length) {
+			this[i] = new Word(0);
+		}
+	}
+
 	public inline function read(addr:Word):Word {
 		return this[addr.toUnsigned()];
 	}

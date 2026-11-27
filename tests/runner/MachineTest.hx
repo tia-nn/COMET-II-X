@@ -12,8 +12,8 @@ import utest.Test;
 	- リセット時の状態: spec.md 5.7 節。電源オフと終了コード: 5.6 節。段階 1 の不正命令（`SVC` を含む）での停止: 5.6 節、6.2 節。
 	- API の約束（戻り値、停止の理由の番号）: `Machine` のドキュメントコメント。
 
-	`loadImage` がまだないので、メモリには `Bus` へ直接書く。
-	`loadImage`、`getInstructionCount`、`setTraceListener` のテストは、実装されてから足す。
+	メモリには `Bus` へ直接書く（`loadImage` のテストは LoadImageTest）。
+	`getInstructionCount`、`setTraceListener` のテストは、実装されてから足す。
 **/
 class MachineTest extends Test {
 	static inline final ORIGIN = 0x0010;
