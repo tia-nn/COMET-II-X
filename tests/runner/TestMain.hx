@@ -1,6 +1,14 @@
 /** テストの入口。テストクラスを足したら、ここの配列に加える。 */
 class TestMain {
 	public static function main() {
-		utest.UTest.run([new MaskPremiseTest()]);
+		utest.UTest.run([
+			new MaskPremiseTest(),
+			new WordTest(),
+			new FlagsTest(),
+			new DecoderTest(),
+			new BusTest(),
+			new CpuTest(),
+			new MachineTest()
+		]);
 	}
 }

@@ -11,7 +11,7 @@ COMET II/X: IPA の COMET II を OS 向けに拡張したシステム。CPU（CO
 | [docs/spec/spec.md](docs/spec/spec.md) | 仕様書（以下 spec.md）。パーツの外から見える決まりの正本。段階と、段階ごとの未決事項は 1.1 節と 7 章 |
 | [docs/spec/ipa-casl2.md](docs/spec/ipa-casl2.md) | 元になる IPA の COMET II / CASL II 仕様の要約 |
 | [docs/design/](docs/design/) | 実装の設計書。各パーツの内部の作り |
-| [docs/user/](docs/user/) | ユーザー向けドキュメント。ビルド、使い方、CASL II-X の書き方 |
+| [docs/user/](docs/user/) | ユーザー向けドキュメント。実装しながら決まった仕様、ビルド、使い方、CASL II-X の書き方。spec.md に頼らず、それだけで読める |
 
 開発は、シミュレータの本線（段階 1〜7）と RTL の線（R1〜R7）に分かれる（spec.md 1.1 節）。今は段階 1（COMET II/X Core の CPU コア、シミュレータ）。
 
@@ -47,7 +47,8 @@ COMET II/X: IPA の COMET II を OS 向けに拡張したシステム。CPU（CO
 
 - 決定、仮置き、未決の表記を守る。ユーザーが同意したものだけを「決定」にする。
 - spec.md では、決めたことは本文の該当する節に書き、7 章の段階ごとの表からは消す。
-- 外から見える決まりは spec.md に、1 つの実装の内部の作りは docs/design/ に書く。使い方の説明は docs/user/ に書き、仕様は書き写さずに spec.md の節へ案内する。
+- 外から見える決まりの計画は spec.md に、1 つの実装の内部の作りは docs/design/ に書く。
+- docs/user/ は、実装しながら決まった仕様と使い方を残す独立した文書にする。spec.md へは案内せず、必要な仕様も書いて、docs/user/ だけで読めるようにする。spec.md は実装前の計画にあたるので、docs/user/ と食い違ったら、まず spec.md の修正を検討する。
 - 文章は日本語で書く。
 
 ## その他
@@ -74,7 +75,7 @@ COMET II/X: IPA の COMET II を OS 向けに拡張したシステム。CPU（CO
 - checkstyle の既定の重大度は `ERROR`。`--exitcode` は ERROR の違反しか数えないので、有効にしたチェックはすべて CI を落とす。警告にとどめたいチェックだけ個別に `severity` を下げる。
 - 外しているチェック: 型注釈を求めるもの（`Return`・`VarTypeHint`・`Type`）、ドキュメントコメントを求めるもの（`FieldDocComment`・`TypeDocComment`・`DocCommentStyle`）、誤検出の多いもの（`MagicNumber`・`CyclomaticComplexity`・`ReturnCount`・`TODOComment`・`AvoidTernaryOperator`・`MultipleStringLiterals`・`CodeSimilarity`・`CommentedOutCode`）。命令のデコードのような大きな `switch` や、ビット値の定数が普通に出てくるため。
 - `Trace` は警告（`WARNING`）に下げている。実装中のデバッグ出力で CI を落とさないため。
-- 命名: 普通のフィールドは camelCase、enum のコンストラクタは PascalCase。abstract のフィールドはどちらも許す。`static inline` の定数は UPPER_CASE、`static final` は UPPER_CASE と camelCase のどちらも許す。
+- 命名: 普通のフィールドは camelCase と UPPER_CASE のどちらも許す（`GR`・`SP`・`PR` のようなレジスタ名を仕様どおりに書くため）。enum のコンストラクタは PascalCase。abstract のフィールドはどちらも許す。`static inline` の定数は UPPER_CASE、`static final` は UPPER_CASE と camelCase のどちらも許す。
 - VS Code の haxe-checkstyle 拡張が同梱する checkstyle は、lix で固定した版より古いことがある。結果が食い違ったら `npm run lint` を正とする。
 - コミットは、ユーザーに頼まれたときだけ行う。`.obsidian/` はコミットしない。
 - ユーザーとのやり取りは日本語で行う。

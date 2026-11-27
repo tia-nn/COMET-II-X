@@ -94,7 +94,7 @@
 					"CLASS",
 					"TYPEDEF"
 				],
-				"format": "^[a-z][a-zA-Z0-9]*$"
+				"format": "^([a-z][a-zA-Z0-9]*|[A-Z][A-Z0-9]*(_[A-Z0-9]+)*)$"
 			}
 		},
 		{
