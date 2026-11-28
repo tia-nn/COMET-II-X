@@ -127,7 +127,7 @@
 
 ## 4. アーキテクチャ（決定）
 
-`web/` は今は雛形だけ（Vite 8、React 19、TypeScript 7、Storybook 10。`index.html`、`main.tsx`、空の `App.tsx`、`tokens.css`）。この章の形で作っていく。
+`web/` は今は雛形だけ（Vite 8、React 19、TypeScript 7、Tailwind CSS 4、Storybook 10。`index.html`、`main.tsx`、空の `App.tsx`、`index.css`）。この章の形で作っていく。
 
 ### 4.1 層の分け方
 
@@ -169,7 +169,7 @@ web/
       header/  Toolbar.tsx  SpeedSelect.tsx  StatusPill.tsx
       RegisterPanel.tsx  MemoryPanel.tsx  ImagePanel.tsx  TracePanel.tsx
       （各パネルの横に *.stories.tsx）
-    styles/ tokens.css（デザインの色と書体）
+    styles/ index.css（CSS の入口。書体と body の地）
     stories/  story から使う作り物の SimView と SimActions（4.1 節）
 ```
 
@@ -205,7 +205,26 @@ web/
 
 ### 4.6 見た目
 
-- CSS Modules と、`styles/tokens.css` の CSS 変数で書く。色と書体（IBM Plex Sans JP、IBM Plex Mono）は、デザイン（1.3 節）から写す。
+- Tailwind CSS 4（`@tailwindcss/vite`）のクラスで書く。CSS Modules は使わない。
+- 色、文字の大きさ、余白などは、Tailwind の組み込みのトークン（`gray-500`、`text-sm`、`px-6` など）を使う。新しいトークンは、組み込みでどうしても足りないときだけ、相談してから足す。
+- 任意の値（`text-[13px]`、`bg-[#fff]` のような `[...]` のクラス）は使わない。
+- 書体（IBM Plex Sans JP、IBM Plex Mono）だけは、組み込みの `--font-sans` と `--font-mono` を `@theme` で上書きする。`font-sans`、`font-mono` のクラスで使う。
+- CSS の入口は `styles/index.css`（Tailwind の読み込み、書体の上書き、body の地の色）。`main.tsx` と `.storybook/preview.ts` から読む。
+- 色は、ベースの `gray` に、メインカラーの `blue` とアクセントカラーの `orange` の 2 色だけを足す。`red` は異常停止にだけ使う。ほかの系統（`purple`、`emerald` など）は使わない。デザイン（1.3 節）も、これらの色で描く。
+  - メインカラー（`blue`）: いまどこにいるか。PR、実行中、電源オフ（終了コード 0）、ユーザーモード、ベクタ表、トラップ。リンクとフォーカス。
+  - アクセントカラー（`orange`）: 見てほしいもの。変わった値、直前の書き込み、SP、停止点の印と停止点で止まった状態、0 以外の終了コード。
+
+| 役割 | 色 |
+|---|---|
+| 地 / 面 | `gray-100` / `white` |
+| 枠線 / 弱い枠線 | `gray-200` / `gray-100` |
+| 文字: 見出し / 本文 / 補足 / 薄い | `gray-900` / `gray-700` / `gray-500` / `gray-400` |
+| メイン: 強い文字 / 印、枠 / 地（PR の行、ベクタ表、トラップの行、実行中と電源オフの表示） | `blue-900` / `blue-600` / `blue-50` |
+| アクセント: 強い文字 / 変わった値、停止点の印 / 地（直前の書き込み、最新のトレースの行、停止点と 0 以外の終了コードの表示） | `orange-900` / `orange-700` / `orange-50` |
+| 異常停止 | `red-800` |
+
+- 文字の大きさは `text-xs`（12px）、`text-sm`（14px）、`text-base`（16px）、`text-lg`（18px）、`text-xl`（20px）を使う。本文と表は `text-sm`、メモリのダンプ、トレース、イメージの細かい欄は `text-xs` にする。80 × 25 のディスプレイは `text-xs` で、行の高さも既定（16px）のまま。
+- 余白、間隔、大きさは、組み込みの目盛り（`--spacing` の 4px の倍数。16px 未満は 2px きざみの `0.5`、`1.5`、`2.5`、`3.5` も使う）に乗せる。角の丸みは `rounded-xs`、`rounded-sm`、`rounded-md`、`rounded-lg`、`rounded-full` を使う。
 - UI のライブラリは使わない。デザインの部品が少ないため。
 
 ### 4.7 テスト
@@ -219,7 +238,7 @@ web/
 
 - パネルを、ほかのパネルや実行の制御から切り離して見るために使う。Storybook 10 の `@storybook/react-vite` で、Vite の設定（`vite.config.ts`）をそのまま使う。
 - story は `*.stories.tsx` として、描くコンポーネントの横に置く。story は Claude が書く（決定。CLAUDE.md の役割の分担）。見せる状態は、この文書と画面のデザイン（1.3 節）から決める。
-- 書体と色は、`.storybook/preview-head.html`（Google Fonts）と `.storybook/preview.ts`（`tokens.css`）で、`index.html` と同じにする。
+- 書体と色は、`.storybook/preview-head.html`（Google Fonts）と `.storybook/preview.ts`（`index.css`）で、`index.html` と同じにする。
 - 使用状況の送信（telemetry）は切る（`.storybook/main.ts` の `core.disableTelemetry`）。
 - パネルは `SimView` と `SimActions`（4.1 節）を通して使うので、story では、決まった状態を返す `SimView` と、作り物の `SimActions` を渡して描く。コアを動かさずに、停止点、電源オフ、異常停止などの状態を並べて見られる。
 - `npx task web:storybook` で開発サーバー（ポート 6006）を起動する。静的な出力（`web/storybook-static/`）はコミットしない。

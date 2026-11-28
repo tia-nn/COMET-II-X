@@ -1,0 +1,17 @@
+/* 画面全体の CSS の入口（docs/design/frontend.md 4.6 節）。main.tsx と .storybook/preview.ts から読む。
+   色、大きさ、余白は Tailwind の組み込みのものを使い、新しいトークンは作らない。 */
+@import "tailwindcss";
+
+/* 書体だけは、組み込みの font-sans と font-mono を上書きしてデザインの書体にする */
+@theme {
+  --font-sans: "IBM Plex Sans JP", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", monospace;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-gray-100);
+    color: var(--color-gray-900);
+    font-family: var(--font-sans);
+  }
+}
