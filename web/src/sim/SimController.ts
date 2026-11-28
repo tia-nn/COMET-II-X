@@ -1,5 +1,5 @@
 // 実行の制御（docs/design/frontend.md 2 章、3 章、4.1 節、4.3 節）。React に依存しない。
-// Machine、開いたイメージの文字列、停止点、トレースのリングバッファ、実行の状態を持ち、
+// Machine、開いたイメージの文字列、ブレークポイント、トレースのリングバッファ、実行の状態を持ち、
 // 画面には SimView（読むもの）と SimActions（操作）として見せる。
 
 import { type ImageFormatError, Machine } from "../core";
@@ -41,7 +41,7 @@ export interface SimView {
   getImageText(): string | undefined;
   /** 直前に開けなかったファイル。次に開けたら消える。 */
   getLoadError(): LoadError | undefined;
-  /** 停止点の番地。 */
+  /** ブレークポイントの番地。 */
   getBreakpoints(): ReadonlySet<number>;
   getTrace(): TraceView;
 }
@@ -52,18 +52,18 @@ export interface SimActions {
   open(fileName: string, text: string): void;
   /** メモリの読み直しの後に CPU のリセットを行う（3.4 節）。 */
   reset(): void;
-  /** 1 命令を実行する。停止点は見ない。状態は一時停止中にする。 */
+  /** 1 命令を実行する。ブレークポイントは見ない。状態は一時停止中にする。 */
   step(): void;
   run(): void;
   pause(): void;
   setSpeed(speed: Speed): void;
-  /** 番地の停止点を置くか外す。 */
+  /** 番地のブレークポイントを置くか外す。 */
   toggleBreakpoint(address: number): void;
 }
 
 /** トレースのリングバッファの行の数（3.5 節）。 */
 const TRACE_CAPACITY = 10_000;
-/** 1 回の run() か、停止点を見ながらの step() の繰り返しで進める命令の数の上限。 */
+/** 1 回の run() か、ブレークポイントを見ながらの step() の繰り返しで進める命令の数の上限。 */
 const CHUNK = 10_000;
 /** 速さの初期値。 */
 const INITIAL_SPEED: Speed = "10";
@@ -86,7 +86,7 @@ export class SimController implements SimView, SimActions {
   private imageText: string | undefined;
   private loadError: LoadError | undefined;
   private breakpoints: ReadonlySet<number> = new Set();
-  /** 実行を始めた最初の 1 命令は停止点を見ない（2 章）。 */
+  /** 実行を始めた最初の 1 命令はブレークポイントを見ない（2 章）。 */
   private skipBreakpoint = false;
   private active = false;
 
@@ -207,7 +207,7 @@ export class SimController implements SimView, SimActions {
     this.notify();
   }
 
-  /** ループを止め、状態を一時停止中にする。停止点で止まっているときも一時停止中にする。 */
+  /** ループを止め、状態を一時停止中にする。ブレークポイントで止まっているときも一時停止中にする。 */
   pause(): void {
     if (this.controlState === "paused") {
       return;
@@ -281,7 +281,7 @@ export class SimController implements SimView, SimActions {
     return keepGoing;
   }
 
-  /** 予算の分だけ進める。止まったら（コアの停止、停止点）false。 */
+  /** 予算の分だけ進める。止まったら（コアの停止、ブレークポイント）false。 */
   private advance(budget: FrameBudget): boolean {
     const limit = budget.kind === "count" ? budget.count : Infinity;
     const deadline = budget.kind === "deadline" ? budget.deadline : Infinity;

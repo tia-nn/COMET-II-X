@@ -26,7 +26,7 @@ function lookOf(status: Status): Look {
       // 動いていることを、点のまわりの薄い輪で示す
       return { label: "実行中", pill: "bg-blue-50 text-blue-900", dot: "bg-blue-600 ring-3 ring-blue-600/25" };
     case "breakpoint":
-      return { label: "停止点", pill: "bg-orange-50 text-orange-900", dot: "bg-orange-700" };
+      return { label: "ブレークポイント", pill: "bg-orange-50 text-orange-900", dot: "bg-orange-700" };
     case "powerOff":
       // 終了コード 0（テストなら成功）はメイン、0 以外はアクセント
       return status.exitCode === 0

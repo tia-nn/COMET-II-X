@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Header } from "./components/header/Header";
+import { ImagePanel } from "./components/image/ImagePanel";
 import { MemoryPanel } from "./components/memory/MemoryPanel";
 import { type FocusedRegister, RegisterPanel } from "./components/RegisterPanel";
 import { type Sim, SimContext } from "./hooks/useSim";
@@ -44,6 +45,9 @@ export function Screen() {
           </div>
           <div className="min-w-0 grow-3 basis-140">
             <MemoryPanel focused={focused} onFocusChange={setFocused} />
+          </div>
+          <div className="min-w-0 grow-2 basis-100">
+            <ImagePanel />
           </div>
         </div>
       </main>

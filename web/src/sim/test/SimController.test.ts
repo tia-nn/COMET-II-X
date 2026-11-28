@@ -1,4 +1,4 @@
-// SimController（docs/design/frontend.md 2 章 停止点、3 章 実行の制御、4.1 節、4.3 節）。
+// SimController（docs/design/frontend.md 2 章 ブレークポイント、3 章 実行の制御、4.1 節、4.3 節）。
 // コアは本物の Machine（sim/dist/ の出力）を使い、requestAnimationFrame だけを差し替えてフレームを手で進める。
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SimController } from "../SimController";
@@ -149,7 +149,7 @@ describe("開く（3.3 節）", () => {
     expect(sim.machine.peekMemory(0x0014)).toBe(0);
   });
 
-  it("停止点とトレースを消す", () => {
+  it("ブレークポイントとトレースを消す", () => {
     sim.open("counter.hex", COUNTER);
     sim.toggleBreakpoint(0x0012);
     sim.step();
@@ -168,7 +168,7 @@ describe("開く（3.3 節）", () => {
     expect(sim.machine.getInstructionCount()).toBe(0);
   });
 
-  it("停止点で止まっていても、開いたら一時停止中になる", () => {
+  it("ブレークポイントで止まっていても、開いたら一時停止中になる", () => {
     sim.open("counter.hex", COUNTER);
     sim.toggleBreakpoint(0x0012);
     startRun();
@@ -195,7 +195,7 @@ describe("開く（3.3 節）", () => {
       expect(typeof error?.message).toBe("string");
     });
 
-    it("覚えているイメージ、メモリ、CPU、停止点、トレースを変えない", () => {
+    it("覚えているイメージ、メモリ、CPU、ブレークポイント、トレースを変えない", () => {
       prepare();
       const before = traceLines();
       sim.open("bad.hex", BAD);
@@ -274,7 +274,7 @@ describe("リセット（3.4 節）: メモリの読み直しの後に CPU の�
     expect(sim.machine.isHalted()).toBe(false);
   });
 
-  it("停止点は残す", () => {
+  it("ブレークポイントは残す", () => {
     sim.open("counter.hex", COUNTER);
     sim.toggleBreakpoint(0x0012);
     sim.reset();
@@ -298,7 +298,7 @@ describe("リセット（3.4 節）: メモリの読み直しの後に CPU の�
     expect(sim.machine.getInstructionCount()).toBe(0);
   });
 
-  it("停止点で止まっていたら、一時停止中にする", () => {
+  it("ブレークポイントで止まっていたら、一時停止中にする", () => {
     sim.open("counter.hex", COUNTER);
     sim.toggleBreakpoint(0x0012);
     startRun();
@@ -318,7 +318,7 @@ describe("ステップ（3.3 節）", () => {
     expect(sim.machine.getGR(1)).toBe(0x1234);
   });
 
-  it("停止点を見ない", () => {
+  it("ブレークポイントを見ない", () => {
     sim.open("counter.hex", COUNTER);
     sim.toggleBreakpoint(0x0010);
     sim.toggleBreakpoint(0x0012);
@@ -340,7 +340,7 @@ describe("ステップ（3.3 節）", () => {
     expect(sim.machine.getInstructionCount()).toBe(count + 1);
   });
 
-  it("停止点で止まっているときに押したら、一時停止中になる", () => {
+  it("ブレークポイントで止まっているときに押したら、一時停止中になる", () => {
     sim.open("counter.hex", COUNTER);
     sim.toggleBreakpoint(0x0012);
     startRun();
@@ -384,7 +384,7 @@ describe("実行（3.2 節、3.3 節）", () => {
     expect(sim.machine.getInstructionCount()).toBe(1);
   });
 
-  it("停止点があっても、届かなければ同じだけ進む", () => {
+  it("ブレークポイントがあっても、届かなければ同じだけ進む", () => {
     sim.open("counter.hex", COUNTER);
     sim.toggleBreakpoint(0x0100);
     startRun("1000");
@@ -413,7 +413,7 @@ describe("実行（3.2 節、3.3 節）", () => {
     expect(sim.machine.getInstructionCount()).toBeGreaterThan(first);
   });
 
-  it("最大でも、停止点で止まる", () => {
+  it("最大でも、ブレークポイントで止まる", () => {
     sim.open("counter.hex", COUNTER);
     sim.toggleBreakpoint(0x0012);
     frames.setNowStep(1);
@@ -443,7 +443,7 @@ describe("実行（3.2 節、3.3 節）", () => {
       expect(frames.pending).toBe(0);
     });
 
-    it("停止点を置いていても、電源オフでループを止める", () => {
+    it("ブレークポイントを置いていても、電源オフでループを止める", () => {
       sim.open("store.hex", STORE);
       sim.toggleBreakpoint(0x0100);
       startRun("1000");
@@ -499,7 +499,7 @@ describe("一時停止（3.3 節）", () => {
     expect(sim.machine.getInstructionCount()).toBe(70);
   });
 
-  it("停止点で止まっているときも、一時停止中にする", () => {
+  it("ブレークポイントで止まっているときも、一時停止中にする", () => {
     sim.open("counter.hex", COUNTER);
     sim.toggleBreakpoint(0x0012);
     startRun();
@@ -512,7 +512,7 @@ describe("一時停止（3.3 節）", () => {
     expect([...sim.getBreakpoints()]).toEqual([0x0012]);
   });
 
-  it("停止点で止まっているときに押したら、版が上がる", () => {
+  it("ブレークポイントで止まっているときに押したら、版が上がる", () => {
     sim.open("counter.hex", COUNTER);
     sim.toggleBreakpoint(0x0012);
     startRun();
@@ -538,7 +538,7 @@ describe("速さの変更（3.2 節、3.3 節）", () => {
   });
 });
 
-describe("停止点（2 章）", () => {
+describe("ブレークポイント（2 章）", () => {
   it("置いて、もう一度で外す", () => {
     sim.toggleBreakpoint(0x0012);
     expect([...sim.getBreakpoints()]).toEqual([0x0012]);
@@ -548,7 +548,7 @@ describe("停止点（2 章）", () => {
     expect([...sim.getBreakpoints()]).toEqual([0x0020]);
   });
 
-  it("PR が停止点の番地になったら、その命令を実行する前に止め、状態を停止点にする", () => {
+  it("PR がブレークポイントの番地になったら、その命令を実行する前に止め、状態をブレークポイントにする", () => {
     sim.open("counter.hex", COUNTER);
     sim.toggleBreakpoint(0x0012);
     startRun("1000");
@@ -560,7 +560,7 @@ describe("停止点（2 章）", () => {
     expect(frames.pending).toBe(0);
   });
 
-  it("停止点から続けたら、最初の 1 命令は停止点を見ない", () => {
+  it("ブレークポイントから続けたら、最初の 1 命令はブレークポイントを見ない", () => {
     sim.open("counter.hex", COUNTER);
     sim.toggleBreakpoint(0x0012);
     startRun("1000");
@@ -572,7 +572,7 @@ describe("停止点（2 章）", () => {
     expect(sim.machine.getInstructionCount()).toBe(3);
   });
 
-  it("開いた直後の PR に停止点があっても、最初の 1 命令は進む", () => {
+  it("開いた直後の PR にブレークポイントがあっても、最初の 1 命令は進む", () => {
     sim.open("counter.hex", COUNTER);
     sim.toggleBreakpoint(0x0010);
     startRun("1000");
@@ -582,7 +582,7 @@ describe("停止点（2 章）", () => {
     expect(sim.machine.getInstructionCount()).toBe(2);
   });
 
-  it("ステップで停止点の番地に着いた後に実行しても、すぐには止まらない", () => {
+  it("ステップでブレークポイントの番地に着いた後に実行しても、すぐには止まらない", () => {
     sim.open("counter.hex", COUNTER);
     sim.toggleBreakpoint(0x0012);
     sim.step();
@@ -593,7 +593,7 @@ describe("停止点（2 章）", () => {
     expect(sim.getControlState()).toBe("breakpoint");
   });
 
-  it("一時停止の後に停止点の番地から続けても、最初の 1 命令は進む", () => {
+  it("一時停止の後にブレークポイントの番地から続けても、最初の 1 命令は進む", () => {
     sim.open("counter.hex", COUNTER);
     startRun("10");
     advance(100); // #0010 を実行して PR = #0012
@@ -605,7 +605,7 @@ describe("停止点（2 章）", () => {
     expect(sim.getControlState()).toBe("breakpoint");
   });
 
-  it("最初の 1 命令は、命令を進めないフレームをまたいでも停止点を見ない", () => {
+  it("最初の 1 命令は、命令を進めないフレームをまたいでもブレークポイントを見ない", () => {
     sim.open("counter.hex", COUNTER);
     sim.toggleBreakpoint(0x0010);
     startRun("10");
@@ -616,7 +616,7 @@ describe("停止点（2 章）", () => {
     expect(sim.getControlState()).toBe("running");
   });
 
-  it("実行中に、今の PR に置いた停止点でも、次のフレームの初めに止まる（最初の 1 命令はもう済んでいる）", () => {
+  it("実行中に、今の PR に置いたブレークポイントでも、次のフレームの初めに止まる（最初の 1 命令はもう済んでいる）", () => {
     sim.open("counter.hex", COUNTER);
     startRun("1000");
     advance(5); // #0010、#0012、#0010、#0012、#0010 を実行して PR = #0012
@@ -628,7 +628,7 @@ describe("停止点（2 章）", () => {
     expect(sim.machine.getInstructionCount()).toBe(5);
   });
 
-  it("第 2 ワードの番地の停止点は、そこへ分岐しない限り止まらない", () => {
+  it("第 2 ワードの番地のブレークポイントは、そこへ分岐しない限り止まらない", () => {
     sim.open("counter.hex", COUNTER);
     sim.toggleBreakpoint(0x0011);
     sim.toggleBreakpoint(0x0013);
@@ -666,7 +666,7 @@ describe("トレース（3.5 節）", () => {
     expect(traceLines()).toEqual(["HALT ILLEGAL"]);
   });
 
-  it("停止点を置いて 1 命令ずつ進めても、行は同じ", () => {
+  it("ブレークポイントを置いて 1 命令ずつ進めても、行は同じ", () => {
     sim.open("counter.hex", COUNTER);
     startRun("1000");
     advance(6);
@@ -765,7 +765,7 @@ describe("想定外の例外（3.2 節）", () => {
     expect(onRunError).toHaveBeenCalledWith(error);
   });
 
-  it("停止点を置いて実行中に投げても同じ", () => {
+  it("ブレークポイントを置いて実行中に投げても同じ", () => {
     sim.open("counter.hex", COUNTER);
     sim.toggleBreakpoint(0x0100);
     const error = new Error("boom");
