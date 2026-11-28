@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Header } from "./components/header/Header";
+import { type FocusedRegister, RegisterPanel } from "./components/RegisterPanel";
 import type { Status } from "./components/header/StatusPill";
 import { type Sim, SimContext, useSim } from "./hooks/useSim";
 import { SimController, type SimView } from "./sim/SimController";
@@ -30,9 +31,19 @@ function alertRunError(e: unknown) {
 // 画面の中身。SimContext から読む（story では作り物の SimView を入れる）。
 // パネルは docs/design/frontend.md 4.2 節の components/ に足していく。
 export function Screen() {
+  // フォーカスしているレジスタ。レジスタのパネルとメモリのパネル（PR へ、SP へ）で分け合う
+  const [focused] = useState<FocusedRegister | undefined>(undefined);
   return (
     <div className="min-h-screen">
       <SimHeader />
+      <main className="mx-auto flex max-w-360 flex-col gap-4 p-5">
+        {/* パネルの並び。幅が足りなければ折り返す */}
+        <div className="flex flex-wrap items-start gap-4">
+          <div className="min-w-0 grow basis-70">
+            <RegisterPanel focused={focused} />
+          </div>
+        </div>
+      </main>
     </div>
   );
 }
