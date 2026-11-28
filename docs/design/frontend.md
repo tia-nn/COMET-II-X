@@ -127,7 +127,7 @@
 
 ## 4. アーキテクチャ（決定）
 
-まだ `web/` はない。作るときは、この章の形にする。
+`web/` は今は雛形だけ（Vite 8、React 19、TypeScript 7、Storybook 10。`index.html`、`main.tsx`、空の `App.tsx`、`tokens.css`）。この章の形で作っていく。
 
 ### 4.1 層の分け方
 
@@ -136,12 +136,20 @@ components/  React のパネル        ← 見た目と、UI だけの状態
 hooks/       useSim                ← React とのつなぎ（useSyncExternalStore）
 sim/         SimController など    ← React に依存しない TS。実行の制御、停止点、トレース
 core/        Haxe の出力の入口      ← sim/dist/ の包んだファイルの再輸出
+
+*.stories.tsx  Storybook の story   ← 層の外。components/ を、作り物の SimView と SimActions で描く（4.8 節）
 ```
 
 - 依存は上から下への一方向だけにする。
+- story（`*.stories.tsx`）は、描くコンポーネントの横に置くが、層には入らない。本筋のコードからは import しない。
+  - story が import するのは、`components/` と、`sim/` の型（`SimView`、`SimActions`）だけ。`core/` と `SimController` は使わない。コアを動かさずに、決まった状態を描くため。
+  - 読むものは、決まった値を返す作り物の `SimView` を渡す。作り物は story から使う共通のものとして `src/stories/` に置く（例: 一時停止中、停止点、電源オフ、異常停止の状態を返すもの）。
+  - 操作は、何もしないか Storybook の actions に記録する、作り物の `SimActions` を渡す。
 - `sim/` は React を import しない。Node.js でテストできるようにするため。
-- `components/` は `core/` を直接使わない。読むのは `SimView` を通し、操作は `SimController` のメソッドを呼ぶ。
-- `SimView` は、画面が読むもの（レジスタ、メモリ、トレース、状態）だけを並べた interface。今は `SimController` がそのまま実装する。後で Worker に移したら（1.2 節）、スナップショットから実装し直し、パネルは変えない。
+- `components/` は `core/` も `SimController` も直接使わない。読むのは `SimView` を通し、操作は `SimActions` を通す。
+- `SimView` は、画面が読むもの（レジスタ、メモリ、トレース、状態）と、購読（`subscribe` と版の番号。3.1 節）だけを並べた interface。
+- `SimActions` は、画面からの操作（開く、リセット、ステップ、実行、一時停止、速さの変更、停止点の切り替え）だけを並べた interface。
+- 今は、どちらも `SimController` がそのまま実装する。後で Worker に移したら（1.2 節）、`SimView` はスナップショットから、`SimActions` は Worker へのメッセージで実装し直し、パネルは変えない。story では、どちらも作り物を渡す（上記）。
 
 ### 4.2 ディレクトリ
 
@@ -149,6 +157,7 @@ core/        Haxe の出力の入口      ← sim/dist/ の包んだファイル
 web/
   package.json        React と Vite の依存（ルートの package.json とは分ける）
   vite.config.ts      @core の alias → ../sim/dist/
+  .storybook/         Storybook の設定（4.8 節）
   index.html
   src/
     main.tsx, App.tsx
@@ -159,7 +168,9 @@ web/
     components/
       header/  Toolbar.tsx  SpeedSelect.tsx  StatusPill.tsx
       RegisterPanel.tsx  MemoryPanel.tsx  ImagePanel.tsx  TracePanel.tsx
+      （各パネルの横に *.stories.tsx）
     styles/ tokens.css（デザインの色と書体）
+    stories/  story から使う作り物の SimView と SimActions（4.1 節）
 ```
 
 - 手書きの型定義は `web/` には置かない。公開するクラスの `.hx` の横（`sim/src/comet2x/Machine.d.ts`、`sim/src/comet2x/web/WebTools.d.ts`）に置き、ビルドのときに 1 つにつなげて `sim/dist/` の包んだファイルの横に置かれる（[simulator.md](simulator.md) 4.3 節）。`@core` から import すると、その型が付く。
@@ -175,7 +186,7 @@ web/
 | メモリのダンプの先頭番地、トレースの表示の形（表かそのままの行か）、目盛りの表示など、画面だけの状態 | 各パネルの `useState` |
 
 - 状態管理のライブラリ（Redux、zustand など）は使わない。`SimController` と `useSyncExternalStore`（3.1 節）で足りる。
-- `SimController` は `App` で 1 つ作り、Context で配る。描画のたびに作り直さないよう、`useState(() => new SimController())` で作る。
+- `SimController` は `App` で 1 つ作り、`SimView` と `SimActions` として Context で配る。描画のたびに作り直さないよう、`useState(() => new SimController())` で作る。
 - `SimController` は、ループを止めてトレースのリスナーを外す `dispose()` を持ち、`App` のアンマウントで呼ぶ。開発中の React の StrictMode は、マウント、アンマウント、マウントを続けて行うので、止めないとループが 2 つ走る。`dispose()` の後にマウントし直されたら、ループを動かせる状態に戻す。
 
 ### 4.4 トレースの扱い
@@ -203,3 +214,12 @@ web/
 - 道具は Vitest。Vite と設定を共有できる。Vitest は `web/package.json` に入れる。
 - 入口はルートの `npm test`（`task test`）にまとめる。Taskfile に `web:test` を足し、`task test` から Haxe のテスト（utest）と並べて呼ぶ。`web:test` は、先にコアのビルド（`task build`）を走らせる。テストが `sim/dist/` の出力を import するため。
 - CI は今どおり `npm test` を呼ぶ。`web/` の依存を入れる手順（`web/` での `npm ci`）を足す。
+
+### 4.8 Storybook
+
+- パネルを、ほかのパネルや実行の制御から切り離して見るために使う。Storybook 10 の `@storybook/react-vite` で、Vite の設定（`vite.config.ts`）をそのまま使う。
+- story は `*.stories.tsx` として、描くコンポーネントの横に置く。story は Claude が書く（決定。CLAUDE.md の役割の分担）。見せる状態は、この文書と画面のデザイン（1.3 節）から決める。
+- 書体と色は、`.storybook/preview-head.html`（Google Fonts）と `.storybook/preview.ts`（`tokens.css`）で、`index.html` と同じにする。
+- 使用状況の送信（telemetry）は切る（`.storybook/main.ts` の `core.disableTelemetry`）。
+- パネルは `SimView` と `SimActions`（4.1 節）を通して使うので、story では、決まった状態を返す `SimView` と、作り物の `SimActions` を渡して描く。コアを動かさずに、停止点、電源オフ、異常停止などの状態を並べて見られる。
+- `npx task web:storybook` で開発サーバー（ポート 6006）を起動する。静的な出力（`web/storybook-static/`）はコミットしない。

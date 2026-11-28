@@ -35,6 +35,7 @@ COMET II/X: IPA の COMET II を OS 向けに拡張したシステム。CPU（CO
 - 手書きのテストプログラム、テストを動かす仕組み、ランダム生成器など、テストのためのコードは Claude が書く。
 - テストは実装を見ずに、ドキュメント（docs/spec/、docs/design/、docs/user/）とドキュメントコメントだけを見て書く。本筋のコードを Claude が書いた場合も同じ。本筋のコードの今の動きに合わせて期待値を決めない。仕様が曖昧で期待値が決められないときは、テストを書く前にユーザーに聞く（必要なら仕様書の未決事項に足す提案をする）。
 - テストが落ちたら、本筋のコードは直さず、どの仕様のどこと食い違っているかを報告する。
+- Storybook の story（`web/` の `*.stories.tsx`）も Claude が書く。見せる状態は、ドキュメントと画面のデザインから決める。story を書いていてコンポーネントに足りないものや食い違いを見つけたら、本筋のコードは直さずに報告する。
 
 ## テストの決まり（シミュレータ仕様 1.3 節）
 
@@ -60,11 +61,14 @@ COMET II/X: IPA の COMET II を OS 向けに拡張したシステム。CPU（CO
   - `web/`: Vite + React のフロントエンド。
   - `tests/`: テスト（Claude が書く）。`tests/programs/` に手書きのテストプログラム、`tests/runner/` に Haxe のテストの実行器。
 - 道具: Haxe 4.3.7（lix で固定。`.haxerc` と `haxe_libraries/`）、Node.js、npm、Task（`Taskfile.yml`）。構成は rawpdf から移した。
-- コマンド（初回は `npm install` と `npx lix download`）:
+- コマンド（初回は `npm install` と `npx lix download`。フロントエンドを動かすなら `web/` でも `npm install`）:
   - `npx task build`: コアを型検査して `sim/dist/comet2x.js` に出力する（`sim/build.hxml`）
   - `npm test`: テストを Node.js で動かす（`tests/test-node.hxml`。utest と hxnodejs を使う）
   - `npm run lint`: フォーマットの検査と checkstyle。pre-commit（`.githooks/`）と CI でも走る
   - `npx task format`: Haxe のソースを整形する
+  - `npx task web:dev`: コアをビルドしてから、フロントエンドの開発サーバー（Vite）を起動する
+  - `npx task web:build`: コアをビルドしてから、フロントエンドを型検査して `web/dist/` に出力する（コミットしない）
+  - `npx task web:storybook`: コアをビルドしてから、Storybook（ポート 6006）を起動する
 - テストの入口は `tests/runner/TestMain.hx`。テストクラスを足したら、そこの配列に加える。
 - コア（`comet2x` パッケージ）は null safety（`nullSafety(Strict)`）の下で書く。`sim/build.hxml`、`tests/test-node.hxml`、`display.hxml`（エディタ）で有効にしている。
 

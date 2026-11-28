@@ -1,0 +1,29 @@
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+
+# フロントエンド（Vite + React）のタスク。ルートのTaskfile.ymlから`web`という名前空間でincludeされ、
+# `task web:dev`のように呼ぶ。作業ディレクトリはinclude側の`dir`でweb/に固定される。
+# どちらも先にコアのビルド（ルートの`build`）を走らせる（docs/design/frontend.md 4.2節）。
+# 依存は web/package.json にあり、初回は web/ で`npm install`する。
+version: "3"
+
+tasks:
+  dev:
+    desc: Start the Vite dev server
+    deps:
+      - :build
+    cmds:
+      - npm run dev
+
+  storybook:
+    desc: Start Storybook on port 6006
+    deps:
+      - :build
+    cmds:
+      - npm run storybook
+
+  build:
+    desc: Type-check and build the frontend into web/dist/
+    deps:
+      - :build
+    cmds:
+      - npm run build

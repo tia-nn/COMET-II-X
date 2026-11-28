@@ -105,7 +105,7 @@ sim/                 Haxe のコア（ユーザーが書くか、ユーザーの
   build.hxml         ビルドの設定
   Taskfile.yml       sim:build（ルートの Taskfile.yml から include する）
   dist/              JS の出力（コミットしない）
-web/                 Vite + React のフロントエンド（ユーザーが書くか、ユーザーの指示で Claude が書く。まだない）
+web/                 Vite + React のフロントエンド（ユーザーが書くか、ユーザーの指示で Claude が書く。今は雛形だけ）
 tests/               テスト（Claude が書く。test.md）
   programs/          手書きのテストプログラム（$readmemh 形式）
   runner/            テストの実行器（Haxe）

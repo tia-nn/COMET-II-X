@@ -1,0 +1,14 @@
+import { fileURLToPath } from "node:url";
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vite";
+
+// @core は、コアの JS の出力（sim/dist/）を指す（docs/design/frontend.md 4.2 節）。
+// sim/dist/ はコミットしないので、使う前に `npx task build` でコアをビルドする。
+export default defineConfig({
+  plugins: [react()],
+  resolve: {
+    alias: {
+      "@core": fileURLToPath(new URL("../sim/dist/", import.meta.url)),
+    },
+  },
+});
