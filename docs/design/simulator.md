@@ -28,7 +28,7 @@ COMET II/X Core のシミュレータ（Haxe）と、それを画面に見せる
 | 外側の層 | ターゲット | 用途 | 状態 |
 |---|---|---|---|
 | フロントエンド | JS | ブラウザで動かして、状態を見せる | 決定: Vite + React |
-| テストの実行器 | JS（Node.js で動かす） | 手書きテストを動かし、合否を出す | 決定。フロントエンドと同じ JS の出力をテストするので、ターゲットによる `Int` の違いを見逃さない。Haxe で書く（4.3 節）。テストの道具なので Claude が書く。詳しくは docs/design/test.md |
+| テストの実行器 | JS（Node.js で動かす） | 手書きテストを動かし、合否を出す | 決定。フロントエンドと同じ JS の出力をテストするので、ターゲットによる `Int` の違いを見逃さない。Haxe で書く（4.3 節）。テストの道具なので Claude が書く。詳しくは [test.md](test.md) |
 | CLI | — | 利用者がコマンドラインからプログラムを動かす | 当面は作らない（決定）。RTL との突き合わせでトレースのファイルが要るとき（R1）に、改めて考える |
 
 - CLI を作らないので、段階 1 のテストは、コアを直接呼び出すテストの実行器で動かす。トレースのファイルへの出力も、R1 までは要らない。
@@ -91,7 +91,7 @@ sim/                 Haxe のコア（ユーザーが書く）
   *.hxml             ビルドの設定
   dist/              JS の出力（コミットしない）
 web/                 Vite + React のフロントエンド（ユーザーが書く）
-tests/               テスト（Claude が書く。docs/design/test.md）
+tests/               テスト（Claude が書く。test.md）
   programs/          手書きのテストプログラム（$readmemh 形式）
   runner/            テストの実行器（Haxe）
 ```
@@ -156,12 +156,14 @@ export const Machine = __hx.Machine;   // @:expose したものを 1 行ずつ�
 
 ```
 comet2x/
-  utils/Word.hx         16 ビットの値と、OF を伴う演算（既存）
+  utils/Word.hx         16 ビットの値と、OF を伴う演算
   core/
     Instruction.hx      デコードした命令の enum
     Decoder.hx          OP から命令の長さを決め、命令ワードを Instruction にする
-    Cpu.hx              レジスタ、step()、実行と反映（今の Comet2XCore にあたる）
+    Cpu.hx              レジスタ、step()、実行と反映
     Effects.hx          1 命令で起きる変更の記録
+    StepResult.hx       step() の結果（命令ワードと書いたメモリ、または不正命令）
+    register/Flags.hx   FR
   bus/
     Bus.hx              番地のデコード（read / write / peek / 命令を読める番地か）
     Ram.hx
@@ -178,19 +180,21 @@ comet2x/
 
 ### 5.2 命令の表し方（仮置き）
 
-デコードした命令は、命令の形式（R 形式、I 形式）ではなく、意味で分けた enum で表す。演算の相手を `Source` にまとめ、`ADDA r1,r2` と `ADDA r,adr,x` を同じ場合で扱う。
+デコードした命令は、命令の形式（R 形式、I 形式）ではなく、意味で分けた enum で表す。演算の相手を `RegOrMem` にまとめ、`ADDA r1,r2` と `ADDA r,adr,x` を同じ場合で扱う。
 
 ```haxe
-enum Source {
-	Reg(r:Int);
-	Mem(adr:Word, x:Int); // x = 0 は指標なし
+typedef Ea = {final adr:Word; final x:GrIndex;}; // x = 0 は指標なし
+
+enum RegOrMem {
+	Reg(r:GrIndex);
+	Mem(ea:Ea); // 実効アドレスの番地の内容
 }
 
 enum Instruction {
-	Alu(kind:AluKind, r:Int, src:Source);
-	Lad(r:Int, adr:Word, x:Int);
-	Shift(kind:ShiftKind, r:Int, adr:Word, x:Int);
-	Jump(cond:Cond, adr:Word, x:Int);
+	Alu(kind:AluKind, r:GrIndex, src:RegOrMem);
+	Lad(r:GrIndex, ea:Ea);
+	Shift(kind:ShiftKind, r:GrIndex, ea:Ea);
+	Branch(kind:BranchKind, ea:Ea);
 	// ...
 }
 ```
@@ -235,14 +239,15 @@ enum Instruction {
 
 ```haxe
 interface Device {
-	function read(addr:Word):Word;   // 副作用のある読み出しを持つ装置ができたら、peek を分ける
+	function owns(addr:Word):Bool;   // この番地のレジスタを持つか。Bus は持つと答えた最初の装置に渡す
+	function read(addr:Word):Word;
+	function peek(addr:Word):Word;   // read と同じ値を、副作用を起こさずに返す（2 章の peekMemory）
 	function write(addr:Word, value:Word):Void;
-	function tick():Void;            // 段階 3
-	// 段階 3 で足す: irqPending():Bool、ack():Void（spec.md 5.5 節の irq_req と irq_ack）
+	// 段階 3 で足す: tick():Void、irqPending():Bool、ack():Void（spec.md 5.5 節の irq_req と irq_ack）
 }
 ```
 
-- `peek()` は副作用を起こさずに読む（2 章の `peekMemory`）。
+- `read` と `peek` は、読むと状態が変わる装置（段階 7 のキーボードなど）に備えて、はじめから分けておく。
 - 予約の番地は、読むと 0、書き込みは捨てる。
 
 ### 5.5 状態の持ち方（仮置き）
@@ -287,5 +292,4 @@ interface Device {
 | 項目 | 内容 |
 |---|---|
 | `Effects` の形 | クラスにするか、`@:structInit` の値にするか。毎命令作り直すか、1 つを使い回すか（速さの差は、測ってから決める） |
-| 装置の `read` の副作用 | 段階 7 のキーボードなど、読むと状態が変わる装置ができたときに、`read` と `peek` を分けるか |
 | 停止の理由の表し方 | 段階 1 は、`getHaltReason()` の 1 が電源オフ（トレースの `HALT POWEROFF`）、2 が不正命令（`HALT ILLEGAL`）。段階 2 以降に停止の種類が増えたら、コアの中で enum にするかを決める |
