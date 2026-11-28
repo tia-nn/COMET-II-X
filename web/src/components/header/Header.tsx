@@ -24,9 +24,10 @@ export function Header({ fileName, fileInvalid, onSelectFile, status, executed, 
   return (
     <header className="border-b border-gray-200 bg-white">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3 px-5 py-3">
-        <div className="flex items-baseline gap-2.5">
+        {/* 名前だけを出す（「シミュレータ」はタブの題に任せる）。右の縦線でファイルの欄と区切る */}
+        <div className="flex items-center gap-5 self-stretch">
           <span className="font-mono text-lg font-semibold tracking-wide">COMET II/X</span>
-          <span className="text-xs text-gray-500">シミュレータ</span>
+          <span aria-hidden="true" className="w-px self-stretch bg-gray-200" />
         </div>
         <FileInput fileName={fileName} invalid={fileInvalid} onSelect={onSelectFile} />
         {/* wide 未満では 2 行目に回す（右の状態表示を 1 行目に残すため、並びの最後にする） */}
