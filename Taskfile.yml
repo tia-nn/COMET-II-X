@@ -29,6 +29,7 @@ tasks:
     desc: Run all tests
     deps:
       - tests:test
+      - web:test
 
   # フォーマッタ・リンターはHaxeのソースすべて（sim/とtests/）にまとめてかける。
   # 設定はルートのhxformat.json（formatterが対象ファイルから親ディレクトリへ探す）と

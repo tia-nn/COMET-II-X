@@ -2,7 +2,7 @@
 
 # フロントエンド（Vite + React）のタスク。ルートのTaskfile.ymlから`web`という名前空間でincludeされ、
 # `task web:dev`のように呼ぶ。作業ディレクトリはinclude側の`dir`でweb/に固定される。
-# どちらも先にコアのビルド（ルートの`build`）を走らせる（docs/design/frontend.md 4.2節）。
+# どれも先にコアのビルド（ルートの`build`）を走らせる（docs/design/frontend.md 4.2節、4.7節）。
 # 依存は web/package.json にあり、初回は web/ で`npm install`する。
 version: "3"
 
@@ -27,3 +27,11 @@ tasks:
       - :build
     cmds:
       - npm run build
+
+  # sim/の層のテスト（Vitest）。テストがsim/dist/の出力をimportするので、先にコアをビルドする
+  test:
+    desc: Run the frontend tests (Vitest)
+    deps:
+      - :build
+    cmds:
+      - npm test
