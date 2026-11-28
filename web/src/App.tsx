@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Header } from "./components/header/Header";
+import { MemoryPanel } from "./components/memory/MemoryPanel";
 import { type FocusedRegister, RegisterPanel } from "./components/RegisterPanel";
 import { type Sim, SimContext } from "./hooks/useSim";
 import { SimController } from "./sim/SimController";
@@ -31,7 +32,7 @@ function alertRunError(e: unknown) {
 // パネルは docs/design/frontend.md 4.2 節の components/ に足していく。
 export function Screen() {
   // フォーカスしているレジスタ。レジスタのパネルとメモリのパネル（PR へ、SP へ）で分け合う
-  const [focused] = useState<FocusedRegister | undefined>(undefined);
+  const [focused, setFocused] = useState<FocusedRegister | undefined>(undefined);
   return (
     <div className="min-h-screen">
       <Header />
@@ -40,6 +41,9 @@ export function Screen() {
         <div className="flex flex-wrap items-start gap-4">
           <div className="min-w-0 grow basis-70">
             <RegisterPanel focused={focused} />
+          </div>
+          <div className="min-w-0 grow-3 basis-140">
+            <MemoryPanel focused={focused} onFocusChange={setFocused} />
           </div>
         </div>
       </main>
