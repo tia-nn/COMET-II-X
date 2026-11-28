@@ -105,7 +105,7 @@ class Decoder {
 	/** @throws IllegalRegister 番号が 8 以上のとき **/
 	static function gr(gr:Word):GrIndex {
 		if (gr >= 8) {
-			throw new IllegalRegister("");
+			throw new IllegalRegister('GR number must be less than 8, got $gr');
 		}
 		return gr.toUnsigned();
 	}

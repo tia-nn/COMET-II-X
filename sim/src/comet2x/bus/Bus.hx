@@ -39,7 +39,11 @@ class Bus {
 
 	/** 副作用を起こさずに読む。 **/
 	public function peek(addr:Word):Word {
-		return read(addr);
+		if (isDeviceRegister(addr)) {
+			final device = deviceAt(addr);
+			return device == null ? 0 : device.peek(addr);
+		}
+		return memory.read(addr);
 	}
 
 	public function write(addr:Word, value:Word) {

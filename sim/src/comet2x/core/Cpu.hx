@@ -54,7 +54,7 @@ class Cpu {
 	**/
 	public function getGR(i:Int):Word {
 		if (i < 0 || 7 < i) {
-			throw new Exception("");
+			throw new Exception('GR index must be 0-7, got $i');
 		}
 		return GR[i];
 	}
