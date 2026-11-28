@@ -3,6 +3,7 @@ import { Header } from "./components/header/Header";
 import { ImagePanel } from "./components/image/ImagePanel";
 import { MemoryPanel } from "./components/memory/MemoryPanel";
 import { type FocusedRegister, RegisterPanel } from "./components/RegisterPanel";
+import { TracePanel } from "./components/trace/TracePanel";
 import { type Sim, SimContext } from "./hooks/useSim";
 import { SimController } from "./sim/SimController";
 
@@ -50,6 +51,7 @@ export function Screen() {
             <ImagePanel />
           </div>
         </div>
+        <TracePanel />
       </main>
     </div>
   );

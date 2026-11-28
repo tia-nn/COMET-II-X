@@ -63,6 +63,11 @@
   - メモリとの食い違い（決定）: 番地ごとに、その番地を書く最後の行の値を今のメモリと比べ、違えば値の後ろに「→ 今の値」を `orange-700` の太字で添える。`@` で戻って同じ番地を書いたとき、後の行に上書きされた前の行は、行の中身を `gray-400` で薄くし、比べない。比べるのは描くたびで、番地のある行の数だけ `peekMemory` で読む。メモリの読み直しでメモリがファイルどおりに戻れば、表示も消える。
   - まだ何も開いていなければ、`gray-400` の文字で「ファイルを開くと、ここに $readmemh の中身が出ます。」と出す（決定）。
   - 行と番地は、開いたイメージが変わったときだけ作る。行は `memo` にし、実行中の描き直しで変わらない行は描き直さない。
+- **トレース**: 表とそのままの行を切り替えて見せる。新しい行が下（デザインに合わせた）。
+  - 表の列は #、PR、IW、命令、更新、FR、MW。「命令」は `IW` を `WebTools.disassemble` で逆アセンブルしたもの。「更新」は 1 つ前の命令の行と比べて変わった GR、SP、FR を「GR1 ← 0005」の形で `orange-700` で並べる（3.5 節の決まりで、比べる行がなければ空）。最新の行は地を `orange-50` にする（デザインに合わせた）。
+  - 表には停止の行（`HALT …`）を出さない。停止はヘッダーの状態表示で分かる。そのままの行には出す（決定）。
+  - 描くのは最新の 200 行（4.5 節）。箱の高さを決めて（最大 320px）縦にスクロールし、列の見出しは上に残す。いちばん下を見ているあいだは、行が増えたら下へ追う。上へスクロールしていたら動かさない（決定）。
+  - トレースが空なら、`gray-400` の文字で「ステップか実行で、実行した命令がここに並びます。」と出す（決定）。
 - **FR の強調**: 最新のトレースの行の FR を、その 1 つ前の行の FR と比べ、変わったフラグを強調する。前の行がなければ強調しない。
 - **レジスタの強調**: SP と GR0〜7 も、FR と同じく 1 つ前の行と比べ、変わった値を `orange-700` にする（決定。デザインのコンポーネント集の「直前に変わった」）。比べるのは、トレースの最新の命令の行と、その 1 つ前の命令の行（停止の行は飛ばす。`sim/trace.ts` の `latestInstructions`）。PR は命令ごとに変わるので比べない。符号付き 10 進は GR にだけ添え、PR と SP には添えない（デザインに合わせた）。
 - **レジスタのフォーカス**: メモリのダンプで「PR へ」「SP へ」を押したレジスタを、レジスタのパネルでもメインカラーの行（地 `blue-50`、値 `blue-600`）にする（決定。デザインの段階 1 は「PR へ」を押した状態）。フォーカスがなければ、どの行もメインカラーにしない。変わった値は、フォーカスしていてもアクセントカラーにする。
@@ -188,7 +193,7 @@ web/
     core/   index.ts（再輸出）
     sim/    SimController.ts  RunLoop.ts  TraceBuffer.ts
             trace.ts（トレースの行の解析、前の行との差）  format.ts（16 進、符号付き 10 進、JIS X 0201 の文字）
-            instruction.ts（命令の長さ。コアの WebTools を components/ から使うための口）
+            instruction.ts（命令の長さと逆アセンブル。コアの WebTools を components/ から使うための口）
             image.ts（イメージの行の分け方と、行ごとの番地。WebTools.imageLineAddresses を包む）
     hooks/  useSim.ts
     components/
@@ -197,7 +202,8 @@ web/
       header/  Header.tsx  Toolbar.tsx  SpeedSelect.tsx  StatusPill.tsx  InstructionCount.tsx
       image/   ImagePanel.tsx  ImageLine.tsx
       memory/  MemoryPanel.tsx  MemoryDump.tsx  StackView.tsx  DeviceRegisters.tsx  MemoryWord.tsx  MemoryLegend.tsx
-      RegisterPanel.tsx  TracePanel.tsx
+      trace/   TracePanel.tsx  TraceTable.tsx  TraceRaw.tsx
+      RegisterPanel.tsx
       （各コンポーネントの横に *.stories.tsx）
     styles/ index.css（CSS の入口。書体と body の地）
     stories/  story から使う作り物の SimView と SimActions（4.1 節）
@@ -208,7 +214,7 @@ web/
 - Taskfile に `web:dev` と `web:build` を足す。どちらも先にコアのビルド（`task build`）を走らせる。
 - `components/` は、1 つのファイルに 1 つのコンポーネントを置き、ファイルの名前をコンポーネントの名前にする（決定。例: `Button.tsx` に `Button`、`ToggleButton.tsx` に `ToggleButton`）。story も、コンポーネントごとに 1 つのファイルにする。
 - `components/common/` には、どのパネルからも使う部品を置く（決定）。特定のパネルやコアの状態を知らず、見た目だけを受け持つもの（ボタン、入力欄など）。`common/` は、`components/` のうち `icon/` だけを import してよい。story の title は `Common/…` にする。
-- `Header` は、`RegisterPanel` などのパネルと同じく、中で `useSim` を使って `SimView` と `SimActions`（4.1 節）につなぐ（決定。`App` ではつながない）。`Header` の中の部品（`Toolbar`、`SpeedSelect`、`StatusPill`、`InstructionCount`）は、表示するものと操作を props で受け取る。ヘッダーは、`wide` 以上では 1 行、未満では実行の操作を 2 行目に回す（決定。デザインの「ヘッダーの幅」）。左端には名前の「COMET II/X」だけを出し、縦線でファイルの欄と区切る（決定）。「シミュレータ」の語は、タブの題（`index.html` の `<title>`）にだけ書く。スマートフォンの幅で詰める形（ボタンをアイコンだけにするなど）は、パネルの並びと一緒に後で決める（未決）。状態表示は段階 1 の状態（一時停止中、実行中、ブレークポイント、電源オフ、異常停止: 不正命令）だけを持ち、デザインの「状態表示のバリエーション」にある説明の行は今は出さない（決定）。
+- `Header` は、`RegisterPanel` などのパネルと同じく、中で `useSim` を使って `SimView` と `SimActions`（4.1 節）につなぐ（決定。`App` ではつながない）。`Header` の中の部品（`Toolbar`、`SpeedSelect`、`StatusPill`、`InstructionCount`）は、表示するものと操作を props で受け取る。ヘッダーは、ページをスクロールしても画面の上に残す（`sticky`。決定）。`wide` 以上では 1 行、未満では実行の操作を 2 行目に回す（決定。デザインの「ヘッダーの幅」）。左端には名前の「COMET II/X」だけを出し、縦線でファイルの欄と区切る（決定）。「シミュレータ」の語は、タブの題（`index.html` の `<title>`）にだけ書く。スマートフォンの幅で詰める形（ボタンをアイコンだけにするなど）は、パネルの並びと一緒に後で決める（未決）。状態表示は段階 1 の状態（一時停止中、実行中、ブレークポイント、電源オフ、異常停止: 不正命令）だけを持ち、デザインの「状態表示のバリエーション」にある説明の行は今は出さない（決定）。
 - `components/memory/` には、メモリのパネルとその中の部品を置く（決定）。`MemoryPanel` は `useSim` で `SimView` につなぎ、どの番地を読むか、どう強調するかを決める。中の部品（`MemoryDump`、`StackView`、`DeviceRegisters`、`MemoryWord`、`MemoryLegend`）は、読んだ値と強調を props で受け取る（`header/` と同じ分け方）。story の title は `Memory/…` にする。
 - `components/icon/` には、SVG のアイコンを 1 つずつコンポーネントにして置く（決定）。どれも土台の `Icon`（16px、線の太さ 2、色は文字の色）で描き、`aria-hidden` にする。名前はアイコンの形ではなく、画面での意味で付ける（例: `OpenIcon`、`StepIcon`）。SVG はこの中にだけ書き、ほかのコンポーネントや story に直接書かない。`icon/` は `components/` のほかの場所を import しない。
 - ファイルの名前と細かい分け方は、作りながら変えてよい。

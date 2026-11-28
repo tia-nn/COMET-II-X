@@ -6,3 +6,8 @@ import { WebTools } from "../core";
 export function instructionLength(first: number): 0 | 1 | 2 {
   return WebTools.instructionLength(first & 0xffff);
 }
+
+/** 命令ワード（1 つか 2 つ）を逆アセンブルする（`LAD GR1,#0041` など。docs/design/simulator.md 2.1 節）。 */
+export function disassemble(iw: readonly number[]): string {
+  return WebTools.disassemble((iw[0] ?? 0) & 0xffff, (iw[1] ?? 0) & 0xffff);
+}

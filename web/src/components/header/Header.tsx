@@ -29,7 +29,8 @@ export function Header() {
   const running = view.getControlState() === "running";
   const loadError = view.getLoadError();
   return (
-    <header className="border-b border-gray-200 bg-white">
+    // スクロールしても画面の上に残す。パネルの中の上に残る見出し（z-10）より前に出す
+    <header className="sticky top-0 z-20 border-b border-gray-200 bg-white">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3 px-5 py-3">
         {/* 名前だけを出す（「シミュレータ」はタブの題に任せる）。右の縦線でファイルの欄と区切る */}
         <div className="flex items-center gap-5 self-stretch">

@@ -1,7 +1,7 @@
 // トレースの行の解析（docs/design/frontend.md 4.4 節、シミュレータ仕様 2 章）。
 import { describe, expect, it } from "vitest";
 import { TraceBuffer } from "../TraceBuffer";
-import { latestInstructions, parseTraceLine } from "../trace";
+import { type InstructionLine, instructionUpdates, latestInstructions, parseTraceLine } from "../trace";
 
 const GR = "0001,0002,0003,0004,0005,0006,0007,0008";
 
@@ -81,5 +81,54 @@ describe("latestInstructions", () => {
     const result = latestInstructions(bufferOf(lines, 1));
     expect(result.latest?.n).toBe(4);
     expect(result.previous).toBeUndefined();
+  });
+});
+
+// 「更新」欄（docs/design/frontend.md 3.5 節、4.4 節）
+describe("instructionUpdates", () => {
+  function inst(line: string): InstructionLine {
+    const parsed = parseTraceLine(line);
+    if (parsed?.kind !== "inst") throw new Error(`命令の行ではない: ${line}`);
+    return parsed;
+  }
+  const Z = "0000,0000,0000,0000,0000,0000,0000,0000";
+
+  it("前の行と比べて、変わった GR だけを並べる", () => {
+    const prev = inst(`#1 PR=0010 IW=1210,0005 GR=0000,0005,0000,0000,0000,0000,0000,0000 SP=E000 FR=00 MW=-`);
+    const line = inst(`#2 PR=0012 IW=1220,0003 GR=0000,0005,0003,0000,0000,0000,0000,0000 SP=E000 FR=00 MW=-`);
+    expect(instructionUpdates(prev, line)).toEqual(["GR2 ← 0003"]);
+  });
+
+  it("GR、SP、FR が変われば、その順に並べる", () => {
+    const prev = inst(`#4 PR=0014 IW=2412 GR=${Z} SP=E000 FR=00 MW=-`);
+    const line = inst(`#5 PR=0015 IW=7000,0001 GR=0000,0000,0000,0000,0000,0000,0000,FFFF SP=DFFF FR=02 MW=DFFF:0001`);
+    expect(instructionUpdates(prev, line)).toEqual(["GR7 ← FFFF", "SP ← DFFF", "FR ← 02"]);
+  });
+
+  it("何も変わらなければ空の配列", () => {
+    const prev = inst(`#7 PR=0020 IW=0000 GR=${Z} SP=E000 FR=00 MW=-`);
+    const line = inst(`#8 PR=0021 IW=1100,0300 GR=${Z} SP=E000 FR=00 MW=0300:0000`);
+    expect(instructionUpdates(prev, line)).toEqual([]);
+  });
+
+  it("PR は命令ごとに変わるので並べない", () => {
+    const prev = inst(`#1 PR=0010 IW=6400,0020 GR=${Z} SP=E000 FR=00 MW=-`);
+    const line = inst(`#2 PR=0020 IW=0000 GR=${Z} SP=E000 FR=00 MW=-`);
+    expect(instructionUpdates(prev, line)).toEqual([]);
+  });
+
+  it("前の行がなく、通し番号が 1 なら、リセット時の値（GR は 0、SP は E000、FR は 0）と比べる", () => {
+    const line = inst(`#1 PR=0010 IW=1210,0005 GR=0000,0005,0000,0000,0000,0000,0000,0000 SP=E000 FR=00 MW=-`);
+    expect(instructionUpdates(undefined, line)).toEqual(["GR1 ← 0005"]);
+  });
+
+  it("通し番号 1 で SP と FR がリセット時の値から変わった", () => {
+    const line = inst(`#1 PR=0010 IW=7000,0000 GR=${Z} SP=DFFF FR=01 MW=DFFF:0000`);
+    expect(instructionUpdates(undefined, line)).toEqual(["SP ← DFFF", "FR ← 01"]);
+  });
+
+  it("前の行がなく、通し番号が 1 でなければ、比べられないので undefined", () => {
+    const line = inst(`#42 PR=0010 IW=1210,0005 GR=${GR} SP=E000 FR=00 MW=-`);
+    expect(instructionUpdates(undefined, line)).toBeUndefined();
   });
 });

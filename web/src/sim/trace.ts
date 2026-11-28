@@ -72,3 +72,35 @@ export function latestInstructions(trace: TraceView): { latest?: InstructionLine
   }
   return { latest: found[0], previous: found[1] };
 }
+
+/** リセット時の GR、SP、FR（CPU 仕様 5.7 節）。通し番号 1 の行の「更新」欄はこれと比べる。 */
+const RESET = { gr: [0, 0, 0, 0, 0, 0, 0, 0], sp: 0xe000, fr: 0 } as const;
+
+function hex4(value: number): string {
+  return value.toString(16).toUpperCase().padStart(4, "0");
+}
+
+/**
+ * 命令の行の「更新」欄（docs/design/frontend.md 3.5 節、4.4 節）。1 つ前の命令の行と比べて、変わった GR、SP、FR を
+ * 「GR1 ← 0005」「SP ← DFFF」「FR ← 01」の形で並べる。PR は命令ごとに変わるので並べない。
+ * 前の行がなければ、通し番号 1 の行はリセット時の値と比べ、それ以外は undefined（比べられない）を返す。
+ */
+export function instructionUpdates(previous: InstructionLine | undefined, line: InstructionLine): string[] | undefined {
+  const before = previous ?? (line.n === 1 ? RESET : undefined);
+  if (before === undefined) {
+    return undefined;
+  }
+  const updates: string[] = [];
+  line.gr.forEach((value, i) => {
+    if (value !== before.gr[i]) {
+      updates.push(`GR${i} ← ${hex4(value)}`);
+    }
+  });
+  if (line.sp !== before.sp) {
+    updates.push(`SP ← ${hex4(line.sp)}`);
+  }
+  if (line.fr !== before.fr) {
+    updates.push(`FR ← ${line.fr.toString(16).toUpperCase().padStart(2, "0")}`);
+  }
+  return updates;
+}
