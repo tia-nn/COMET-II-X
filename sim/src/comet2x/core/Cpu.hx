@@ -25,6 +25,9 @@ class Cpu {
 	/** 実行中の命令が起こす変更。`step()` の最後にまとめて反映する。 **/
 	var effects:Effects;
 
+	/** 実行中の命令の命令ワード。`decode()` が読んだ順に入れる。 **/
+	var fetched:Array<Word>;
+
 	/** リセット時の状態で作る。 **/
 	public function new(bus:Bus) {
 		GR = [for (_ in 0...8) new Word(0)];
@@ -32,6 +35,7 @@ class Cpu {
 		PR = new Word(0x0010);
 		FR = new Flags(0);
 		effects = {nextPr: 0};
+		fetched = [];
 
 		this.bus = bus;
 	}
@@ -55,17 +59,15 @@ class Cpu {
 		return GR[i];
 	}
 
-	/**
-		1 命令を実行し、変更をまとめて反映する。
-		@return 不正命令で実行しなかったら false（段階 2 で消す）
-	**/
-	public function step():Bool {
+	/** 1 命令を実行し、変更をまとめて反映する。 **/
+	public function step():StepResult {
 		// initialize
 		effects = {nextPr: PR};
+		fetched = [];
 
 		final inst = decode();
 		if (inst == null) {
-			return false;
+			return Illegal;
 		}
 
 		exec(inst);
@@ -85,7 +87,7 @@ class Cpu {
 			bus.write(effects.memWrite.adr, effects.memWrite.value);
 		}
 
-		return true;
+		return Completed(fetched, effects.memWrite);
 	}
 
 	/**
@@ -98,6 +100,7 @@ class Cpu {
 		}
 
 		final instWord = bus.read(PR);
+		fetched.push(instWord);
 		final decoded = Decoder.decode(instWord);
 
 		switch (decoded) {
@@ -109,7 +112,9 @@ class Cpu {
 					return null;
 				}
 				effects.nextPr = PR + 2;
-				return build(bus.read(PR + 1));
+				final adr = bus.read(PR + 1);
+				fetched.push(adr);
+				return build(adr);
 			case Illegal:
 				return null;
 		}

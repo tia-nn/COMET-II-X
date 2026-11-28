@@ -1,5 +1,6 @@
 import CpuRig.hex;
 import CpuRig.inst;
+import comet2x.core.StepResult;
 import haxe.PosInfos;
 import utest.Assert;
 import utest.Test;
@@ -550,6 +551,58 @@ class CpuTest extends Test {
 		}
 	}
 
+	// --- step() の結果（トレースの材料。spec.md 1.5 節の IW と MW） ---
+
+	/** 命令ワードは、1 ワード長なら 1 つ、2 ワード長なら 2 つ。 **/
+	function testResultHasInstructionWords() {
+		final rig = new CpuRig();
+		rig.load(CpuRig.ORIGIN, [inst(0x14, 1, 2), inst(0x12, 3, 4), 0xBEEF]);
+		checkCompleted(rig.cpu.step(), [inst(0x14, 1, 2)], null);
+		checkCompleted(rig.cpu.step(), [inst(0x12, 3, 4), 0xBEEF], null);
+	}
+
+	/** その命令が書いたメモリ（番地と値）。装置レジスタへの書き込みも含む。書かなければ null。 **/
+	function testResultHasMemoryWrite() {
+		final rig = new CpuRig();
+		rig.setGR(1, 0xABCD);
+		rig.setGR(2, 0x0010);
+		rig.load(CpuRig.ORIGIN, [
+			inst(0x11, 1, 2), 0x0300, // ST   GR1,#0300,GR2
+			inst(0x70, 0, 0),         0x1234, // PUSH #1234
+			inst(0x80, 0, 0),       0x0100, // CALL #0100
+		]);
+		checkCompleted(rig.cpu.step(), null, {adr: 0x0310, value: 0xABCD});
+		checkCompleted(rig.cpu.step(), null, {adr: 0xDFFF, value: 0x1234});
+		checkCompleted(rig.cpu.step(), null, {adr: 0xDFFE, value: CpuRig.ORIGIN + 6});
+
+		// 予約の番地と電源への書き込みも、命令が書いたものとして入る
+		rig.load(0x0100, [inst(0x11, 1, 0), 0xF000, inst(0x11, 1, 0), 0xFF01]);
+		checkCompleted(rig.cpu.step(), null, {adr: 0xF000, value: 0xABCD});
+		checkCompleted(rig.cpu.step(), null, {adr: 0xFF01, value: 0xABCD});
+	}
+
+	/** `POP` と `RET` は読むだけで、書かない。 **/
+	function testReadOnlyStackInstructionsWriteNothing() {
+		final rig = new CpuRig();
+		rig.setSP(0xDFFE);
+		rig.load(0xDFFE, [0x0000, 0x0100]);
+		rig.load(CpuRig.ORIGIN, [inst(0x71, 1, 0), inst(0x81, 0, 0)]);
+		checkCompleted(rig.cpu.step(), null, null);
+		checkCompleted(rig.cpu.step(), null, null);
+		Assert.equals(hex(0x0100), hex(rig.pr()));
+	}
+
+	function testResultOfIllegalInstruction() {
+		final rig = new CpuRig();
+		rig.load(CpuRig.ORIGIN, [inst(0x01, 0, 0)]);
+		switch rig.cpu.step() {
+			case Illegal:
+				Assert.pass();
+			case other:
+				Assert.fail('expected Illegal, got $other');
+		}
+	}
+
 	// --- 道具 ---
 
 	static function checkResetState(rig:CpuRig, ?pos:PosInfos) {
@@ -565,8 +618,32 @@ class CpuTest extends Test {
 	static function expectIllegal(rig:CpuRig, ?label:String, ?pos:PosInfos) {
 		final prefix = label == null ? "" : '$label: ';
 		final before = rig.registers();
-		Assert.isFalse(rig.cpu.step(), '${prefix}step', pos);
+		Assert.isFalse(rig.step(), '${prefix}step', pos);
 		Assert.same(before, rig.registers(), '${prefix}registers', pos);
 		Assert.isFalse(rig.power.isOff, '${prefix}power', pos);
+	}
+
+	/**
+		`Completed` であること。
+		@param iw 確かめる命令ワード。null なら確かめない
+		@param memWrite 書いたメモリ。null なら「書かない」ことを確かめる
+	**/
+	static function checkCompleted(result:StepResult, iw:Null<Array<Int>>, memWrite:Null<{adr:Int, value:Int}>, ?pos:PosInfos) {
+		switch result {
+			case Completed(actualIw, actualMw):
+				if (iw != null) {
+					Assert.same(iw.map(hex), actualIw.map(w -> hex(w.toUnsigned())), "IW", pos);
+				}
+				if (memWrite == null) {
+					Assert.isNull(actualMw, "MW", pos);
+				} else if (actualMw == null) {
+					Assert.fail('MW: expected ${hex(memWrite.adr)}:${hex(memWrite.value)}, got null', pos);
+				} else {
+					Assert.equals('${hex(memWrite.adr)}:${hex(memWrite.value)}', '${hex(actualMw.adr.toUnsigned())}:${hex(actualMw.value.toUnsigned())}',
+						"MW", pos);
+				}
+			case Illegal:
+				Assert.fail("expected Completed, got Illegal", pos);
+		}
 	}
 }

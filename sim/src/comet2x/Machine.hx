@@ -4,6 +4,7 @@ import comet2x.bus.Bus;
 import comet2x.bus.PowerDevice;
 import comet2x.core.Cpu;
 import comet2x.loader.ReadMemH;
+import comet2x.trace.TraceFormat;
 
 /**
 	外側の層（フロントエンド、テストの実行器）に見せるコアの API（docs/design/simulator.md 2 章）。
@@ -18,6 +19,11 @@ class Machine {
 	// 段階１のみ不正命令で止める。段階が進んだら消す
 	var illegalStop:Bool;
 
+	/** リセットから完了した命令の数。 **/
+	var instructionCount:Int;
+
+	var traceListener:Null<String->Void>;
+
 	/** 電源だけをつないだマシンを、リセット時の状態で作る。 **/
 	public function new() {
 		power = new PowerDevice();
@@ -25,6 +31,8 @@ class Machine {
 		cpu = new Cpu(bus);
 
 		illegalStop = false;
+		instructionCount = 0;
+		traceListener = null;
 	}
 
 	/** リセット時の状態にする（spec.md 5.7 節）。メモリは消さない。 **/
@@ -32,6 +40,7 @@ class Machine {
 		cpu.reset();
 		power.reset();
 		illegalStop = false;
+		instructionCount = 0;
 	}
 
 	/**
@@ -54,8 +63,27 @@ class Machine {
 		if (isHalted()) {
 			return false;
 		}
-		illegalStop = !cpu.step();
-		return !illegalStop;
+		final pr = cpu.PR;
+		switch (cpu.step()) {
+			case Completed(iw, memWrite):
+				instructionCount++;
+				final listener = traceListener;
+				if (listener != null) {
+					final gr = [for (i in 0...8) cpu.getGR(i)];
+					listener(TraceFormat.instruction(instructionCount, pr, iw, gr, cpu.SP, cpu.FR, memWrite));
+					if (power.isOff) {
+						listener(TraceFormat.halt(TraceFormat.POWER_OFF));
+					}
+				}
+				return true;
+			case Illegal:
+				illegalStop = true;
+				final listener = traceListener;
+				if (listener != null) {
+					listener(TraceFormat.halt(TraceFormat.ILLEGAL));
+				}
+				return false;
+		}
 	}
 
 	/** 停止するか、`maxInstructions` 個の命令を実行するまで動かす。実行した命令の数を返す。 **/
@@ -121,13 +149,17 @@ class Machine {
 		return bus.peek(addr).toUnsigned();
 	}
 
-	/** 完了した命令の数（トレースの通し番号と同じ）。 **/
+	/** リセットから完了した命令の数（トレースの通し番号と同じ）。不正命令は数えない。 **/
 	public function getInstructionCount():Int {
-		throw "not implemented";
+		return instructionCount;
 	}
 
-	/** 命令が完了するたびに、トレースの 1 行（spec.md 1.5 節の形の文字列）を `f` に渡す。`null` なら組み立てない。 **/
+	/**
+		命令が完了するたびに、トレースの 1 行（spec.md 1.5 節の形の文字列）を `f` に渡す。`null` なら外し、行を組み立てない。
+		止まったときは、最後に `HALT <理由>` の行を渡す。理由は電源オフなら `POWEROFF`、不正命令なら `ILLEGAL`。
+		途中で設定してもよい。通し番号はリセットからの命令の数のまま。
+	**/
 	public function setTraceListener(f:Null<String->Void>):Void {
-		throw "not implemented";
+		traceListener = f;
 	}
 }

@@ -11,7 +11,8 @@ class TestMain {
 			new MachineTest(),
 			new ReadMemHTest(),
 			new LoadImageTest(),
-			new ProgramTest()
+			new ProgramTest(),
+			new TraceTest()
 		]);
 	}
 }

@@ -34,10 +34,18 @@ class CpuRig {
 		}
 	}
 
-	/** 今の PR に `words` を置いて 1 命令を実行する。 **/
+	/** 今の PR に `words` を置いて 1 命令を実行する。完了したら true。 **/
 	public function exec(words:Array<Int>):Bool {
 		load(pr(), words);
-		return cpu.step();
+		return step();
+	}
+
+	/** 1 命令を実行する。完了したら true、不正命令なら false。 **/
+	public function step():Bool {
+		return switch cpu.step() {
+			case Completed(_, _): true;
+			case Illegal: false;
+		}
 	}
 
 	public function setGR(i:Int, v:Int) {
