@@ -3,7 +3,7 @@ package comet2x.bus;
 import comet2x.utils.Word;
 
 /**
-	電源（`0xFF01`、spec.md 5.6 節）。
+	電源（`0xFF01`、CPU 仕様 5.6 節）。
 	書き込むと電源オフになり、書いた値の下位 8 ビットを終了コードにする。読むと 0。
 **/
 class PowerDevice implements Device {

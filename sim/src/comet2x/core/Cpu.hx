@@ -40,7 +40,7 @@ class Cpu {
 		this.bus = bus;
 	}
 
-	/** リセット時の状態（spec.md 5.7 節）にする。 **/
+	/** リセット時の状態（CPU 仕様 5.7 節）にする。 **/
 	public function reset() {
 		GR = [for (_ in 0...8) new Word(0)];
 		SP = new Word(0xE000);

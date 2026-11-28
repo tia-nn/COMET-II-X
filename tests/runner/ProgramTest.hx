@@ -6,7 +6,7 @@ import utest.Assert;
 import utest.Test;
 
 /**
-	`tests/programs/` の手書きテスト（`$readmemh` 形式、spec.md 1.5 節）を動かす。
+	`tests/programs/` の手書きテスト（`$readmemh` 形式、シミュレータ仕様 1.3 節）を動かす。
 
 	各プログラムは自己検査し、電源（`0xFF01`）に終了コードを書いて終える。
 	合格は「電源オフで止まり、終了コードが 0」。0 以外は、失敗した検査の番号（プログラムのコメントの「check n」）。

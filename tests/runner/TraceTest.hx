@@ -6,11 +6,11 @@ import utest.Test;
 	トレース（`Machine.setTraceListener`）と、完了した命令の数（`getInstructionCount`）のテスト。
 
 	期待値の基準:
-	- 行の形: spec.md 1.5 節。`#<n> PR=<pppp> IW=<iiii>[,<iiii>] GR=<g0>,…,<g7> SP=<ssss> FR=<ff> MW=<aaaa>:<dddd>`。
+	- 行の形: シミュレータ仕様 2.1 節。`#<n> PR=<pppp> IW=<iiii>[,<iiii>] GR=<g0>,…,<g7> SP=<ssss> FR=<ff> MW=<aaaa>:<dddd>`。
 	  PR は実行前、GR・SP・FR は完了した後の値。数値は通し番号を除いて 16 進数の大文字（ワード 4 桁、FR 2 桁）。
 	  `MW` は命令が書いたメモリ（装置レジスタを含む）、書かなければ `MW=-`。
 	- 停止: 最後に `#<n>` を付けない `HALT <理由>` の行を出す。理由の綴り（`POWEROFF`、`ILLEGAL`）は
-	  `Machine.setTraceListener` のドキュメントコメント（spec.md では仮置き）。
+	  `Machine.setTraceListener` のドキュメントコメント（シミュレータ仕様 2.2 節で決定）。
 	- 通し番号は 1 から。完了した命令だけを数え、不正命令は数えない。リセットで 0 に戻る。
 **/
 class TraceTest extends Test {

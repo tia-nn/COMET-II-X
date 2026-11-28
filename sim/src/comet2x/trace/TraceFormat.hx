@@ -4,7 +4,7 @@ import comet2x.core.Effects.MemEffect;
 import comet2x.core.register.Flags;
 import comet2x.utils.Word;
 
-/** トレースの 1 行の組み立て（spec.md 1.5 節）。数値は 16 進数の大文字。ワードは 4 桁、FR は 2 桁。 **/
+/** トレースの 1 行の組み立て（シミュレータ仕様 2.1 節）。数値は 16 進数の大文字。ワードは 4 桁、FR は 2 桁。 **/
 class TraceFormat {
 	public static inline final POWER_OFF = "POWEROFF";
 	public static inline final ILLEGAL = "ILLEGAL";

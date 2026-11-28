@@ -9,7 +9,7 @@ import comet2x.utils.Word;
 	`$readmemh` の読み込み（`Machine.loadImage`）を通さず、メモリとレジスタを直接書いてから `step()` する。
 **/
 class CpuRig {
-	/** リセット直後の PR（spec.md 5.7 節）。命令はここから置く。 **/
+	/** リセット直後の PR（CPU 仕様 5.7 節）。命令はここから置く。 **/
 	public static inline final ORIGIN = 0x0010;
 
 	public final power:PowerDevice;

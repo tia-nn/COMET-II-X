@@ -35,7 +35,7 @@ class Machine {
 		traceListener = null;
 	}
 
-	/** リセット時の状態にする（spec.md 5.7 節）。メモリは消さない。 **/
+	/** リセット時の状態にする（CPU 仕様 5.7 節）。メモリは消さない。 **/
 	public function reset():Void {
 		cpu.reset();
 		power.reset();
@@ -136,7 +136,7 @@ class Machine {
 		return cpu.SP.toUnsigned();
 	}
 
-	/** FR（bit4〜0。配置は spec.md 2.2 節）。 **/
+	/** FR（bit4〜0。配置は CPU 仕様 2.2 節）。 **/
 	public function getFR():Int {
 		return cpu.FR.toWord().toUnsigned();
 	}
@@ -155,7 +155,7 @@ class Machine {
 	}
 
 	/**
-		命令が完了するたびに、トレースの 1 行（spec.md 1.5 節の形の文字列）を `f` に渡す。`null` なら外し、行を組み立てない。
+		命令が完了するたびに、トレースの 1 行（シミュレータ仕様 2.1 節の形の文字列）を `f` に渡す。`null` なら外し、行を組み立てない。
 		止まったときは、最後に `HALT <理由>` の行を渡す。理由は電源オフなら `POWEROFF`、不正命令なら `ILLEGAL`。
 		途中で設定してもよい。通し番号はリセットからの命令の数のまま。
 	**/

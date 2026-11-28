@@ -9,13 +9,13 @@ import haxe.Exception;
 enum Decoded {
 	Complete(inst:Instruction); // 1 ワード長。これで完成
 	NeedAdr(build:Word->Instruction); // 2 ワード長。第 2 ワード（adr）を渡すと完成
-	Illegal; // 不正命令（spec.md 6.2 節）
+	Illegal; // 不正命令（CPU 仕様 6.2 節）
 }
 
 /** GR の番号のフィールドが 8 以上。`decode` の中だけで使う。 **/
 private class IllegalRegister extends Exception {}
 
-/** 命令ワードを `Instruction` にする。不正命令の検査（spec.md 6.2 節）のうち、命令ワードで決まるものも行う。 **/
+/** 命令ワードを `Instruction` にする。不正命令の検査（CPU 仕様 6.2 節）のうち、命令ワードで決まるものも行う。 **/
 class Decoder {
 	// 命令表の switch を 1 か所にまとめるため、長さの制限を外す
 
@@ -34,7 +34,7 @@ class Decoder {
 			return NeedAdr(adr -> make(r, {adr: adr, x: x}));
 		}
 
-		// r のフィールドを使わない 2 ワード長の命令（r は検査しない。spec.md 6.2 節）
+		// r のフィールドを使わない 2 ワード長の命令（r は検査しない。CPU 仕様 6.2 節）
 		function adrX(make:(ea:Ea) -> Instruction):Decoded {
 			final x = gr(r2);
 			return NeedAdr(adr -> make({adr: adr, x: x}));

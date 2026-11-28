@@ -20,7 +20,7 @@ class ImageFormatError extends Exception {
 }
 
 /**
-	`$readmemh` 形式のイメージの解析（spec.md 5.7 節）。
+	`$readmemh` 形式のイメージの解析（CPU 仕様 5.7 節）。
 
 	- 1 行に 1 ワードを、16 進数 4 桁で書く（大文字と小文字のどちらでもよい）。
 	- `@hhhh` の行で、次のワードの番地を指定する。

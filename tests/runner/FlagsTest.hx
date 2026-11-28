@@ -6,7 +6,7 @@ import utest.Test;
 /**
 	`comet2x.core.register.Flags`（FR）のテスト。
 
-	期待値の基準は spec.md 2.2 節:
+	期待値の基準は CPU 仕様 2.2 節:
 	- ビット配置: bit4 = PL、bit3 = IF、bit2 = OF、bit1 = SF、bit0 = ZF。
 	- bit15〜5 は予約。フリップフロップを持たず、常に 0 として読め、書いた値は捨てる。
 	- IPA 仕様の命令が変えるのは OF・SF・ZF だけで、IF と PL は保つ。
@@ -53,7 +53,7 @@ class FlagsTest extends Test {
 		Assert.equals(0x001F, new Flags(-1).toWord().toUnsigned());
 	}
 
-	/** `IRET` でトラップフレームから取り出した値も、予約ビットは捨てる（spec.md 2.2 節、2.6 節）。 **/
+	/** `IRET` でトラップフレームから取り出した値も、予約ビットは捨てる（CPU 仕様 2.2 節、2.6 節）。 **/
 	function testRoundTripThroughWord() {
 		for (v in 0...0x20) {
 			Assert.equals(v, Flags.fromWord(new Flags(v).toWord()).toWord().toUnsigned(), hex(v));

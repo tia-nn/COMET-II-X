@@ -9,18 +9,18 @@ import utest.Test;
 	`comet2x.core.Cpu` の命令の実行のテスト。1 命令ずつ動かし、実行後の状態を確かめる。
 
 	期待値の基準:
-	- 命令の動作と FR: ipa-casl2.md の命令表（○、○*1、○*2、−）。FR のビット配置と、IF・PL を保つことは spec.md 2.2 節。
-	- 実効アドレスと番地の計算は 16 ビットで回り込む（spec.md 1.4 節）。`x` = 0 は指標なし。
-	- シフト: spec.md 6.4 節（`Word` のシフトそのものは WordTest で網羅する。ここでは命令とのつなぎを見る）。
-	- メモリマップと装置: spec.md 5.2 節、5.6 節。リセット時の状態: 5.7 節。
-	- 不正命令（段階 1 では `SVC` を含む）: spec.md 6.2 節。段階 1 では実行せずに停止するので、状態を何も変えない。
+	- 命令の動作と FR: 全体の仕様 2.1.2 節の命令表（○、○*1、○*2、−）。FR のビット配置と、IF・PL を保つことは CPU 仕様 2.2 節。
+	- 実効アドレスと番地の計算は 16 ビットで回り込む（CPU 仕様 1.2 節）。`x` = 0 は指標なし。
+	- シフト: CPU 仕様 6.4 節（`Word` のシフトそのものは WordTest で網羅する。ここでは命令とのつなぎを見る）。
+	- メモリマップと装置: CPU 仕様 5.2 節、5.6 節。リセット時の状態: CPU 仕様 5.7 節。
+	- 不正命令（段階 1 では `SVC` を含む）: CPU 仕様 6.2 節。段階 1 では実行せずに停止するので、状態を何も変えない。
 **/
 class CpuTest extends Test {
 	static inline final OF = 0x04;
 	static inline final SF = 0x02;
 	static inline final ZF = 0x01;
 
-	/** FR の IF と PL。IPA 仕様の命令はこれを保つ（spec.md 2.2 節）。 **/
+	/** FR の IF と PL。IPA 仕様の命令はこれを保つ（CPU 仕様 2.2 節）。 **/
 	static inline final IF_PL = 0x18;
 
 	/** 演算の相手を置く番地。 **/
@@ -323,7 +323,7 @@ class CpuTest extends Test {
 
 	// --- シフト ---
 
-	/** シフト数は EA の値。結果と OF は spec.md 6.4 節、SF と ZF は結果で決まる。 **/
+	/** シフト数は EA の値。結果と OF は CPU 仕様 6.4 節、SF と ZF は結果で決まる。 **/
 	function testShifts() {
 		for (c in SHIFT_CASES) {
 			final op = c[0], x = c[1], n = c[2], result = c[3], flags = c[4];
@@ -407,7 +407,7 @@ class CpuTest extends Test {
 		Assert.equals(hex(CpuRig.ORIGIN + 2), hex(rig.pr()));
 	}
 
-	/** SP = 0 で積むと、SP は 0xFFFF に回り込む。そこは予約の番地なので、書き込みは捨てられる（spec.md 5.7 節）。 **/
+	/** SP = 0 で積むと、SP は 0xFFFF に回り込む。そこは予約の番地なので、書き込みは捨てられる（CPU 仕様 5.7 節）。 **/
 	function testPushWrapsSp() {
 		final rig = new CpuRig();
 		rig.setSP(0x0000);
@@ -482,7 +482,7 @@ class CpuTest extends Test {
 		Assert.equals(hex(0x0123), hex(rig.pr()));
 	}
 
-	// --- メモリマップと装置（spec.md 5.2 節、5.6 節） ---
+	// --- メモリマップと装置（CPU 仕様 5.2 節、5.6 節） ---
 
 	/** 電源（0xFF01）に書くと電源オフ。終了コードは書いた値の下位 8 ビット。 **/
 	function testStoreToPowerTurnsOff() {
@@ -558,7 +558,7 @@ class CpuTest extends Test {
 		}
 	}
 
-	// --- 命令の読み出しの番地（spec.md 5.2 節、6.2 節） ---
+	// --- 命令の読み出しの番地（CPU 仕様 5.2 節、6.2 節） ---
 
 	/** 0xDFFF の 1 ワード長の命令は実行できる。次の PR は 0xE000 で、そこから先は不正命令。 **/
 	function testOneWordInstructionAtLastRamAddress() {
@@ -591,7 +591,7 @@ class CpuTest extends Test {
 		}
 	}
 
-	// --- 不正命令（spec.md 6.2 節） ---
+	// --- 不正命令（CPU 仕様 6.2 節） ---
 
 	/** 不正命令は実行しない。レジスタもメモリも変えず、電源も切らない。 **/
 	function testIllegalInstructionsChangeNothing() {
@@ -617,7 +617,7 @@ class CpuTest extends Test {
 		}
 	}
 
-	// --- step() の結果（トレースの材料。spec.md 1.5 節の IW と MW） ---
+	// --- step() の結果（トレースの材料。シミュレータ仕様 2.1 節の IW と MW） ---
 
 	/** 命令ワードは、1 ワード長なら 1 つ、2 ワード長なら 2 つ。 **/
 	function testResultHasInstructionWords() {

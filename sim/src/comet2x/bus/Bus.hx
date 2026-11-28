@@ -3,7 +3,7 @@ package comet2x.bus;
 import comet2x.utils.Word;
 
 /**
-	番地のデコード（spec.md 5.2 節）。
+	番地のデコード（CPU 仕様 5.2 節）。
 
 	| 番地 | 振り分け先 |
 	|---|---|
@@ -58,7 +58,7 @@ class Bus {
 	}
 
 	/**
-		命令を読める番地か。`0xE000`〜`0xFFFF`（`addr[15:13] == 3'b111`）から命令を読むと不正命令になる（spec.md 5.2 節、6.2 節）。
+		命令を読める番地か。`0xE000`〜`0xFFFF`（`addr[15:13] == 3'b111`）から命令を読むと不正命令になる（CPU 仕様 5.2 節、6.2 節）。
 	**/
 	public function isFetchable(addr:Word):Bool {
 		return addr.toUnsigned() >> 13 != 0x7;

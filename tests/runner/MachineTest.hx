@@ -9,7 +9,7 @@ import utest.Test;
 	`comet2x.Machine`（外側の層に見せる API。docs/design/simulator.md 2 章）のテスト。
 
 	期待値の基準:
-	- リセット時の状態: spec.md 5.7 節。電源オフと終了コード: 5.6 節。段階 1 の不正命令（`SVC` を含む）での停止: 5.6 節、6.2 節。
+	- リセット時の状態: CPU 仕様 5.7 節。電源オフと終了コード: CPU 仕様 5.6 節。段階 1 の不正命令（`SVC` を含む）での停止: CPU 仕様 5.6 節、6.2 節。
 	- API の約束（戻り値、停止の理由の番号）: `Machine` のドキュメントコメント。
 
 	メモリには `Bus` へ直接書く（`loadImage` のテストは LoadImageTest）。
@@ -90,7 +90,7 @@ class MachineTest extends Test {
 		}
 	}
 
-	/** 実行が装置の領域へ進むと、不正命令で止まる（暴走したプログラムもここで止まる。spec.md 5.2 節）。 **/
+	/** 実行が装置の領域へ進むと、不正命令で止まる（暴走したプログラムもここで止まる。CPU 仕様 5.2 節）。 **/
 	function testRunningIntoDeviceAreaHalts() {
 		final m = new Machine();
 		load(m, ORIGIN, [inst(0x64, 0, 0), 0xDFFE]); // JUMP #DFFE

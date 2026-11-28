@@ -6,7 +6,7 @@ import haxe.ds.ReadOnlyArray;
 /**
 	COMET II の 1 ワード（16 ビット）。
 
-	中の値は常に 0〜0xFFFF に収まる（spec.md 1.5 節）。
+	中の値は常に 0〜0xFFFF に収まる（シミュレータ仕様 1.2 節）。
 
 	- Int からは暗黙に変換できる。変換するときに `& 0xFFFF` で切り詰める（`@:from`）。
 	  そのため `w + 1`、`1 - w`、`w >> 1` のように Int を混ぜても、演算は Word の演算子が使われ、結果も Word になる。
@@ -137,7 +137,7 @@ abstract Word(Int) {
 		return a.toUnsigned() >= b.toUnsigned();
 	}
 
-	// OF を伴う演算（ipa-casl2.md 1.2 節、spec.md 6.4 節）
+	// OF を伴う演算（全体の仕様 2.1.2 節、CPU 仕様 6.4 節）
 
 	/** `ADDA` の加算。OF は、結果が -32768〜32767 を外れたとき 1。 **/
 	public function addArithmetic(rhs:Word):WordResult {
@@ -164,7 +164,7 @@ abstract Word(Int) {
 	}
 
 	/**
-		シフト命令（spec.md 6.4 節）。1 ビットシフトを `count` 回繰り返したものと同じ結果になる。
+		シフト命令（CPU 仕様 6.4 節）。1 ビットシフトを `count` 回繰り返したものと同じ結果になる。
 		OF は最後に押し出されたビット。`count` が 0 なら値はそのままで、OF は 0。
 		`count` が 17 以上なら、17 と同じ結果と OF になる（`SLL`・`SRL` の OF は 16 と 17 以上で違うため、17 で打ち切る）。
 	**/

@@ -2,7 +2,7 @@ import utest.Assert;
 import utest.Test;
 
 /**
-	spec.md 1.5節の前提「16ビットの値は演算のたびに`& 0xFFFF`で切り詰めれば、ターゲットによらず同じ結果になる」を、
+	シミュレータ仕様 1.2 節の前提「16ビットの値は演算のたびに`& 0xFFFF`で切り詰めれば、ターゲットによらず同じ結果になる」を、
 	テストを動かすターゲット（Node.js）で確かめる。コアには依存しない。
 **/
 class MaskPremiseTest extends Test {

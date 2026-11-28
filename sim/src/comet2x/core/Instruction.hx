@@ -54,7 +54,7 @@ enum CompareKind {
 	Cpl;
 }
 
-/** シフト命令の種類。シフト数は EA の値（spec.md 6.4 節）。 **/
+/** シフト命令の種類。シフト数は EA の値（CPU 仕様 6.4 節）。 **/
 enum ShiftKind {
 	/** `SLA`（50）。bit15 を保ち、bit14〜0 を左へ。 **/
 	Sla;

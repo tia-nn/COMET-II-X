@@ -2,7 +2,7 @@ package comet2x.core.register;
 
 import comet2x.utils.Word;
 
-/** FR。bit4〜0（PL、IF、OF、SF、ZF）だけを持ち、予約ビットは作るときに捨てる（spec.md 2.2 節）。 **/
+/** FR。bit4〜0（PL、IF、OF、SF、ZF）だけを持ち、予約ビットは作るときに捨てる（CPU 仕様 2.2 節）。 **/
 abstract Flags(Int) {
 	public inline function new(v:Int) {
 		this = v & 0x1F;
@@ -25,7 +25,7 @@ abstract Flags(Int) {
 	}
 
 	/**
-		IPA の命令が FR を変えるときの唯一の入口。IF と PL は保つ（spec.md 2.2 節）。
+		IPA の命令が FR を変えるときの唯一の入口。IF と PL は保つ（CPU 仕様 2.2 節）。
 		@return 新しい FR。元の値は変えない
 	**/
 	public inline function withArith(of:Bool, sf:Bool, zf:Bool):Flags

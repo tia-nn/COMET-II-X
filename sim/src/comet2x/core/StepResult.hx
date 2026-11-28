@@ -3,7 +3,7 @@ package comet2x.core;
 import comet2x.core.Effects.MemEffect;
 import comet2x.utils.Word;
 
-/** `Cpu.step()` の結果。トレースの行（spec.md 1.5 節）の材料になる。 **/
+/** `Cpu.step()` の結果。トレースの行（シミュレータ仕様 2.1 節）の材料になる。 **/
 enum StepResult {
 	/**
 		命令が完了した。

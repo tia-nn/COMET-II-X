@@ -8,7 +8,7 @@ import utest.Test;
 	`Machine.loadImage` のテスト。形式の細かい規則は ReadMemHTest で確かめる。
 
 	期待値の基準:
-	- spec.md 5.7 節: イメージは 0x0000 番地から読み込み、書かれていない番地は 0。
+	- CPU 仕様 5.7 節: イメージは 0x0000 番地から読み込み、書かれていない番地は 0。
 	- `Machine.loadImage` のドキュメントコメント: レジスタは変えない。形式の誤りは例外にし、そのときメモリは変えない。
 **/
 class LoadImageTest extends Test {

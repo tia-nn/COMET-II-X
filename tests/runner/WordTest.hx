@@ -8,8 +8,8 @@ import utest.Test;
 	`comet2x.utils.Word` のテスト。
 
 	期待値の基準:
-	- 加減算の結果と OF: IPA 仕様の算術・論理加減算（ipa-casl2.md 1.2 節）。値は 16 ビットで回り込む（spec.md 1.4 節、1.5 節）。
-	- シフト: spec.md 6.4 節。「1 ビットシフトを n 回繰り返したもの」という定義を、このテストの中に素直に書いて比べる。
+	- 加減算の結果と OF: IPA 仕様の算術・論理加減算（全体の仕様 2.1.2 節）。値は 16 ビットで回り込む（CPU 仕様 1.2 節、シミュレータ仕様 1.2 節）。
+	- シフト: CPU 仕様 6.4 節。「1 ビットシフトを n 回繰り返したもの」という定義を、このテストの中に素直に書いて比べる。
 	- 型の変換や文字列化など、仕様にない部分: Word.hx のドキュメントコメントに書かれた約束。
 **/
 class WordTest extends Test {
@@ -114,7 +114,7 @@ class WordTest extends Test {
 		Assert.isTrue(new Word(5) >= new Word(5));
 	}
 
-	// --- OF を伴う加減算（ipa-casl2.md 1.2 節） ---
+	// --- OF を伴う加減算（全体の仕様 2.1.2 節） ---
 
 	function testAddArithmetic() {
 		checkResult(0x0002, false, w(0x0001).addArithmetic(w(0x0001)));
@@ -164,7 +164,7 @@ class WordTest extends Test {
 		}
 	}
 
-	// --- シフト（spec.md 6.4 節） ---
+	// --- シフト（CPU 仕様 6.4 節） ---
 
 	/** 1 ビットシフトを n 回繰り返した結果と、すべての組み合わせで一致する。 **/
 	function testShiftsMatchRepeatedOneBitShift() {
@@ -194,7 +194,7 @@ class WordTest extends Test {
 		}
 	}
 
-	/** spec.md 6.4 節の、n = 16 と n ≥ 17 で OF が違う場合。 **/
+	/** CPU 仕様 6.4 節の、n = 16 と n ≥ 17 で OF が違う場合。 **/
 	function testShiftBoundaryAt16And17() {
 		// SLL: 16 回目に押し出されるのは元の bit0、17 回目以降は 0
 		checkResult(0x0000, true, w(0x0001).sll(w(16)));
@@ -259,7 +259,7 @@ class WordTest extends Test {
 		Assert.equals(overflow, actual.overflow, '${prefix}OF', pos);
 	}
 
-	/** spec.md 6.4 節の 1 ビットシフトを n 回繰り返す。n = 0 なら OF = 0。 **/
+	/** CPU 仕様 6.4 節の 1 ビットシフトを n 回繰り返す。n = 0 なら OF = 0。 **/
 	static function repeatShift(kind:ShiftKind, value:Int, count:Int):{value:Int, of:Bool} {
 		var v = value;
 		var of = false;

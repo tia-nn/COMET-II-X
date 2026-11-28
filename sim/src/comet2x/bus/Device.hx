@@ -3,7 +3,7 @@ package comet2x.bus;
 import comet2x.utils.Word;
 
 /**
-	装置レジスタの領域（`0xF000`〜`0xFFFF`、spec.md 5.2 節）につなぐ装置。
+	装置レジスタの領域（`0xF000`〜`0xFFFF`、CPU 仕様 5.2 節）につなぐ装置。
 	`Bus` は、番地を持つと答えた最初の装置に読み書きを渡す。どの装置も持たない番地は予約で、読むと 0、書き込みは捨てる。
 **/
 interface Device {
