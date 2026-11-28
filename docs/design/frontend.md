@@ -167,9 +167,10 @@ web/
             trace.ts（トレースの行の解析、前の行との差）  format.ts（16 進、符号付き 10 進）
     hooks/  useSim.ts
     components/
+      common/  Button.tsx  ToggleButton.tsx  SegmentedControl.tsx  Select.tsx  TextInput.tsx  Checkbox.tsx
       header/  Toolbar.tsx  SpeedSelect.tsx  StatusPill.tsx
       RegisterPanel.tsx  MemoryPanel.tsx  ImagePanel.tsx  TracePanel.tsx
-      （各パネルの横に *.stories.tsx）
+      （各コンポーネントの横に *.stories.tsx）
     styles/ index.css（CSS の入口。書体と body の地）
     stories/  story から使う作り物の SimView と SimActions（4.1 節）
 ```
@@ -178,6 +179,7 @@ web/
 - `web/package.json` を分けて、ルートは Haxe とテストの道具だけにする。
 - Taskfile に `web:dev` と `web:build` を足す。どちらも先にコアのビルド（`task build`）を走らせる。
 - `components/` は、1 つのファイルに 1 つのコンポーネントを置き、ファイルの名前をコンポーネントの名前にする（決定。例: `Button.tsx` に `Button`、`ToggleButton.tsx` に `ToggleButton`）。story も、コンポーネントごとに 1 つのファイルにする。
+- `components/common/` には、どのパネルからも使う部品を置く（決定）。特定のパネルやコアの状態を知らず、見た目だけを受け持つもの（ボタン、入力欄など）。`common/` は `components/` のほかの場所を import しない。story の title は `Common/…` にする。
 - ファイルの名前と細かい分け方は、作りながら変えてよい。
 
 ### 4.3 状態の持ち主

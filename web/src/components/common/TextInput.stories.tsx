@@ -7,7 +7,7 @@ import { TextInput } from "./TextInput";
 // 誤りの見た目は docs/design/frontend.md 1.4 節。
 
 const meta = {
-  title: "Components/TextInput",
+  title: "Common/TextInput",
   component: TextInput,
   args: { label: "番地", value: "0000", onChange: fn(), mono: true, className: "w-16", spellCheck: false },
 } satisfies Meta<typeof TextInput>;

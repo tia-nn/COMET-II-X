@@ -19,7 +19,7 @@ const openIcon = <Icon d={["M12 15V3", "m7 8 5-5 5 5", "M5 21h14"]} />;
 const runIcon = <Icon d={["m7 4 13 8-13 8z"]} />;
 
 const meta = {
-  title: "Components/Button",
+  title: "Common/Button",
   component: Button,
   args: { onClick: fn(), children: "ステップ" },
 } satisfies Meta<typeof Button>;

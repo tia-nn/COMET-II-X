@@ -12,7 +12,7 @@ const speeds = [
 ] as const;
 
 const meta = {
-  title: "Components/Select",
+  title: "Common/Select",
   component: Select,
   args: { label: "速さ", options: speeds, value: "1000", onChange: fn() },
 } satisfies Meta<typeof Select>;

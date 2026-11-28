@@ -6,7 +6,7 @@ import { ToggleButton } from "./ToggleButton";
 // ホバーと押したときは、マウスを載せて確かめる。
 
 const meta = {
-  title: "Components/ToggleButton",
+  title: "Common/ToggleButton",
   component: ToggleButton,
   args: { onClick: fn(), children: "PR へ" },
 } satisfies Meta<typeof ToggleButton>;

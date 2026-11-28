@@ -12,7 +12,7 @@ const traceViews = [
 ] as const;
 
 const meta = {
-  title: "Components/SegmentedControl",
+  title: "Common/SegmentedControl",
   component: SegmentedControl,
   args: { options: traceViews, value: "table", onChange: fn(), "aria-label": "表示の形" },
 } satisfies Meta<typeof SegmentedControl>;
