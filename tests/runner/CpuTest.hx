@@ -198,6 +198,37 @@ class CpuTest extends Test {
 		Assert.equals(hex(DATA), hex(rig.gr(1)));
 	}
 
+	/**
+		r と x に同じ GR を使ってよい。実効アドレスは実行前の値で求める。
+		`LAD GR1,1,GR1` は GR1 を 1 増やす（CASL II でよく使う書き方）。
+	**/
+	function testSameRegisterAsRAndIndex() {
+		final rig = new CpuRig();
+		rig.setGR(1, 0x0010);
+		Assert.isTrue(rig.exec([inst(0x12, 1, 1), 0x0001]));
+		Assert.equals(hex(0x0011), hex(rig.gr(1)));
+
+		rig.setGR(1, 0xFFFF);
+		Assert.isTrue(rig.exec([inst(0x12, 1, 1), 0x0001]));
+		Assert.equals(hex(0x0000), hex(rig.gr(1)));
+
+		// LD GR1,DATA,GR1（GR1 = 2）は DATA + 2 の内容を読む
+		rig.load(DATA + 2, [0x7777]);
+		rig.setGR(1, 0x0002);
+		Assert.isTrue(rig.exec([inst(0x10, 1, 1), DATA]));
+		Assert.equals(hex(0x7777), hex(rig.gr(1)));
+
+		// ADDA GR1,DATA,GR1（GR1 = 2）は GR1 + (DATA + 2)
+		rig.setGR(1, 0x0002);
+		Assert.isTrue(rig.exec([inst(0x20, 1, 1), DATA]));
+		Assert.equals(hex(0x7779), hex(rig.gr(1)));
+
+		// SLL GR1,0,GR1（GR1 = 3）は GR1 を 3 ずらす
+		rig.setGR(1, 0x0003);
+		Assert.isTrue(rig.exec([inst(0x52, 1, 1), 0x0000]));
+		Assert.equals(hex(0x0018), hex(rig.gr(1)));
+	}
+
 	/** GR0 も r としては普通に使える。 **/
 	function testGr0AsOperand() {
 		final rig = new CpuRig();
@@ -426,6 +457,22 @@ class CpuTest extends Test {
 		Assert.equals(hex(0x1F), hex(rig.fr()));
 	}
 
+	/**
+		SP = 0 で `CALL` すると、戻り番地は 0xFFFF（予約の番地）に積まれて捨てられる。
+		続く `RET` は 0xFFFF から 0 を読んで 0 番地へ戻り、SP は 0 に回り込む。
+	**/
+	function testCallAndRetWrapSp() {
+		final rig = new CpuRig();
+		rig.setSP(0x0000);
+		Assert.isTrue(rig.exec([inst(0x80, 0, 0), 0x0400]));
+		Assert.equals(hex(0xFFFF), hex(rig.sp()));
+		Assert.equals(hex(0x0400), hex(rig.pr()));
+		Assert.equals(hex(0x0000), hex(rig.mem(0xFFFF)));
+		Assert.isTrue(rig.exec([inst(0x81, 0, 0)]));
+		Assert.equals(hex(0x0000), hex(rig.pr()));
+		Assert.equals(hex(0x0000), hex(rig.sp()));
+	}
+
 	/** `RET` の使わない欄は無視する。 **/
 	function testRetIgnoresFields() {
 		final rig = new CpuRig();
@@ -453,6 +500,25 @@ class CpuTest extends Test {
 		Assert.isTrue(rig.exec([inst(0x11, 0, 2), 0xFEFF]));
 		Assert.isTrue(rig.power.isOff);
 		Assert.equals(0x00, rig.power.exitCode);
+	}
+
+	/** `PUSH` で電源（0xFF01）に積んでも電源オフ。終了コードは積んだ値（実効アドレス）の下位 8 ビット。 **/
+	function testPushToPowerTurnsOff() {
+		final rig = new CpuRig();
+		rig.setSP(0xFF02);
+		Assert.isTrue(rig.exec([inst(0x70, 0, 0), 0x0107]));
+		Assert.isTrue(rig.power.isOff);
+		Assert.equals(0x07, rig.power.exitCode);
+		Assert.equals(hex(0xFF01), hex(rig.sp()));
+	}
+
+	/** `CALL` で戻り番地を電源に積んでも電源オフ。終了コードは戻り番地の下位 8 ビット。 **/
+	function testCallToPowerTurnsOff() {
+		final rig = new CpuRig();
+		rig.setSP(0xFF02);
+		Assert.isTrue(rig.exec([inst(0x80, 0, 0), 0x0400]));
+		Assert.isTrue(rig.power.isOff);
+		Assert.equals((CpuRig.ORIGIN + 2) & 0xFF, rig.power.exitCode);
 	}
 
 	/** 電源を読むと 0。 **/

@@ -1,6 +1,8 @@
 import CpuRig.hex;
 import comet2x.bus.Bus;
+import comet2x.bus.Device;
 import comet2x.bus.PowerDevice;
+import comet2x.utils.Word;
 import utest.Assert;
 import utest.Test;
 
@@ -73,6 +75,43 @@ class BusTest extends Test {
 		Assert.equals(0, power.exitCode);
 	}
 
+	/**
+		`peek` は副作用を起こさずに読む（docs/design/simulator.md 2 章の `peekMemory`、5.4 節）。
+		読むと状態が変わる装置でも、装置の `peek` を使い、`read` は呼ばない。
+	**/
+	function testPeekUsesDevicePeek() {
+		final device = new CountingDevice(0xF100);
+		final bus = new Bus([device]);
+		Assert.equals(hex(0x0042), hex(bus.peek(0xF100).toUnsigned()));
+		Assert.equals(0, device.reads, "peek must not call read");
+		Assert.equals(hex(0x0042), hex(bus.read(0xF100).toUnsigned()));
+		Assert.equals(1, device.reads);
+	}
+
+	/** 番地を持つと答えた最初の装置に渡す（`Device` の約束）。後の装置には届かない。 **/
+	function testFirstOwningDeviceWins() {
+		final first = new CountingDevice(0xF100);
+		final second = new CountingDevice(0xF100);
+		final bus = new Bus([first, second]);
+		bus.read(0xF100);
+		bus.write(0xF100, 0x1234);
+		Assert.equals(1, first.reads);
+		Assert.equals(1, first.writes);
+		Assert.equals(0, second.reads);
+		Assert.equals(0, second.writes);
+	}
+
+	/** RAM とディスプレイの領域の読み書きは、装置へ渡さない。 **/
+	function testMemoryAreaDoesNotReachDevices() {
+		final device = new CountingDevice(0x0100, true);
+		final bus = new Bus([device]);
+		bus.write(0x0100, 0x1234);
+		Assert.equals(hex(0x1234), hex(bus.read(0x0100).toUnsigned()));
+		bus.write(0xE100, 0x5678);
+		Assert.equals(hex(0x5678), hex(bus.read(0xE100).toUnsigned()));
+		Assert.equals(0, device.reads + device.writes);
+	}
+
 	/** 命令を読めるのは 0x0000〜0xDFFF だけ（`addr[15:13] != 3'b111`）。 **/
 	function testFetchableAddresses() {
 		final bus = new Bus();
@@ -82,5 +121,37 @@ class BusTest extends Test {
 		for (addr in [0xE000, 0xEFFF, 0xF000, 0xFF01, 0xFFFF]) {
 			Assert.isFalse(bus.isFetchable(addr), hex(addr));
 		}
+	}
+}
+
+/** 読み書きを数える装置。`read` と `peek` は 0x0042 を返す。 **/
+private class CountingDevice implements Device {
+	public var reads(default, null) = 0;
+	public var writes(default, null) = 0;
+
+	final addr:Int;
+	final ownsAll:Bool;
+
+	/** @param ownsAll true なら、どの番地も持つと答える（装置の領域の外へ渡されないことを確かめるため） **/
+	public function new(addr:Int, ownsAll = false) {
+		this.addr = addr;
+		this.ownsAll = ownsAll;
+	}
+
+	public function owns(a:Word):Bool {
+		return ownsAll || a.toUnsigned() == addr;
+	}
+
+	public function read(a:Word):Word {
+		reads++;
+		return 0x0042;
+	}
+
+	public function peek(a:Word):Word {
+		return 0x0042;
+	}
+
+	public function write(a:Word, value:Word):Void {
+		writes++;
 	}
 }
