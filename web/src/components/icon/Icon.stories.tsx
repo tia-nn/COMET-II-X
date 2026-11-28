@@ -5,6 +5,8 @@ import { FileIcon } from "./FileIcon";
 import type { IconProps } from "./Icon";
 import { Icon } from "./Icon";
 import { OpenIcon } from "./OpenIcon";
+import { PauseIcon } from "./PauseIcon";
+import { ResetIcon } from "./ResetIcon";
 import { RunIcon } from "./RunIcon";
 import { StepIcon } from "./StepIcon";
 
@@ -15,6 +17,8 @@ const icons: { name: string; Component: ComponentType<IconProps> }[] = [
   { name: "OpenIcon", Component: OpenIcon },
   { name: "StepIcon", Component: StepIcon },
   { name: "RunIcon", Component: RunIcon },
+  { name: "PauseIcon", Component: PauseIcon },
+  { name: "ResetIcon", Component: ResetIcon },
 ];
 
 const meta = {

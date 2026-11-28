@@ -169,8 +169,8 @@ web/
     hooks/  useSim.ts
     components/
       common/  Button.tsx  ToggleButton.tsx  SegmentedControl.tsx  Select.tsx  TextInput.tsx  Checkbox.tsx  FileInput.tsx
-      icon/    Icon.tsx（土台）  FileIcon.tsx  OpenIcon.tsx  StepIcon.tsx  RunIcon.tsx
-      header/  Toolbar.tsx  SpeedSelect.tsx  StatusPill.tsx
+      icon/    Icon.tsx（土台）  FileIcon.tsx  OpenIcon.tsx  StepIcon.tsx  RunIcon.tsx  PauseIcon.tsx  ResetIcon.tsx
+      header/  Header.tsx  Toolbar.tsx  SpeedSelect.tsx  StatusPill.tsx  InstructionCount.tsx
       RegisterPanel.tsx  MemoryPanel.tsx  ImagePanel.tsx  TracePanel.tsx
       （各コンポーネントの横に *.stories.tsx）
     styles/ index.css（CSS の入口。書体と body の地）
@@ -182,6 +182,7 @@ web/
 - Taskfile に `web:dev` と `web:build` を足す。どちらも先にコアのビルド（`task build`）を走らせる。
 - `components/` は、1 つのファイルに 1 つのコンポーネントを置き、ファイルの名前をコンポーネントの名前にする（決定。例: `Button.tsx` に `Button`、`ToggleButton.tsx` に `ToggleButton`）。story も、コンポーネントごとに 1 つのファイルにする。
 - `components/common/` には、どのパネルからも使う部品を置く（決定）。特定のパネルやコアの状態を知らず、見た目だけを受け持つもの（ボタン、入力欄など）。`common/` は、`components/` のうち `icon/` だけを import してよい。story の title は `Common/…` にする。
+- `components/header/` の部品は、今は表示するものと操作を props で受け取る（決定）。`SimView` と `SimActions`（4.1 節）がまだないため。`sim/` を作るときに、`Header` の外側でつなぐ。ヘッダーは、`wide` 以上では 1 行、未満では実行の操作を 2 行目に回す（決定。デザインの「ヘッダーの幅」）。スマートフォンの幅で詰める形（ボタンをアイコンだけにするなど）は、パネルの並びと一緒に後で決める（未決）。状態表示は段階 1 の状態（一時停止中、実行中、停止点、電源オフ、異常停止: 不正命令）だけを持ち、デザインの「状態表示のバリエーション」にある説明の行は今は出さない（決定）。
 - `components/icon/` には、SVG のアイコンを 1 つずつコンポーネントにして置く（決定）。どれも土台の `Icon`（16px、線の太さ 2、色は文字の色）で描き、`aria-hidden` にする。名前はアイコンの形ではなく、画面での意味で付ける（例: `OpenIcon`、`StepIcon`）。SVG はこの中にだけ書き、ほかのコンポーネントや story に直接書かない。`icon/` は `components/` のほかの場所を import しない。
 - ファイルの名前と細かい分け方は、作りながら変えてよい。
 
@@ -224,6 +225,7 @@ web/
 - 色、文字の大きさ、余白などは、Tailwind の組み込みのトークン（`gray-500`、`text-sm`、`px-6` など）を使う。新しいトークンは、組み込みでどうしても足りないときだけ、相談してから足す。
 - 任意の値（`text-[13px]`、`bg-[#fff]` のような `[...]` のクラス）は使わない。
 - 書体（IBM Plex Sans JP、IBM Plex Mono）だけは、組み込みの `--font-sans` と `--font-mono` を `@theme` で上書きする。`font-sans`、`font-mono` のクラスで使う。
+- 画面幅の区切りに `wide`（`--breakpoint-wide: 88rem`、1,408px）を足す（決定）。ヘッダーが 1 行に収まる幅（約 1,380px）が、組み込みの `xl`（1,280px）と `2xl`（1,536px）の間にあるため。`styles/index.css` の `@theme` に書く。
 - CSS の入口は `styles/index.css`（Tailwind の読み込み、書体の上書き、body の地の色）。`main.tsx` と `.storybook/preview.ts` から読む。
 - 色は、ベースの `gray` に、メインカラーの `blue` とアクセントカラーの `orange` の 2 色だけを足す。`red` は異常停止にだけ使う。ほかの系統（`purple`、`emerald` など）は使わない。デザイン（1.3 節）も、これらの色で描く。
   - メインカラー（`blue`）: いまどこにいるか。PR、実行中、電源オフ（終了コード 0）、ユーザーモード、ベクタ表、トラップ。リンクとフォーカス。
