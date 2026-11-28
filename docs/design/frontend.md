@@ -162,7 +162,7 @@ web/
     styles/ tokens.css（デザインの色と書体）
 ```
 
-- 手書きの型定義は `web/` には置かない。`sim/src/comet2x/comet2x.d.ts` に置き、ビルドのときに `sim/dist/` の包んだファイルの横へコピーされる（[simulator.md](simulator.md) 4.3 節）。`@core` から import すると、その型が付く。
+- 手書きの型定義は `web/` には置かない。公開するクラスの `.hx` の横（`sim/src/comet2x/Machine.d.ts`、`sim/src/comet2x/web/WebTools.d.ts`）に置き、ビルドのときに 1 つにつなげて `sim/dist/` の包んだファイルの横に置かれる（[simulator.md](simulator.md) 4.3 節）。`@core` から import すると、その型が付く。
 - `web/package.json` を分けて、ルートは Haxe とテストの道具だけにする。
 - Taskfile に `web:dev` と `web:build` を足す。どちらも先にコアのビルド（`task build`）を走らせる。
 - ファイルの名前と細かい分け方は、作りながら変えてよい。

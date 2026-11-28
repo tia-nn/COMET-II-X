@@ -101,7 +101,7 @@ COMET II/X Core のシミュレータ（Haxe）の設計。それを画面に見
 
 ```
 sim/                 Haxe のコア（ユーザーが書くか、ユーザーの指示で Claude が書く）
-  src/comet2x/       ソース（5.1 節）。手書きの型定義 comet2x.d.ts も Machine.hx の横に置く（4.3 節）
+  src/comet2x/       ソース（5.1 節）。手書きの型定義も、公開するクラスの .hx の横に置く（4.3 節）
   build.hxml         ビルドの設定
   Taskfile.yml       sim:build（ルートの Taskfile.yml から include する）
   dist/              JS の出力（コミットしない）
@@ -145,8 +145,8 @@ export const Machine = __hx.Machine;   // @:expose したものを 1 行ずつ�
 
 - Haxe の出力は、`exports` という変数があればそこに書き出す。関数の中に `exports` を用意して受け取り、ES モジュールの `export` で出し直す。
 - `export const` の行は、手書きの `.d.ts` と 1 対 1 に対応させる。
-- 手書きの `.d.ts` は、`sim/src/comet2x/comet2x.d.ts`（`Machine.hx` の横）に置いてコミットし、ビルドのときに `sim/dist/` へコピーする（決定）。公開する API を変えたときに、Haxe のソースと同じ場所で型定義も直せるようにして、追従を迷わないようにするため。`WebTools`（2.1 節）など、ほかに `@:expose` するクラスの型も、この 1 つのファイルに書く。
-- コピーした `.d.ts` は、包んだファイルの横に、TypeScript がそのファイルの型定義として見つける名前で置く（包んだファイルが `comet2x.mjs` なら `comet2x.d.mts`）。コピーの手順は、包む手順と同じ場所に置く（下の未決）。
+- 手書きの `.d.ts` は、`@:expose` するクラスごとに、その `.hx` の横に置いてコミットする（決定）。`Machine` は `sim/src/comet2x/Machine.d.ts`、`WebTools`（2.1 節）は `sim/src/comet2x/web/WebTools.d.ts`。公開する API を変えたときに、Haxe のソースと同じ場所で型定義も直せるようにして、追従を迷わないようにするため。
+- ビルドのときに、これらの `.d.ts` をつなげて 1 つのファイルにし、包んだファイルの横に、TypeScript がそのファイルの型定義として見つける名前で置く（包んだファイルが `comet2x.mjs` なら `comet2x.d.mts`）。ファイルを分けたまま互いに参照させると、コピー先での相対パスの解決に気を使うため（決定）。この手順は、包む手順と同じ場所に置く（下の未決）。
 - 確認したこと（Haxe 4.3.7、Vite 6.4.6）: 開発サーバーは、このファイルを（`web/` の外にあっても）そのまま配り、Haxe を再ビルドした内容がすぐ反映される。`vite build` の結果も動く。Node.js からも ES モジュールとして直接 `import` できる。
 
 ほかに試して採らなかった方法:
@@ -161,7 +161,7 @@ export const Machine = __hx.Machine;   // @:expose したものを 1 行ずつ�
 
 | 項目 | 内容 |
 |---|---|
-| 包む手順の置き場所 | `.hxml` の後に走らせる小さなスクリプトにするか、`package.json` のスクリプトにまとめるか。型定義のコピーも同じ場所で行う |
+| 包む手順の置き場所 | `.hxml` の後に走らせる小さなスクリプトにするか、`package.json` のスクリプトにまとめるか。型定義をつなげて置く手順も同じ場所で行う |
 
 ---
 
