@@ -31,7 +31,18 @@ enum Instruction {
 	Pop(r:GrIndex); // 71
 	Call(ea:Ea); // 80
 	Ret; // 81
-	Svc(ea:Ea); // F0（段階 1 では作らない）
+	Svc(ea:Ea); // F0
+	Ldc(r:GrIndex, cr:ControlRegister); // 90
+	Stc(r:GrIndex, cr:ControlRegister); // 91
+	Iret; // A0
+}
+
+/** 制御レジスタ（CPU 仕様 3.3 節）。コメントは番号。 **/
+enum ControlRegister {
+	Sp; // 0
+	Vtb; // 1
+	Ksp; // 2
+	Dsp; // 3
 }
 
 /** 結果を GR に書く演算（加減算と論理演算）の種類。 **/

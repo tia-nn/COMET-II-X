@@ -21,6 +21,9 @@ private enum Form {
 
 	/** 1 ワード長。r も x も使わない。 **/
 	NoOperand(inst:Instruction);
+
+	/** 1 ワード長。r/r1 は GR の番号、x/r2 は制御レジスタの番号（`LDC`、`STC`）。 **/
+	RCr(make:(r:Int, cr:ControlRegister) -> Instruction);
 }
 
 /**
@@ -32,10 +35,12 @@ private enum Form {
 	  使わないフィールドは検査せず、無視する。x の 0 は「指標なし」で、不正ではない。
 	- 不正かどうかは第 1 ワードだけで決まる（第 2 ワードの adr はどんな値でもよい）ので、
 	  不正な命令は第 2 ワードを待たずに `Illegal` になること。
-	- 段階 2 の追加命令の OP（CPU 仕様 6.1 節の仮置き: 90、91、A0〜A3）は、段階 1 での扱いを決めていないので検査しない。
-	- `SVC`（F0）は、段階 1 ではフィールドの値によらず不正命令（CPU 仕様 6.2 節の「段階 1 だけ」の項）。
-	  段階 2 で `SVC` としてデコードするようになったら、TABLE に `{op: 0xF0, form: AdrX(ea -> Svc(ea))}` を戻し、
-	  `testSvcIsIllegalInStage1` を消す。
+	- 段階 2 の追加命令（CPU 仕様 6.1 節）: `LDC`（90）、`STC`（91）は 1 ワード長で、r/r1 が GR の番号、x/r2 が制御レジスタの番号。
+	  `IRET`（A0）は 1 ワード長で、フィールドを使わない。
+	- 制御レジスタの番号（CPU 仕様 3.3 節）: 0 が `SP`、1 が `VTB`、2 が `KSP`、3 が `DSP`。4〜15 は割り当てがなく、不正命令。
+	- `SVC`（F0）は 2 ワード長で、x だけを使う（r は使わない。CPU 仕様 6.2 節）。
+	- `EI`、`DI`、`HLT`（A1〜A3）は、段階 2 ではフィールドの値によらず不正命令（CPU 仕様 6.2 節の「段階 2 だけ」の項）。
+	- `Decoder` はモードを知らない（docs/design/simulator.md 5.8.3 節）。特権違反は `Cpu` が判定するので、ここでは扱わない。
 **/
 class DecoderTest extends Test {
 	/** IPA 仕様の命令表。期待値はここから作る。 **/
@@ -83,11 +88,19 @@ class DecoderTest extends Test {
 		{op: 0x71, form: ROnly(r -> Pop(r))},
 		{op: 0x80, form: AdrX(ea -> Call(ea))},
 		{op: 0x81, form: NoOperand(Ret)},
-		// SVC（F0）は段階 1 では不正命令なので、ここには載せない（testSvcIsIllegalInStage1）
+		// 段階 2 の追加命令（CPU 仕様 6.1 節）
+		{op: 0x90, form: RCr((r, cr) -> Ldc(r, cr))},
+		{op: 0x91, form: RCr((r, cr) -> Stc(r, cr))},
+		{op: 0xA0, form: NoOperand(Iret)},
+		// スーパーバイザコール
+		{op: 0xF0, form: AdrX(ea -> Svc(ea))},
 	];
 
-	/** 段階 2 の追加命令の OP（仮置き）。段階 1 では検査しない。 **/
-	static final STAGE2_OPS = [0x90, 0x91, 0xA0, 0xA1, 0xA2, 0xA3];
+	/** 制御レジスタの番号と名前（CPU 仕様 3.3 節）。 **/
+	static final CONTROL_REGISTERS:Array<ControlRegister> = [Sp, Vtb, Ksp, Dsp];
+
+	/** 段階 2 では不正命令にする OP（`EI`、`DI`、`HLT`。CPU 仕様 6.2 節）。 **/
+	static final STAGE3_OPS = [0xA1, 0xA2, 0xA3];
 
 	/** 第 2 ワードの値。0、符号ビットの境目、最大、ふつうの値。 **/
 	static final ADRS = [0x0000, 0x7FFF, 0x8000, 0xFFFF, 0x1234];
@@ -154,13 +167,26 @@ class DecoderTest extends Test {
 		}
 	}
 
-	/** `NOP`、`RET`。r と x のフィールドは使わないので、どんな値でも無視する。 **/
+	/** `NOP`、`RET`、`IRET`。r と x のフィールドは使わないので、どんな値でも無視する。 **/
 	function testNoOperandIgnoresBothFields() {
 		for (e in TABLE) {
 			switch e.form {
 				case NoOperand(inst):
 					for (p in pairs(16, 16)) {
 						expectComplete(word(e.op, p.a, p.b), inst);
+					}
+				case _:
+			}
+		}
+	}
+
+	/** `LDC`、`STC`。r/r1 は GR の番号（0〜7）、x/r2 は制御レジスタの番号（0〜3）。 **/
+	function testControlRegisterInstructions() {
+		for (e in TABLE) {
+			switch e.form {
+				case RCr(make):
+					for (p in pairs(8, CONTROL_REGISTERS.length)) {
+						expectComplete(word(e.op, p.a, p.b), make(p.a, CONTROL_REGISTERS[p.b]));
 					}
 				case _:
 			}
@@ -188,6 +214,8 @@ class DecoderTest extends Test {
 				case R1R2(_) | RAdrX(_): pairs(16, 16).filter(p -> p.a >= 8 || p.b >= 8);
 				case AdrX(_): pairs(16, 16).filter(p -> p.b >= 8);
 				case ROnly(_): pairs(16, 16).filter(p -> p.a >= 8);
+				// x/r2 は GR の番号ではないので、ここでは r/r1 だけを見る（制御レジスタの番号は testUnassignedControlRegisterIsIllegal）
+				case RCr(_): pairs(16, CONTROL_REGISTERS.length).filter(p -> p.a >= 8);
 				case NoOperand(_): [];
 			}
 			for (p in bad) {
@@ -200,7 +228,7 @@ class DecoderTest extends Test {
 	function testUndefinedOpcodesAreIllegal() {
 		final defined = [for (e in TABLE) e.op];
 		for (op in 0...256) {
-			if (defined.contains(op) || STAGE2_OPS.contains(op)) {
+			if (defined.contains(op)) {
 				continue;
 			}
 			for (low in [0x00, 0x12, 0x77, 0x88, 0xFF]) {
@@ -209,10 +237,34 @@ class DecoderTest extends Test {
 		}
 	}
 
-	/** 段階 1 の `SVC`（F0）は、r と x の値によらず不正命令。2 ワード長として第 2 ワードを待たない。 **/
-	function testSvcIsIllegalInStage1() {
-		for (p in pairs(16, 16)) {
-			expectIllegal(word(0xF0, p.a, p.b));
+	/** `LDC`、`STC` の制御レジスタの番号が 4〜15 なら、r/r1 の値によらず不正命令（CPU 仕様 3.3 節、6.2 節）。 **/
+	function testUnassignedControlRegisterIsIllegal() {
+		for (op in [0x90, 0x91]) {
+			for (p in pairs(16, 16).filter(p -> p.b >= CONTROL_REGISTERS.length)) {
+				expectIllegal(word(op, p.a, p.b));
+			}
+		}
+	}
+
+	/** 段階 2 の `EI`、`DI`、`HLT`（A1〜A3）は、r と x の値によらず不正命令（CPU 仕様 6.2 節）。 **/
+	function testStage3InstructionsAreIllegalInStage2() {
+		for (op in STAGE3_OPS) {
+			for (p in pairs(16, 16)) {
+				expectIllegal(word(op, p.a, p.b));
+			}
+		}
+	}
+
+	/** 追加命令の範囲（OP[7:4] が 9〜E）でも、6.1 節の表にない OP は不正命令（`Decoder` はモードを見ない）。 **/
+	function testOtherPrivilegedRangeOpcodesAreIllegal() {
+		final defined = [for (e in TABLE) e.op];
+		for (op in 0x90...0xF0) {
+			if (defined.contains(op)) {
+				continue;
+			}
+			for (p in pairs(16, 16)) {
+				expectIllegal(word(op, p.a, p.b));
+			}
 		}
 	}
 

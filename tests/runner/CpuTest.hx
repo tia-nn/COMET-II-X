@@ -13,7 +13,10 @@ import utest.Test;
 	- 実効アドレスと番地の計算は 16 ビットで回り込む（CPU 仕様 1.2 節）。`x` = 0 は指標なし。
 	- シフト: CPU 仕様 6.4 節（`Word` のシフトそのものは WordTest で網羅する。ここでは命令とのつなぎを見る）。
 	- メモリマップと装置: CPU 仕様 5.2 節、5.6 節。リセット時の状態: CPU 仕様 5.7 節。
-	- 不正命令（段階 1 では `SVC` を含む）: CPU 仕様 6.2 節。段階 1 では実行せずに停止するので、状態を何も変えない。
+	- 不正命令: CPU 仕様 6.2 節。段階 2 からはベクタ 0 番のフォールト（CPU 仕様 2.4 節）。命令としては状態を何も変えず、トラップへ進入する。
+	  付随情報は命令の第 1 ワード。第 1 ワードの番地が装置の領域なら 0。
+	- `step()` の結果の形: docs/design/simulator.md 5.8.1 節。
+	段階 2 で足した命令（`LDC`、`STC`、`IRET`、`SVC`）、特権、トラップへの進入は TrapTest で確かめる。
 **/
 class CpuTest extends Test {
 	static inline final OF = 0x04;
@@ -111,6 +114,9 @@ class CpuTest extends Test {
 		rig.setPR(0x1234);
 		rig.setSP(0x0100);
 		rig.setFR(0x1F);
+		rig.setVTB(0x1230);
+		rig.setKSP(0xD000);
+		rig.setDSP(0xC000);
 		for (i in 0...8) {
 			rig.setGR(i, 0x1111 * (i + 1));
 		}
@@ -560,24 +566,26 @@ class CpuTest extends Test {
 
 	// --- 命令の読み出しの番地（CPU 仕様 5.2 節、6.2 節） ---
 
-	/** 0xDFFF の 1 ワード長の命令は実行できる。次の PR は 0xE000 で、そこから先は不正命令。 **/
+	/** 0xDFFF の 1 ワード長の命令は実行できる。次の PR は 0xE000 で、そこから先は不正命令（付随情報は 0）。 **/
 	function testOneWordInstructionAtLastRamAddress() {
 		final rig = new CpuRig();
 		rig.setPR(0xDFFF);
 		Assert.isTrue(rig.exec([inst(0x00, 0, 0)]));
 		Assert.equals(hex(0xE000), hex(rig.pr()));
-		expectIllegal(rig);
+		rig.expectFault(0, 0);
 	}
 
-	/** 0xDFFF の 2 ワード長の命令は、第 2 ワードが装置の領域に入るので不正命令。 **/
+	/** 0xDFFF の 2 ワード長の命令は、第 2 ワードが装置の領域に入るので不正命令。付随情報は第 1 ワード。 **/
 	function testTwoWordInstructionCrossingIntoDeviceArea() {
 		final rig = new CpuRig();
 		rig.setPR(0xDFFF);
 		rig.load(0xDFFF, [inst(0x12, 1, 0), 0x1234]);
-		expectIllegal(rig);
+		// トラップフレームを 0xDFFF から下に積むと命令を上書きするので、SP をよそへ向ける
+		rig.setSP(0xD000);
+		rig.expectFault(0, inst(0x12, 1, 0));
 	}
 
-	/** 装置の領域（0xE000〜0xFFFF）にある命令は、正しい命令ワードでも不正命令。 **/
+	/** 装置の領域（0xE000〜0xFFFF）にある命令は、正しい命令ワードでも不正命令。付随情報は 0。 **/
 	function testFetchFromDeviceAreaIsIllegal() {
 		for (addr in [0xE000, 0xEFFF, 0xF000, 0xFF01, 0xFFFF]) {
 			final rig = new CpuRig();
@@ -587,18 +595,20 @@ class CpuTest extends Test {
 			if (addr < 0xF000) {
 				rig.load(addr, [inst(0x00, 0, 0)]);
 			}
-			expectIllegal(rig, hex(addr));
+			rig.expectFault(0, 0, hex(addr));
 		}
 	}
 
 	// --- 不正命令（CPU 仕様 6.2 節） ---
 
-	/** 不正命令は実行しない。レジスタもメモリも変えず、電源も切らない。 **/
+	/** 不正命令は実行しない。GR も、命令が書くはずだったメモリも変えず、電源も切らない。ベクタ 0 番へ進入する。 **/
 	function testIllegalInstructionsChangeNothing() {
 		final programs:Array<{label:String, words:Array<Int>}> = [
 			{label: "undefined OP", words: [inst(0x01, 0, 0)]},
-			{label: "stage 2 OP", words: [inst(0xA3, 0, 0)]},
-			{label: "SVC (stage 1)", words: [inst(0xF0, 0, 0), 0x0001]},
+			{label: "HLT (stage 3)", words: [inst(0xA3, 0, 0)]},
+			{label: "LDC with cr = 4", words: [inst(0x90, 1, 4)]},
+			{label: "STC with r = 8", words: [inst(0x91, 8, 1)]},
+			{label: "SVC with x = 8", words: [inst(0xF0, 0, 8), 0x0001]},
 			{label: "ST with r = 8 to power", words: [inst(0x11, 8, 0), 0xFF01]},
 			{label: "ST with x = 8", words: [inst(0x11, 1, 8), DATA]},
 			{label: "PUSH with x = 9", words: [inst(0x70, 0, 9), 0x1234]},
@@ -606,14 +616,15 @@ class CpuTest extends Test {
 		];
 		for (p in programs) {
 			final rig = new CpuRig();
-			rig.setFR(0x1F);
+			// 特権モード（PL = 0）で、IF と OF・SF・ZF を立てておく
+			rig.setFR(0x0F);
 			for (i in 0...8) {
 				rig.setGR(i, 0x0101 * (i + 1));
 			}
 			rig.load(rig.pr(), p.words);
-			expectIllegal(rig, p.label);
+			rig.expectFault(0, p.words[0], p.label);
 			Assert.equals(hex(0x0000), hex(rig.mem(DATA)), '${p.label}: memory');
-			Assert.equals(hex(0x0000), hex(rig.mem(0xDFFF)), '${p.label}: stack');
+			Assert.equals(hex(0x0000), hex(rig.vtb()), '${p.label}: VTB');
 		}
 	}
 
@@ -658,15 +669,50 @@ class CpuTest extends Test {
 		Assert.equals(hex(0x0100), hex(rig.pr()));
 	}
 
+	/** 不正命令は命令の記録を作らず、トラップの記録だけを返す。 **/
 	function testResultOfIllegalInstruction() {
 		final rig = new CpuRig();
 		rig.load(CpuRig.ORIGIN, [inst(0x01, 0, 0)]);
-		switch rig.cpu.step() {
-			case Illegal:
-				Assert.pass();
-			case other:
-				Assert.fail('expected Illegal, got $other');
+		final result = rig.cpu.step();
+		Assert.isNull(result.instruction);
+		if (result.trap == null) {
+			Assert.fail("expected a trap");
+		} else {
+			Assert.equals(0, result.trap.vector);
 		}
+	}
+
+	/** 命令の記録には、その命令の番地と、完了した後の GR、SP、FR が入る。トラップへ進入しない命令は `trap` が null。 **/
+	function testResultHasRegistersAfterInstruction() {
+		final rig = new CpuRig();
+		rig.setFR(0x18);
+		rig.load(CpuRig.ORIGIN, [inst(0x12, 3, 0), 0x8000, inst(0x14, 4, 3), inst(0x70, 0, 0), 0x0001]);
+		rig.step();
+		rig.step();
+		final result = rig.cpu.step();
+		Assert.isNull(result.trap);
+		final record = result.instruction;
+		if (record == null) {
+			Assert.fail("expected an instruction record");
+			return;
+		}
+		Assert.equals(hex(CpuRig.ORIGIN + 3), hex(record.PR.toUnsigned()));
+		Assert.same([0, 0, 0, 0x8000, 0x8000, 0, 0, 0].map(hex), record.GR.map(w -> hex(w.toUnsigned())));
+		Assert.equals(hex(0xDFFF), hex(record.SP.toUnsigned()));
+		Assert.equals(hex(0x18 | SF), hex(record.FR.toWord().toUnsigned()));
+	}
+
+	/** 記録の GR は写し。後の命令で GR が変わっても、前の記録は変わらない。 **/
+	function testRecordedGrIsACopy() {
+		final rig = new CpuRig();
+		rig.load(CpuRig.ORIGIN, [inst(0x12, 1, 0), 0x0001, inst(0x12, 1, 0), 0x0002]);
+		final first = rig.cpu.step().instruction;
+		rig.cpu.step();
+		if (first == null) {
+			Assert.fail("expected an instruction record");
+			return;
+		}
+		Assert.equals(hex(0x0001), hex(first.GR[1].toUnsigned()));
 	}
 
 	// --- 道具 ---
@@ -675,41 +721,36 @@ class CpuTest extends Test {
 		Assert.equals(hex(0x0010), hex(rig.pr()), "PR", pos);
 		Assert.equals(hex(0xE000), hex(rig.sp()), "SP", pos);
 		Assert.equals(hex(0x0000), hex(rig.fr()), "FR", pos);
+		Assert.equals(hex(0x0000), hex(rig.vtb()), "VTB", pos);
+		Assert.equals(hex(0x0000), hex(rig.ksp()), "KSP", pos);
+		Assert.equals(hex(0x0000), hex(rig.dsp()), "DSP", pos);
 		for (i in 0...8) {
 			Assert.equals(hex(0x0000), hex(rig.gr(i)), 'GR$i', pos);
 		}
 	}
 
-	/** 今の PR の命令が不正命令であること。`step()` が false を返し、レジスタも電源も変わらない。 **/
-	static function expectIllegal(rig:CpuRig, ?label:String, ?pos:PosInfos) {
-		final prefix = label == null ? "" : '$label: ';
-		final before = rig.registers();
-		Assert.isFalse(rig.step(), '${prefix}step', pos);
-		Assert.same(before, rig.registers(), '${prefix}registers', pos);
-		Assert.isFalse(rig.power.isOff, '${prefix}power', pos);
-	}
-
 	/**
-		`Completed` であること。
+		命令が完了し、トラップへ進入しないこと。
 		@param iw 確かめる命令ワード。null なら確かめない
 		@param memWrite 書いたメモリ。null なら「書かない」ことを確かめる
 	**/
 	static function checkCompleted(result:StepResult, iw:Null<Array<Int>>, memWrite:Null<{adr:Int, value:Int}>, ?pos:PosInfos) {
-		switch result {
-			case Completed(actualIw, actualMw):
-				if (iw != null) {
-					Assert.same(iw.map(hex), actualIw.map(w -> hex(w.toUnsigned())), "IW", pos);
-				}
-				if (memWrite == null) {
-					Assert.isNull(actualMw, "MW", pos);
-				} else if (actualMw == null) {
-					Assert.fail('MW: expected ${hex(memWrite.adr)}:${hex(memWrite.value)}, got null', pos);
-				} else {
-					Assert.equals('${hex(memWrite.adr)}:${hex(memWrite.value)}', '${hex(actualMw.adr.toUnsigned())}:${hex(actualMw.value.toUnsigned())}',
-						"MW", pos);
-				}
-			case Illegal:
-				Assert.fail("expected Completed, got Illegal", pos);
+		Assert.isNull(result.trap, "trap", pos);
+		final record = result.instruction;
+		if (record == null) {
+			Assert.fail("expected an instruction record", pos);
+			return;
+		}
+		if (iw != null) {
+			Assert.same(iw.map(hex), record.iw.map(w -> hex(w.toUnsigned())), "IW", pos);
+		}
+		final actualMw = record.memWrite;
+		if (memWrite == null) {
+			Assert.isNull(actualMw, "MW", pos);
+		} else if (actualMw == null) {
+			Assert.fail('MW: expected ${hex(memWrite.adr)}:${hex(memWrite.value)}, got null', pos);
+		} else {
+			Assert.equals('${hex(memWrite.adr)}:${hex(memWrite.value)}', '${hex(actualMw.adr.toUnsigned())}:${hex(actualMw.value.toUnsigned())}', "MW", pos);
 		}
 	}
 }

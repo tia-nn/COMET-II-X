@@ -69,6 +69,19 @@ class WebTools {
 			case Call(ea): 'CALL ${eaText(ea)}';
 			case Ret: "RET";
 			case Svc(ea): 'SVC ${eaText(ea)}';
+			case Ldc(r, cr): 'LDC ${gr(r)},${crName(cr)}';
+			case Stc(r, cr): 'STC ${gr(r)},${crName(cr)}';
+			case Iret: "IRET";
+		}
+	}
+
+	/** 制御レジスタの名前（CPU 仕様 3.3 節）。 **/
+	static function crName(cr:ControlRegister):String {
+		return switch (cr) {
+			case Sp: "SP";
+			case Vtb: "VTB";
+			case Ksp: "KSP";
+			case Dsp: "DSP";
 		}
 	}
 

@@ -1,24 +1,55 @@
 package comet2x.core;
 
 import comet2x.bus.Bus;
+import comet2x.core.Effects.MemEffect;
 import comet2x.core.Instruction.AluKind;
 import comet2x.core.Instruction.BranchKind;
 import comet2x.core.Instruction.CompareKind;
+import comet2x.core.Instruction.ControlRegister;
 import comet2x.core.Instruction.Ea;
 import comet2x.core.Instruction.GrIndex;
 import comet2x.core.Instruction.RegOrMem;
 import comet2x.core.Instruction.ShiftKind;
+import comet2x.core.StepResult.InstructionRecord;
+import comet2x.core.StepResult.TrapRecord;
 import comet2x.core.register.Flags;
 import comet2x.utils.Word;
 import haxe.Exception;
 
-/** レジスタと、1 命令の実行と反映（docs/design/simulator.md 5.3 節）。 **/
+/** トラップへ進入するときのベクタ番号と付随情報。`Cpu` の中だけで使う（docs/design/simulator.md 5.8.1 節）。 **/
+private typedef TrapRequest = {
+	final vector:Int;
+	final info:Word;
+};
+
+/** 命令を読んでデコードした結果。 **/
+private enum Fetched {
+	Decoded(inst:Instruction);
+	Faulted(request:TrapRequest);
+}
+
+/** レジスタと、1 ステップの実行と反映（docs/design/simulator.md 5.3 節、5.8 節）。 **/
 class Cpu {
+	/** ベクタ番号（CPU 仕様 2.4 節）。 **/
+	static inline final VECTOR_ILLEGAL = 0;
+
+	static inline final VECTOR_PRIVILEGE = 1;
+	static inline final VECTOR_SVC = 4;
+
 	var GR:Array<Word>;
 
 	public var SP(default, null):Word;
 	public var PR(default, null):Word;
 	public var FR(default, null):Flags;
+
+	/** ベクタ表の先頭アドレス。下位 4 ビットは常に 0（CPU 仕様 2.3 節）。 **/
+	public var VTB(default, null):Word;
+
+	/** ユーザーモードからのトラップで SP に入れる値。 **/
+	public var KSP(default, null):Word;
+
+	/** ダブルフォルトへの進入で SP に入れる値。ダブルフォルトは段階 6 で作るので、段階 2 では読み書きだけ。 **/
+	public var DSP(default, null):Word;
 
 	final bus:Bus;
 
@@ -34,6 +65,9 @@ class Cpu {
 		SP = new Word(0xE000);
 		PR = new Word(0x0010);
 		FR = new Flags(0);
+		VTB = new Word(0);
+		KSP = new Word(0);
+		DSP = new Word(0);
 		effects = {nextPr: 0};
 		fetched = [];
 
@@ -46,6 +80,9 @@ class Cpu {
 		SP = new Word(0xE000);
 		PR = new Word(0x0010);
 		FR = new Flags(0);
+		VTB = new Word(0);
+		KSP = new Word(0);
+		DSP = new Word(0);
 	}
 
 	/**
@@ -59,18 +96,24 @@ class Cpu {
 		return GR[i];
 	}
 
-	/** 1 命令を実行し、変更をまとめて反映する。 **/
+	/**
+		1 ステップ進める。命令を 1 つ実行して変更をまとめて反映するか、フォールトでトラップへ進入する。
+		`SVC` は命令を完了させてから進入する（docs/design/simulator.md 5.8.1 節）。
+	**/
 	public function step():StepResult {
 		// initialize
 		effects = {nextPr: PR};
 		fetched = [];
+		final pr = PR;
 
-		final inst = decode();
-		if (inst == null) {
-			return Illegal;
+		final inst = switch (fetch()) {
+			case Decoded(inst): inst;
+			case Faulted(request):
+				// フォールト: 命令としては何も変えずに進入する（CPU 仕様 2.4 節）
+				return {instruction: null, trap: enterTrap(request)};
 		}
 
-		exec(inst);
+		final request = exec(inst);
 
 		// effect
 		PR = effects.nextPr;
@@ -83,45 +126,104 @@ class Cpu {
 		if (effects.grWrite != null) {
 			GR[effects.grWrite.index] = effects.grWrite.value;
 		}
+		if (effects.crWrite != null) {
+			writeCr(effects.crWrite.reg, effects.crWrite.value);
+		}
 		if (effects.memWrite != null) {
 			bus.write(effects.memWrite.adr, effects.memWrite.value);
 		}
 
-		return Completed(fetched, effects.memWrite);
+		final record:InstructionRecord = {
+			PR: pr,
+			iw: fetched,
+			GR: GR.copy(),
+			SP: SP,
+			FR: FR,
+			memWrite: effects.memWrite,
+		};
+		return {instruction: record, trap: request == null ? null : enterTrap(request)};
 	}
 
 	/**
 		PR から命令を読んでデコードし、`effects.nextPr` を次の命令の番地にする。
-		@return 不正命令なら null
+		調べる順は docs/design/simulator.md 5.8.3 節（CPU 仕様 2.4 節のアクセスの順序、3.2 節の判定の順序、6.2 節）。
+		状態は変えない。
 	**/
-	function decode():Null<Instruction> {
+	function fetch():Fetched {
 		if (!bus.isFetchable(PR)) {
-			return null;
+			return Faulted({vector: VECTOR_ILLEGAL, info: 0});
 		}
 
-		final instWord = bus.read(PR);
-		fetched.push(instWord);
-		final decoded = Decoder.decode(instWord);
+		final first = bus.read(PR);
+		fetched.push(first);
 
-		switch (decoded) {
+		// ユーザーモードで OP[7:4] が 9〜E なら、ほかのフィールドを見ずに特権違反（CPU 仕様 3.2 節）
+		final group = first.toUnsigned() >>> 12;
+		if (FR.PL && 0x9 <= group && group <= 0xE) {
+			return Faulted({vector: VECTOR_PRIVILEGE, info: first});
+		}
+
+		switch (Decoder.decode(first)) {
 			case Complete(inst):
 				effects.nextPr = PR + 1;
-				return inst;
+				return Decoded(inst);
 			case NeedAdr(build):
 				if (!bus.isFetchable(PR + 1)) {
-					return null;
+					return Faulted({vector: VECTOR_ILLEGAL, info: first});
 				}
 				effects.nextPr = PR + 2;
 				final adr = bus.read(PR + 1);
 				fetched.push(adr);
-				return build(adr);
+				return Decoded(build(adr));
 			case Illegal:
-				return null;
+				return Faulted({vector: VECTOR_ILLEGAL, info: first});
 		}
 	}
 
-	/** 命令を実行し、状態への変更を `effects` に記録する。状態そのものは書き換えない。 **/
-	function exec(inst:Instruction) {
+	/**
+		トラップへ進入する（CPU 仕様 2.5 節）。命令ではないので `Effects` を使わず、状態とメモリを直接書き換える。
+		トラップフレームを積む先が装置の領域でも普通の書き込みとして扱い、電源に書いても最後まで進入する。
+		ダブルフォルト（ベクタ 2 番）は段階 6 で作る。
+	**/
+	function enterTrap(request:TrapRequest):TrapRecord {
+		// 1. 進入前の SP、FR、PR と付随情報を控える
+		final savedSP = SP;
+		final savedFR = FR;
+		final savedPR = PR;
+
+		// 2. ユーザーモードからなら、特権モード用の SP に切り替える
+		var sp = savedFR.PL ? KSP : savedSP;
+
+		// 3. 控えた SP、FR、PR、付随情報の順に積む
+		final frame:Array<MemEffect> = [];
+		for (value in [savedSP, savedFR.toWord(), savedPR, request.info]) {
+			sp = sp - 1;
+			bus.write(sp, value);
+			frame.push({adr: sp, value: value});
+		}
+		SP = sp;
+
+		// 4. IF ← 0、PL ← 0。OF・SF・ZF は変えない
+		FR = savedFR.forTrapEntry();
+
+		// 5. PR ← {VTB[15:4], ベクタ番号[3:0]} 番地の内容
+		PR = bus.read(new Word(VTB.toUnsigned() | (request.vector & 0xF)));
+
+		return {
+			vector: request.vector,
+			PR: PR,
+			SP: SP,
+			FR: FR,
+			frame: frame,
+		};
+	}
+
+	/**
+		命令を実行し、状態への変更を `effects` に記録する。状態そのものは書き換えない。
+		@return 完了型のトラップ（`SVC`）なら、反映した後に進入するトラップ。それ以外は null
+	**/
+	@SuppressWarnings("checkstyle:MethodLength") // 命令ごとの実行を switch の 1 か所にまとめるため、長さの制限を外す（Decoder.decode と同じ）
+	function exec(inst:Instruction):Null<TrapRequest> {
 		switch (inst) {
 			case Nop:
 			case Ld(r, src):
@@ -165,7 +267,50 @@ class Cpu {
 			case Ret:
 				effects.nextPr = bus.read(SP);
 				effects.SP = SP + 1;
-			case Svc(_):
+			case Svc(ea):
+				// 完了型。PR は次の命令の番地のまま、付随情報は実効アドレス（CPU 仕様 2.8 節）
+				return {vector: VECTOR_SVC, info: effectiveAddress(ea)};
+			case Ldc(r, cr):
+				// FR は変えない（CPU 仕様 3.3 節）
+				writeGr(r, readCr(cr));
+			case Stc(r, cr):
+				switch (cr) {
+					case Sp: effects.SP = GR[r];
+					case _: effects.crWrite = {reg: cr, value: GR[r]};
+				}
+			case Iret:
+				// SP + 0〜SP + 3 を順に読み、最後にまとめて書き換える（CPU 仕様 2.6 節）。付随情報は捨てる
+				bus.read(SP);
+				final pr = bus.read(SP + 1);
+				final fr = bus.read(SP + 2);
+				final sp = bus.read(SP + 3);
+				effects.nextPr = pr;
+				effects.FR = Flags.fromWord(fr);
+				effects.SP = sp;
+		}
+		return null;
+	}
+
+	function readCr(cr:ControlRegister):Word {
+		return switch (cr) {
+			case Sp: SP;
+			case Vtb: VTB;
+			case Ksp: KSP;
+			case Dsp: DSP;
+		}
+	}
+
+	/** 制御レジスタへの反映。`VTB` の下位 4 ビットは書いても無視する（CPU 仕様 2.3 節）。 **/
+	function writeCr(cr:ControlRegister, value:Word) {
+		switch (cr) {
+			case Sp:
+				SP = value;
+			case Vtb:
+				VTB = new Word(value.toUnsigned() & 0xFFF0);
+			case Ksp:
+				KSP = value;
+			case Dsp:
+				DSP = value;
 		}
 	}
 

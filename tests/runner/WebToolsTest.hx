@@ -9,15 +9,16 @@ import utest.Test;
 	期待値の基準は docs/design/simulator.md 2.1 節:
 	- `instructionLength` は 1 か 2、不正命令なら 0。不正かどうかは第 1 ワードだけで決まる。
 	- `disassemble` は `LAD GR1,#0041`、`ADDA GR1,GR2`、`LD GR1,#0060,GR2` の形。番地は `#` 付きの 16 進 4 桁、指標が 0 なら書かない。
-	  不正命令は `DC #F000` のように書く。
+	  段階 2 の命令は `SVC #0001`、`LDC GR1,SP`、`STC GR2,VTB`、`IRET` の形（制御レジスタは CPU 仕様 3.3 節の名前）。
+	  不正命令は `DC #FFFF` のように書く。
 	- `imageLineAddresses` は行ごとの番地。ワードの行以外は -1。形式の誤りは `loadImage` と同じ例外。
-	命令の符号と不正命令の条件は CPU 仕様 6 章（段階 1 では `SVC` も不正命令）。
+	命令の符号と不正命令の条件は CPU 仕様 6 章（段階 2 では `EI`、`DI`、`HLT` は不正命令）。逆アセンブルはモードを見ない。
 **/
 class WebToolsTest extends Test {
 	// --- instructionLength ---
 	function testLengthOfOneWordInstructions() {
 		for (first in [
-			0x0000, 0x1412, 0x2412, 0x2512, 0x2612, 0x2712, 0x3412, 0x3512, 0x3612, 0x4412, 0x4512, 0x7110, 0x8100
+			0x0000, 0x1412, 0x2412, 0x2512, 0x2612, 0x2712, 0x3412, 0x3512, 0x3612, 0x4412, 0x4512, 0x7110, 0x8100, 0x9010, 0x9123, 0xA000
 		]) {
 			Assert.equals(1, WebTools.instructionLength(first), hex(first));
 		}
@@ -26,16 +27,17 @@ class WebToolsTest extends Test {
 	function testLengthOfTwoWordInstructions() {
 		for (first in [
 			0x1012, 0x1112, 0x1212, 0x2012, 0x2112, 0x2212, 0x2312, 0x3012, 0x3112, 0x3212, 0x4012, 0x4112, 0x5012, 0x5112, 0x5212, 0x5312, 0x6102, 0x6202,
-			0x6302, 0x6402, 0x6502, 0x6602, 0x7002, 0x8002
+			0x6302, 0x6402, 0x6502, 0x6602, 0x7002, 0x8002, 0xF000, 0xF0F7
 		]) {
 			Assert.equals(2, WebTools.instructionLength(first), hex(first));
 		}
 	}
 
-	/** 未定義の OP、GR の番号が 8 以上、段階 1 の `SVC` は 0。 **/
+	/** 未定義の OP、GR の番号が 8 以上、割り当てのない制御レジスタ、段階 2 の `EI`・`DI`・`HLT` は 0。 **/
 	function testLengthOfIllegal() {
 		for (first in [
-			0x0100, 0x1300, 0x1500, 0x2800, 0x3300, 0x4200, 0x5400, 0x6000, 0x6700, 0x7200, 0x8200, 0x9000, 0xF000, 0xFFFF
+			0x0100, 0x1300, 0x1500, 0x2800, 0x3300, 0x4200, 0x5400, 0x6000, 0x6700, 0x7200, 0x8200, 0x9200, 0xA100, 0xA200, 0xA300, 0xA400, 0xB000, 0xE000,
+			0xF100, 0xFFFF
 		]) {
 			Assert.equals(0, WebTools.instructionLength(first), hex(first));
 		}
@@ -44,10 +46,17 @@ class WebToolsTest extends Test {
 		Assert.equals(0, WebTools.instructionLength(0x1008));
 		Assert.equals(0, WebTools.instructionLength(0x1489));
 		Assert.equals(0, WebTools.instructionLength(0x7180));
+		Assert.equals(0, WebTools.instructionLength(0x9080));
+		Assert.equals(0, WebTools.instructionLength(0xF008));
+		// 制御レジスタの番号が 4 以上
+		Assert.equals(0, WebTools.instructionLength(0x9004));
+		Assert.equals(0, WebTools.instructionLength(0x910F));
 	}
 
-	/** r のフィールドを使わない命令（分岐、`PUSH`、`CALL`）では r を検査しない。 **/
+	/** r のフィールドを使わない命令（分岐、`PUSH`、`CALL`、`SVC`）では r を検査しない。`IRET` はどちらも検査しない。 **/
 	function testUnusedRegisterFieldIsNotChecked() {
+		Assert.equals(2, WebTools.instructionLength(0xF0F0));
+		Assert.equals(1, WebTools.instructionLength(0xA0FF));
 		Assert.equals(2, WebTools.instructionLength(0x64F0));
 		Assert.equals(2, WebTools.instructionLength(0x70F0));
 		Assert.equals(2, WebTools.instructionLength(0x80F0));
@@ -60,7 +69,25 @@ class WebToolsTest extends Test {
 		Assert.equals("LAD GR1,#0041", WebTools.disassemble(0x1210, 0x0041));
 		Assert.equals("ADDA GR1,GR2", WebTools.disassemble(0x2412, 0));
 		Assert.equals("LD GR1,#0060,GR2", WebTools.disassemble(0x1012, 0x0060));
-		Assert.equals("DC #F000", WebTools.disassemble(0xF000, 0));
+		Assert.equals("DC #FFFF", WebTools.disassemble(0xFFFF, 0));
+		Assert.equals("SVC #0001", WebTools.disassemble(0xF000, 0x0001));
+		Assert.equals("LDC GR1,SP", WebTools.disassemble(0x9010, 0));
+		Assert.equals("STC GR2,VTB", WebTools.disassemble(0x9121, 0));
+		Assert.equals("IRET", WebTools.disassemble(0xA000, 0));
+	}
+
+	function testDisassembleStage2() {
+		Assert.equals("LDC GR0,SP", WebTools.disassemble(0x9000, 0x1234));
+		Assert.equals("LDC GR3,VTB", WebTools.disassemble(0x9031, 0));
+		Assert.equals("LDC GR5,KSP", WebTools.disassemble(0x9052, 0));
+		Assert.equals("LDC GR7,DSP", WebTools.disassemble(0x9073, 0));
+		Assert.equals("STC GR1,SP", WebTools.disassemble(0x9110, 0));
+		Assert.equals("STC GR4,KSP", WebTools.disassemble(0x9142, 0));
+		Assert.equals("STC GR6,DSP", WebTools.disassemble(0x9163, 0));
+		Assert.equals("SVC #FFFF,GR7", WebTools.disassemble(0xF007, 0xFFFF));
+		// 使わないフィールドは文字列に出さない
+		Assert.equals("SVC #0002", WebTools.disassemble(0xF050, 0x0002));
+		Assert.equals("IRET", WebTools.disassemble(0xA0FF, 0x1234));
 	}
 
 	function testDisassembleOneWord() {
@@ -116,7 +143,9 @@ class WebToolsTest extends Test {
 		Assert.equals("DC #0100", WebTools.disassemble(0x0100, 0));
 		Assert.equals("DC #1080", WebTools.disassemble(0x1080, 0x0041));
 		Assert.equals("DC #1489", WebTools.disassemble(0x1489, 0));
-		Assert.equals("DC #F012", WebTools.disassemble(0xF012, 0x0000));
+		Assert.equals("DC #F008", WebTools.disassemble(0xF008, 0x0000));
+		Assert.equals("DC #9004", WebTools.disassemble(0x9004, 0));
+		Assert.equals("DC #A300", WebTools.disassemble(0xA300, 0));
 	}
 
 	/** 番地は 16 進 4 桁で、0 埋めし、大文字で書く。 **/

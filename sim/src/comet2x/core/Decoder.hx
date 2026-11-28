@@ -1,5 +1,6 @@
 package comet2x.core;
 
+import comet2x.core.Instruction.ControlRegister;
 import comet2x.core.Instruction.Ea;
 import comet2x.core.Instruction.GrIndex;
 import comet2x.utils.Word;
@@ -12,7 +13,7 @@ enum Decoded {
 	Illegal; // 不正命令（CPU 仕様 6.2 節）
 }
 
-/** GR の番号のフィールドが 8 以上。`decode` の中だけで使う。 **/
+/** GR の番号のフィールドが 8 以上か、制御レジスタの番号が割り当てられていない。`decode` の中だけで使う。 **/
 private class IllegalRegister extends Exception {}
 
 /** 命令ワードを `Instruction` にする。不正命令の検査（CPU 仕様 6.2 節）のうち、命令ワードで決まるものも行う。 **/
@@ -92,8 +93,16 @@ class Decoder {
 				case 0x80: adrX(ea -> Call(ea));
 				case 0x81: Complete(Ret);
 
-				// 段階１では不正にする
-				// case 0xF0: adrX(ea -> Svc(ea));
+				// 制御レジスタ、トラップ（特権命令。特権違反の判定は Cpu が行う）
+				case 0x90: Complete(Ldc(gr(r1), controlRegister(r2)));
+				case 0x91: Complete(Stc(gr(r1), controlRegister(r2)));
+				case 0xA0: Complete(Iret);
+				// 段階 2 では不正にする（割り込みがないので、HLT すると二度と目覚めない。CPU 仕様 6.2 節）
+				// case 0xA1: Complete(Ei);
+				// case 0xA2: Complete(Di);
+				// case 0xA3: Complete(Hlt);
+
+				case 0xF0: adrX(ea -> Svc(ea));
 
 				case _: Illegal;
 			}
@@ -108,5 +117,16 @@ class Decoder {
 			throw new IllegalRegister('GR number must be less than 8, got $gr');
 		}
 		return gr.toUnsigned();
+	}
+
+	/** @throws IllegalRegister 割り当てられていない番号（4 以上）のとき（CPU 仕様 3.3 節） **/
+	static function controlRegister(cr:Word):ControlRegister {
+		return switch (cr.toUnsigned()) {
+			case 0: Sp;
+			case 1: Vtb;
+			case 2: Ksp;
+			case 3: Dsp;
+			case n: throw new IllegalRegister('control register number must be less than 4, got $n');
+		}
 	}
 }

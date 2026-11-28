@@ -8,6 +8,7 @@ class TestMain {
 			new DecoderTest(),
 			new BusTest(),
 			new CpuTest(),
+			new TrapTest(),
 			new MachineTest(),
 			new ReadMemHTest(),
 			new LoadImageTest(),

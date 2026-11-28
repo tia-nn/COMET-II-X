@@ -12,7 +12,8 @@ import utest.Test;
 	- IPA 仕様の命令が変えるのは OF・SF・ZF だけで、IF と PL は保つ。
 	- リセット時は FR = 0。
 
-	IF と PL を読む関数はまだないので、`toWord()` のビットで確かめる。
+	トラップへの進入（CPU 仕様 2.5 節の手順 4）の FR は、IF ← 0、PL ← 0 にし、OF・SF・ZF は変えない
+	（docs/design/simulator.md 5.8.4 節の `forTrapEntry()`）。
 **/
 class FlagsTest extends Test {
 	static inline final PL = 0x10;
@@ -26,6 +27,8 @@ class FlagsTest extends Test {
 		Assert.isFalse(fr.OF);
 		Assert.isFalse(fr.SF);
 		Assert.isFalse(fr.ZF);
+		Assert.isFalse(fr.IF);
+		Assert.isFalse(fr.PL);
 		Assert.equals(0x0000, fr.toWord().toUnsigned());
 	}
 
@@ -37,9 +40,28 @@ class FlagsTest extends Test {
 		checkFlags(false, false, false, Flags.fromWord(new Word(IF | PL)));
 	}
 
+	function testIfAndPlBitPositions() {
+		final ifOnly = Flags.fromWord(new Word(IF));
+		Assert.isTrue(ifOnly.IF);
+		Assert.isFalse(ifOnly.PL);
+		final plOnly = Flags.fromWord(new Word(PL));
+		Assert.isFalse(plOnly.IF);
+		Assert.isTrue(plOnly.PL);
+		// OF・SF・ZF は IF と PL に見えない
+		final arith = Flags.fromWord(new Word(OF | SF | ZF));
+		Assert.isFalse(arith.IF);
+		Assert.isFalse(arith.PL);
+		// 予約ビットは IF と PL に見えない
+		final reserved = Flags.fromWord(new Word(0xFFE0));
+		Assert.isFalse(reserved.IF);
+		Assert.isFalse(reserved.PL);
+	}
+
 	function testGettersForAllFiveBitValues() {
 		for (v in 0...0x20) {
 			checkFlags(v & OF != 0, v & SF != 0, v & ZF != 0, new Flags(v), hex(v));
+			Assert.equals(v & IF != 0, new Flags(v).IF, '${hex(v)}: IF');
+			Assert.equals(v & PL != 0, new Flags(v).PL, '${hex(v)}: PL');
 		}
 	}
 
@@ -91,6 +113,31 @@ class FlagsTest extends Test {
 		final changed = fr.withArith(false, true, true);
 		Assert.equals(IF | PL | OF, fr.toWord().toUnsigned());
 		Assert.equals(IF | PL | SF | ZF, changed.toWord().toUnsigned());
+	}
+
+	/** どの FR から始めても、IF と PL は 0 になり、OF・SF・ZF は保つ。 **/
+	function testForTrapEntryClearsIfAndPl() {
+		for (before in 0...0x20) {
+			final after = new Flags(before).forTrapEntry();
+			final label = 'before=${hex(before)}';
+			Assert.equals(hex(before & (OF | SF | ZF)), hex(after.toWord().toUnsigned()), label);
+			Assert.isFalse(after.IF, '$label: IF');
+			Assert.isFalse(after.PL, '$label: PL');
+			checkFlags(before & OF != 0, before & SF != 0, before & ZF != 0, after, label);
+		}
+	}
+
+	/** 予約ビットを含む値から作った FR でも、進入した後の FR に予約ビットは残らない。 **/
+	function testForTrapEntryWithReservedBits() {
+		Assert.equals(0x0007, Flags.fromWord(new Word(0xFFFF)).forTrapEntry().toWord().toUnsigned());
+		Assert.equals(0x0000, Flags.fromWord(new Word(0xFFF8)).forTrapEntry().toWord().toUnsigned());
+	}
+
+	function testForTrapEntryDoesNotChangeOriginal() {
+		final fr = new Flags(IF | PL | SF);
+		final entered = fr.forTrapEntry();
+		Assert.equals(IF | PL | SF, fr.toWord().toUnsigned());
+		Assert.equals(SF, entered.toWord().toUnsigned());
 	}
 
 	// --- 補助 ---

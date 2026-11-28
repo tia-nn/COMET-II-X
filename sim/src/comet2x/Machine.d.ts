@@ -16,17 +16,20 @@ export declare class Machine {
 	 */
 	loadImage(text: string): void;
 
-	/** 1 命令を実行する。実行したら true。停止していたら何もせず false。不正命令に当たったときも、停止して false。 */
+	/**
+	 * 1 ステップ進める。1 ステップは、命令を 1 つ実行する（`SVC` なら、その後のトラップへの進入まで含める）か、
+	 * フォールト（不正命令、特権違反）でトラップへ 1 回進入するか。進めたら true。停止していたら何もせず false。
+	 */
 	step(): boolean;
 
-	/** 停止するか、`maxInstructions` 個の命令を実行するまで動かす。実行した命令の数を返す。 */
-	run(maxInstructions: number): number;
+	/** 停止するか、`maxSteps` ステップ進めるまで動かす。進めたステップの数を返す。 */
+	run(maxSteps: number): number;
 
 	/** 停止しているか。 */
 	isHalted(): boolean;
 
-	/** 停止の理由。0 が停止していない、1 が電源オフ、2 が不正命令（段階 1 では `SVC` も含む）。 */
-	getHaltReason(): 0 | 1 | 2;
+	/** 停止の理由。0 が停止していない、1 が電源オフ。 */
+	getHaltReason(): 0 | 1;
 
 	/** 電源オフのときの終了コード（0〜255）。 */
 	getExitCode(): number;
@@ -43,17 +46,27 @@ export declare class Machine {
 	/** SP（0〜0xFFFF）。 */
 	getSP(): number;
 
-	/** FR（bit4〜0）。 */
+	/** FR（bit4〜0。bit4 = PL、bit3 = IF、bit2 = OF、bit1 = SF、bit0 = ZF）。 */
 	getFR(): number;
+
+	/** `VTB`（0〜0xFFF0。下位 4 ビットは常に 0）。 */
+	getVTB(): number;
+
+	/** `KSP`（0〜0xFFFF）。 */
+	getKSP(): number;
+
+	/** `DSP`（0〜0xFFFF）。 */
+	getDSP(): number;
 
 	/** メモリを読む。`addr` は下位 16 ビットだけを使う。装置レジスタも命令が読むのと同じ値を返す。副作用は起こさない。 */
 	peekMemory(addr: number): number;
 
-	/** リセットから完了した命令の数（トレースの通し番号と同じ）。不正命令は数えない。 */
+	/** リセットから完了した命令の数（トレースの通し番号と同じ）。フォールトした命令は数えない。 */
 	getInstructionCount(): number;
 
 	/**
-	 * 命令が完了するたびに、トレースの 1 行を `f` に渡す。止まったときは最後に `HALT POWEROFF` か `HALT ILLEGAL` を渡す。
+	 * トレースの行を `f` に渡す。命令が完了したら命令の行、トラップへ進入したら `TRAP` の行（`SVC` は命令の行の後）。
+	 * 電源オフで止まったときは、最後に `HALT POWEROFF` を渡す。
 	 * `null` で外す。途中で設定・差し替えしてよい。
 	 */
 	setTraceListener(f: ((line: string) => void) | null): void;
