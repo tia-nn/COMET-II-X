@@ -1,5 +1,5 @@
 # コア（comet2xパッケージ）全体を型検査し、JSに出力する。
-# フロントエンド向けにESモジュールで包む手順（docs/design/simulator.md 4.3節）はまだ入れていない。
+# フロントエンド向けにESモジュールで包む手順は web.hxml にある（docs/design/simulator.md 4.3節）。
 --class-path src
 --dce full
 --js dist/comet2x.js

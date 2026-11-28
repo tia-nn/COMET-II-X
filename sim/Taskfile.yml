@@ -10,6 +10,7 @@ output:
 
 tasks:
   build:
-    desc: Type-check the core and emit JS (build.hxml)
+    desc: Type-check the core and emit JS wrapped as an ES module (web.hxml)
     cmds:
-      - npm exec haxe build.hxml
+      # web.hxml は build.hxml を読み込み、出力を dist/comet2x.mjs と dist/comet2x.d.mts に包む
+      - npm exec haxe web.hxml

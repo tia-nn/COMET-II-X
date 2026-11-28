@@ -102,7 +102,9 @@ COMET II/X Core のシミュレータ（Haxe）の設計。それを画面に見
 ```
 sim/                 Haxe のコア（ユーザーが書くか、ユーザーの指示で Claude が書く）
   src/comet2x/       ソース（5.1 節）。手書きの型定義も、公開するクラスの .hx の横に置く（4.3 節）
-  build.hxml         ビルドの設定
+  build.hxml         ビルドの設定（型検査と JS の出力）
+  web.hxml           フロントエンド向けのビルド（build.hxml に、ES モジュールで包む手順を足す。4.3 節）
+  macro/             ビルドで使うマクロ（EsModule.hx。4.3 節）
   Taskfile.yml       sim:build（ルートの Taskfile.yml から include する）
   dist/              JS の出力（コミットしない）
 web/                 Vite + React のフロントエンド（ユーザーが書くか、ユーザーの指示で Claude が書く。今は雛形だけ）
@@ -132,7 +134,8 @@ tests/               テスト（Claude が書く。test.md）
 - コアは、追加のライブラリを使わず、Haxe の標準の JS 出力でビルドする。公開する API に `@:expose` を付ける。
 - フロントエンドは、`sim/dist/` の出力を読み込んで使う。TypeScript の型定義（`.d.ts`）は、2 章の API に合わせて手で書く。
 - テストの実行器は Haxe で書き、コアのソースと一緒に 1 つの JS にビルドして、Node.js で動かす。コアのクラスを直接呼ぶので、モジュールのつなぎは要らない。
-- 今の `sim/build.hxml` は、`comet2x` パッケージ全体を `include` して型検査し、`--dce full` で `sim/dist/comet2x.js` に出力する。null safety（`Strict`）を `comet2x` に掛ける。下の ES モジュールで包む手順は、まだ入れていない。
+- `sim/build.hxml` は、`comet2x` パッケージ全体を `include` して型検査し、`--dce full` で `sim/dist/comet2x.js` に出力する。null safety（`Strict`）を `comet2x` に掛ける。
+- `sim/web.hxml` は、`build.hxml` を読み込み、下の ES モジュールで包む手順を足したもの。`task build`（`sim:build`）はこちらを使う。
 
 **ES モジュールで包む（決定）**: Haxe の標準の出力は ES モジュールではない（`exports` か `window` に書き出す即時関数）。そこで、ビルドの後に、出力を次のように包んだファイルを `sim/dist/` に作り、フロントエンドはそれを相対パスで `import` する。
 
@@ -146,7 +149,14 @@ export const Machine = __hx.Machine;   // @:expose したものを 1 行ずつ�
 - Haxe の出力は、`exports` という変数があればそこに書き出す。関数の中に `exports` を用意して受け取り、ES モジュールの `export` で出し直す。
 - `export const` の行は、手書きの `.d.ts` と 1 対 1 に対応させる。
 - 手書きの `.d.ts` は、`@:expose` するクラスごとに、その `.hx` の横に置いてコミットする（決定）。`Machine` は `sim/src/comet2x/Machine.d.ts`、`WebTools`（2.1 節）は `sim/src/comet2x/web/WebTools.d.ts`。公開する API を変えたときに、Haxe のソースと同じ場所で型定義も直せるようにして、追従を迷わないようにするため。
-- ビルドのときに、これらの `.d.ts` をつなげて 1 つのファイルにし、包んだファイルの横に、TypeScript がそのファイルの型定義として見つける名前で置く（包んだファイルが `comet2x.mjs` なら `comet2x.d.mts`）。ファイルを分けたまま互いに参照させると、コピー先での相対パスの解決に気を使うため（決定）。この手順は、包む手順と同じ場所に置く（下の未決）。
+- ビルドのときに、これらの `.d.ts` をつなげて 1 つのファイルにし、包んだファイルの横に、TypeScript がそのファイルの型定義として見つける名前で置く（包んだファイルが `comet2x.mjs` なら `comet2x.d.mts`）。ファイルを分けたまま互いに参照させると、コピー先での相対パスの解決に気を使うため（決定）。この手順は、包む手順と同じ場所に置く（下記）。
+
+**包む手順の置き場所（決定）**: Haxe のマクロ `sim/macro/EsModule.hx` に置き、`sim/web.hxml` から `--macro EsModule.register("dist/comet2x.mjs", "dist/comet2x.d.mts")` で呼ぶ。`haxe web.hxml` の 1 回で、`comet2x.js`、`comet2x.mjs`、`comet2x.d.mts` までできる。Node.js のスクリプトや npm のスクリプトを挟まない。
+
+- `Context.onGenerate` で `@:expose` の付いたクラスを集め、`Context.onAfterGenerate` で Haxe の出力を読んで包む。
+- `export const` の行は、集めたクラスから作る（手で並べない）。名前は、`@:expose` の名前（指定がなければクラスのパス）の最後の部分。`comet2x.web.WebTools` なら `WebTools`。名前が重なったらビルドを止める。並びはパスの順。
+- 型定義は、集めた各クラスの `.hx` の横の `.d.ts`（拡張子を置き換えたもの）を、同じ順につなげる。`.d.ts` がなければビルドを止める。`@:expose` を足したのに型定義を書き忘れることを防ぐため。
+- マクロは `comet2x` パッケージの外（`sim/macro/`、パッケージなし）に置く。`include("comet2x")` で JS の出力に入らないようにするため。
 - 確認したこと（Haxe 4.3.7、Vite 6.4.6）: 開発サーバーは、このファイルを（`web/` の外にあっても）そのまま配り、Haxe を再ビルドした内容がすぐ反映される。`vite build` の結果も動く。Node.js からも ES モジュールとして直接 `import` できる。
 
 ほかに試して採らなかった方法:
@@ -156,12 +166,6 @@ export const Machine = __hx.Machine;   // @:expose したものを 1 行ずつ�
 | hxnodejs（haxelib）を使う | 出力の形は変わらない（`-lib hxnodejs` の有無で出力は同じ）。hxnodejs は、Haxe から Node.js の API を呼ぶための型定義なので、この問題には効かない |
 | `file:` のローカルのパッケージにする | `vite build` が失敗する（CommonJS として扱われず、`export` がないと言われる） |
 | 上に加えて `resolve.preserveSymlinks: true` を設定する | 開発サーバーとビルドは動く。ただし Vite が事前に変換したものをキャッシュするので、Haxe を再ビルドしても反映されない（`vite --force` で起動し直す必要がある） |
-
-未決:
-
-| 項目 | 内容 |
-|---|---|
-| 包む手順の置き場所 | `.hxml` の後に走らせる小さなスクリプトにするか、`package.json` のスクリプトにまとめるか。型定義をつなげて置く手順も同じ場所で行う |
 
 ---
 

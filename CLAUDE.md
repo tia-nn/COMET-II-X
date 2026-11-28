@@ -62,7 +62,7 @@ COMET II/X: IPA の COMET II を OS 向けに拡張したシステム。CPU（CO
   - `tests/`: テスト（Claude が書く）。`tests/programs/` に手書きのテストプログラム、`tests/runner/` に Haxe のテストの実行器。
 - 道具: Haxe 4.3.7（lix で固定。`.haxerc` と `haxe_libraries/`）、Node.js、npm、Task（`Taskfile.yml`）。構成は rawpdf から移した。
 - コマンド（初回は `npm install` と `npx lix download`。フロントエンドを動かすなら `web/` でも `npm install`）:
-  - `npx task build`: コアを型検査して `sim/dist/comet2x.js` に出力する（`sim/build.hxml`）
+  - `npx task build`: コアを型検査して `sim/dist/comet2x.js` に出力し、ES モジュールで包んだ `comet2x.mjs` と型定義の `comet2x.d.mts` も出す（`sim/web.hxml`。`sim/build.hxml` を読み込む）
   - `npm test`: テストを Node.js で動かす（`tests/test-node.hxml`。utest と hxnodejs を使う）
   - `npm run lint`: フォーマットの検査と checkstyle。pre-commit（`.githooks/`）と CI でも走る
   - `npx task format`: Haxe のソースを整形する

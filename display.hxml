@@ -5,6 +5,8 @@
 
 --class-path sim/src
 --class-path tests/runner
+# ESモジュールで包むマクロ（sim/web.hxml から使う）
+--class-path sim/macro
 
 # テスト
 --library utest
