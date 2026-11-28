@@ -6,6 +6,9 @@ import haxe.Exception;
 typedef ImageWord = {
 	final addr:Int;
 	final value:Int;
+
+	/** そのワードを書いた行。1 から数える（`ImageFormatError.line` と同じ）。 **/
+	final line:Int;
 }
 
 /** イメージの形式の誤り。どの行かを持つ。 **/
@@ -55,7 +58,7 @@ class ReadMemH {
 			if (addr >= size) {
 				throw new ImageFormatError(lineNo, 'address 0x${StringTools.hex(addr, 4)} is outside memory');
 			}
-			words.push({addr: addr, value: value});
+			words.push({addr: addr, value: value, line: lineNo});
 			addr++;
 		}
 		return words;

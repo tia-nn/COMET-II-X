@@ -12,7 +12,8 @@ class TestMain {
 			new ReadMemHTest(),
 			new LoadImageTest(),
 			new ProgramTest(),
-			new TraceTest()
+			new TraceTest(),
+			new WebToolsTest()
 		]);
 	}
 }

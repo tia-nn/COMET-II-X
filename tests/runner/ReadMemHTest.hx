@@ -3,6 +3,9 @@ import haxe.PosInfos;
 import utest.Assert;
 import utest.Test;
 
+/** `ImageWord` から番地と値だけを取り出したもの。 **/
+private typedef AddrValue = {addr:Int, value:Int};
+
 /**
 	`comet2x.loader.ReadMemH`（イメージの解析）のテスト。
 
@@ -64,6 +67,13 @@ class ReadMemHTest extends Test {
 		Assert.same([], parse("@FFFF"));
 	}
 
+	/** 各ワードは、書かれた行の番号（1 から。コメントや空の行、`@` の行も数える）を持つ。 **/
+	function testWordLineNumbers() {
+		final text = "// header\n\n@0010\n1210 // c\n0003\r\n@0005\n\n0001";
+		final lines = [for (iw in ReadMemH.parse(text, SIZE)) iw.line];
+		Assert.same([4, 5, 8], lines);
+	}
+
 	// --- 形式の誤り ---
 
 	function testWrongDigitCountIsError() {
@@ -100,11 +110,12 @@ class ReadMemHTest extends Test {
 
 	// --- 道具 ---
 
-	static function parse(text:String):Array<ImageWord> {
-		return ReadMemH.parse(text, SIZE);
+	/** 番地と値だけを比べる。行番号は `testWordLineNumbers` で見る。 **/
+	static function parse(text:String):Array<AddrValue> {
+		return [for (iw in ReadMemH.parse(text, SIZE)) {addr: iw.addr, value: iw.value}];
 	}
 
-	static function w(addr:Int, value:Int):ImageWord {
+	static function w(addr:Int, value:Int):AddrValue {
 		return {addr: addr, value: value};
 	}
 
