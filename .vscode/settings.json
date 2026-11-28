@@ -27,6 +27,11 @@
     "sim",
     "tests"
   ],
+  // Tailwind CSS IntelliSense は、既定では className などの属性の中しか補完しない。
+  // web/ の部品はクラスを twMerge(...) の引数に書く（docs/design/frontend.md 4.6 節）ので、その中でも効くようにする
+  "tailwindCSS.classFunctions": [
+    "twMerge"
+  ],
   "cSpell.words": [
     "CASL",
     "comet2x",

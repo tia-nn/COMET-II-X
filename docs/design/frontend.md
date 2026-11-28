@@ -176,6 +176,7 @@ web/
 - 手書きの型定義は `web/` には置かない。公開するクラスの `.hx` の横（`sim/src/comet2x/Machine.d.ts`、`sim/src/comet2x/web/WebTools.d.ts`）に置き、ビルドのときに 1 つにつなげて `sim/dist/` の包んだファイルの横に置かれる（[simulator.md](simulator.md) 4.3 節）。`@core` から import すると、その型が付く。
 - `web/package.json` を分けて、ルートは Haxe とテストの道具だけにする。
 - Taskfile に `web:dev` と `web:build` を足す。どちらも先にコアのビルド（`task build`）を走らせる。
+- `components/` は、1 つのファイルに 1 つのコンポーネントを置き、ファイルの名前をコンポーネントの名前にする（決定。例: `Button.tsx` に `Button`、`ToggleButton.tsx` に `ToggleButton`）。story も、コンポーネントごとに 1 つのファイルにする。
 - ファイルの名前と細かい分け方は、作りながら変えてよい。
 
 ### 4.3 状態の持ち主
@@ -206,6 +207,13 @@ web/
 ### 4.6 見た目
 
 - Tailwind CSS 4（`@tailwindcss/vite`）のクラスで書く。CSS Modules は使わない。
+- クラスは tailwind-merge の `twMerge` で組み立てる（決定）。読みやすくするため、次の意味ごとに 1 つの文字列に分けて 1 行に書き、行の上にコメントで意味を書く。並びもこの順にする。
+  - レイアウト（`flex`、`items-center`、`gap-1.5`、`grow` など）
+  - 大きさ（`h-11`、`px-4` など）
+  - 文字（書体、大きさ、太さ）
+  - 見た目（角の丸み、枠、地の色、文字の色、カーソル）
+  - 各状態（ホバー、押したとき、使えないとき、フォーカス）。状態ごとに 1 行にする
+- 条件で変わるクラス（選んでいるかどうかなど）は `cond && "…"` や三項演算子で渡し、テンプレート文字列でつながない。分かれた先でも、上の意味ごとに行を分ける。同じ性質のクラスがぶつかったときは、`twMerge` の後ろの引数が勝つ。
 - 色、文字の大きさ、余白などは、Tailwind の組み込みのトークン（`gray-500`、`text-sm`、`px-6` など）を使う。新しいトークンは、組み込みでどうしても足りないときだけ、相談してから足す。
 - 任意の値（`text-[13px]`、`bg-[#fff]` のような `[...]` のクラス）は使わない。
 - 書体（IBM Plex Sans JP、IBM Plex Mono）だけは、組み込みの `--font-sans` と `--font-mono` を `@theme` で上書きする。`font-sans`、`font-mono` のクラスで使う。
@@ -225,7 +233,7 @@ web/
 
 - 文字の大きさは `text-xs`（12px）、`text-sm`（14px）、`text-base`（16px）、`text-lg`（18px）、`text-xl`（20px）を使う。本文と表は `text-sm`、メモリのダンプ、トレース、イメージの細かい欄は `text-xs` にする。80 × 25 のディスプレイは `text-xs` で、行の高さも既定（16px）のまま。
 - 余白、間隔、大きさは、組み込みの目盛り（`--spacing` の 4px の倍数。16px 未満は 2px きざみの `0.5`、`1.5`、`2.5`、`3.5` も使う）に乗せる。角の丸みは `rounded-xs`、`rounded-sm`、`rounded-md`、`rounded-lg`、`rounded-full` を使う。
-- UI のライブラリは使わない。デザインの部品が少ないため。
+- UI のライブラリは使わない。デザインの部品が少ないため。tailwind-merge はクラスを組み立てる道具で、部品は持たないので、これに当たらない。
 
 ### 4.7 テスト
 
