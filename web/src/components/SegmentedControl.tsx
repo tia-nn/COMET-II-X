@@ -26,14 +26,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange, "
     <div
       role="group"
       aria-label={label}
-      className={twMerge(
-        // レイアウト
-        "flex shrink-0",
-        // 見た目（中のボタンの地を角で切り取る）
-        "overflow-hidden rounded-md border border-gray-300",
-        // 使えないとき
-        disabled && "border-gray-200",
-      )}
+      className={twMerge("inline-flex shrink-0 overflow-hidden rounded-md border border-gray-300", disabled && "border-gray-200")}
     >
       {options.map((o, i) => {
         const selected = o.value === value;
@@ -47,8 +40,6 @@ export function SegmentedControl<T extends string>({ options, value, onChange, "
               if (!selected) onChange(o.value);
             }}
             className={twMerge(
-              // レイアウト
-              "grow",
               // 大きさ
               "h-8 px-3",
               // 文字
@@ -57,22 +48,9 @@ export function SegmentedControl<T extends string>({ options, value, onChange, "
               "border-gray-300 cursor-pointer",
               i > 0 && "border-l",
               selected
-                ? [
-                  // 選んだ側の見た目。ホバーしても変えない
-                  "bg-gray-900 text-white",
-                  // 選んだ側の使えないとき
-                  "disabled:bg-gray-200 disabled:text-gray-400",
-                ]
-                : [
-                  // 選んでいない側の見た目
-                  "bg-white text-gray-900",
-                  // ホバー
-                  "enabled:hover:bg-gray-50",
-                  // 押したとき
-                  "enabled:active:bg-gray-100",
-                  // 選んでいない側の使えないとき
-                  "disabled:bg-gray-100 disabled:text-gray-400",
-                ],
+                // 選んだ側: ホバーしても変えない
+                ? "bg-gray-900 text-white disabled:bg-gray-200 disabled:text-gray-400"
+                : "bg-white text-gray-900 enabled:hover:bg-gray-50 enabled:active:bg-gray-100 disabled:bg-gray-100 disabled:text-gray-400",
               // 使えないとき（どちらの側も）
               "disabled:cursor-default disabled:border-gray-200",
               // フォーカス（外枠が角で切り取るので内側に出す）

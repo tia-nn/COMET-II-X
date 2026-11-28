@@ -1,0 +1,47 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
+import { fn } from "storybook/test";
+import { Select } from "./Select";
+
+// 画面のデザインの「コンポーネント集」の「入力と表示の欄」の選ぶ欄と、ヘッダーの「速さ」に合わせる。
+
+const speeds = [
+  { value: "10", label: "10 命令/秒" },
+  { value: "1000", label: "1,000 命令/秒" },
+  { value: "max", label: "最大" },
+] as const;
+
+const meta = {
+  title: "Components/Select",
+  component: Select,
+  args: { label: "速さ", options: speeds, value: "1000", onChange: fn() },
+} satisfies Meta<typeof Select>;
+
+export default meta;
+
+type Story = StoryObj<typeof meta>;
+
+// デザインと同じ: 1,000 命令/秒を選んでいる
+export const Speed: Story = {};
+
+// いちばん長い選択肢を選んでいるときと、短いときの幅の違い
+export const Max: Story = {
+  args: { value: "max" },
+};
+
+// 選ぶと値が変わる
+export const Interactive: Story = {
+  render: (args) => {
+    const [value, setValue] = useState<string>("1000");
+    return (
+      <Select
+        {...args}
+        value={value}
+        onChange={(v) => {
+          setValue(v);
+          args.onChange(v);
+        }}
+      />
+    );
+  },
+};

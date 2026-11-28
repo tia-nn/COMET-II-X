@@ -26,11 +26,8 @@ export function ToggleButton({ pressed = false, children, ...rest }: ToggleButto
         // 見た目（枠は選んでいてもいなくても同じ）
         "border-gray-300",
         pressed
-          ? [
-            // 選んでいる: 文字と見た目。ホバーしても変えない
-            "font-semibold",
-            "bg-blue-50 text-blue-900",
-          ]
+          // 選んでいる: ホバーしても変えない
+          ? "font-semibold bg-blue-50 text-blue-900"
           : [
             // 選んでいない: 文字と見た目
             "font-normal",
