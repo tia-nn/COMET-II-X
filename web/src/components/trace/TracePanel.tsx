@@ -1,16 +1,26 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useSim } from "../../hooks/useSim";
 import { disassemble } from "../../sim/instruction";
-import { type InstructionLine, instructionUpdates, parseTraceLine } from "../../sim/trace";
+import {
+  instructionMode,
+  instructionUpdates,
+  nextState,
+  parseTraceLine,
+  stateBefore,
+  trapMode,
+  trapUpdates,
+  vectorName,
+} from "../../sim/trace";
 import { SegmentedControl } from "../common/SegmentedControl";
 import { TraceRaw } from "./TraceRaw";
 import { type TraceRow, TraceTable } from "./TraceTable";
 
-// トレースのパネル（画面のデザインの段階 1 の「トレース」）。表とそのままの行を切り替えて見せる。
+// トレースのパネル（画面のデザインの段階 1、段階 2 の「トレース」）。表とそのままの行を切り替えて見せる。
 // - 描くのは、リングバッファの最新の 200 行だけ（docs/design/frontend.md 4.5 節）。解析も、その行だけを描画のときに行う（4.4 節）。
-// - 表には命令の行だけを並べ、停止の行（HALT …）は出さない。停止はヘッダーの状態表示で分かる。そのままの行には出す。
-// - 「更新」欄は、1 つ前の命令の行と比べて作る。描く範囲のいちばん上の行は、範囲の外の前の行と比べる。
+// - 表には命令の行とトラップの行を並べ、停止の行（HALT …）は出さない。停止はヘッダーの状態表示で分かる。そのままの行には出す。
+// - 「更新」欄とモードの列は、1 つ前の行（命令の行かトラップの行）と比べて作る。描く範囲のいちばん上の行は、範囲の外の前の行と比べる。
 //   バッファに前の行が残っていなければ、通し番号 1 の行はリセット時の値と比べ、それ以外は空にする（3.5 節）。
+//   トラップの行は GR を出さないので、GR はその前の命令の行から引き継ぐ。
 // - 箱の高さを決めて縦にスクロールする。いちばん下を見ているあいだは、行が増えたら下へ追う。上へスクロールしていたら動かさない。
 // - トレースが空なら、案内の文を出す。
 // 表示の形は、このパネルだけの状態（4.3 節）。
@@ -40,22 +50,41 @@ export function TracePanel() {
     lines.push(trace.at(i) ?? "");
   }
 
-  // 表の行。描く範囲の外にある、いちばん近い前の命令の行から比べ始める
-  let previous: InstructionLine | undefined;
-  for (let i = start - 1; i >= 0 && previous === undefined; i--) {
-    const parsed = parseTraceLine(trace.at(i) ?? "");
-    if (parsed?.kind === "inst") {
-      previous = parsed;
-    }
-  }
+  // 表の行。描く範囲の外にある、前の行の状態から比べ始める
+  let previous = stateBefore(trace, start);
   const rows: TraceRow[] = [];
+  let lastN: number | undefined;
+  let trapsSinceLastN = 0;
   for (const line of lines) {
     const parsed = parseTraceLine(line);
-    if (parsed?.kind !== "inst") {
+    if (parsed?.kind === "inst") {
+      rows.push({
+        ...parsed,
+        key: `inst-${parsed.n}`,
+        mode: instructionMode(previous, parsed),
+        asm: disassemble(parsed.iw),
+        updates: instructionUpdates(previous, parsed),
+        latest: false,
+      });
+      lastN = parsed.n;
+      trapsSinceLastN = 0;
+    } else if (parsed?.kind === "trap") {
+      rows.push({
+        kind: "trap",
+        key: `trap-${lastN ?? "start"}-${trapsSinceLastN}`,
+        mode: trapMode(parsed),
+        vector: parsed.vector,
+        cause: vectorName(parsed.vector),
+        updates: trapUpdates(previous, parsed),
+        fr: parsed.fr,
+        mw: parsed.mw,
+        latest: false,
+      });
+      trapsSinceLastN++;
+    } else {
       continue;
     }
-    rows.push({ ...parsed, asm: disassemble(parsed.iw), updates: instructionUpdates(previous, parsed), latest: false });
-    previous = parsed;
+    previous = nextState(previous, parsed);
   }
   const last = rows.at(-1);
   if (last !== undefined) {

@@ -8,7 +8,7 @@ import type { FocusedRegister } from "../RegisterPanel";
 // 画面のデザインの段階 1 の「メモリ」と、コンポーネント集の「メモリのセル」「値の一覧（スタック、装置レジスタ）」の状態。
 // 作り物の SimView で描く（docs/design/frontend.md 4.8 節）。
 // focused は、最初に「PR へ」「SP へ」を押した状態。story の中でもボタンと番地の欄を操作できる。
-// 直前の書き込みは、トレースの最新の命令の行の MW から決まる（docs/design/frontend.md 1.4 節）。
+// 直前の書き込みは、トレースの最新の命令の行かトラップの行の MW から決まる（docs/design/frontend.md 1.4 節）。トラップの行なら積んだ 4 ワード。
 type Args = { state: FakeState; focused?: FocusedRegister };
 
 const GR0 = "0000,0000,0000,0000,0000,0000,0000,0000";
@@ -169,6 +169,38 @@ export const PowerOff: Story = {
       PR: 0x0022,
       memory: memoryOf([0x0010, ADD]),
       trace: ["#9 PR=0020 IW=1100,FF01 GR=0000,0008,0000,0000,0000,0000,0000,0000 SP=E000 FR=00 MW=FF01:0000", "HALT POWEROFF"],
+    },
+  },
+};
+
+// 段階 2: ユーザーモードの SVC 1 でトラップ 4 へ進入した直後（シミュレータ仕様 2.3 節の例）。
+// KSP = D000 から積んだトラップフレームの 4 ワード（CFFC〜CFFF）が、すべて直前の書き込み。SP は CFFC で、「SP へ」で追っている
+export const TrapFrame: Story = {
+  args: {
+    focused: "SP",
+    state: {
+      PR: 0x0040,
+      SP: 0xcffc,
+      FR: 0x00,
+      GR: [0, 0x0041, 0, 0, 0, 0, 0, 0],
+      memory: memoryOf([0x0040, [0x7001, 0x0000, 0x7110, 0xa000]], [0x0102, [0xf000, 0x0001]], [0xcffc, [0x0001, 0x0104, 0x0010, 0xe000]]),
+      trace: [
+        "#10 PR=0102 IW=F000,0001 GR=0000,0041,0000,0000,0000,0000,0000,0000 SP=E000 FR=10 MW=-",
+        "TRAP V=04 PR=0040 SP=CFFC FR=00 MW=CFFF:E000,CFFE:0010,CFFD:0104,CFFC:0001",
+      ],
+    },
+  },
+};
+
+// トラップフレームが番地 0 をまたいだ（SP = 0002 から積み、SP は FFFE）。FFFE、FFFF、0000、0001 が直前の書き込み
+export const TrapFrameWraps: Story = {
+  args: {
+    focused: "SP",
+    state: {
+      PR: 0x0030,
+      SP: 0xfffe,
+      memory: memoryOf([0xfffe, [0x9010, 0x0020, 0x0000, 0x0002]]),
+      trace: [`#4 PR=001E IW=1200,0000 GR=${GR0} SP=0002 FR=00 MW=-`, "TRAP V=01 PR=0030 SP=FFFE FR=00 MW=0001:0002,0000:0000,FFFF:0020,FFFE:9010"],
     },
   },
 };

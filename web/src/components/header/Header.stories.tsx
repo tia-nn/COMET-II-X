@@ -46,10 +46,6 @@ export const PowerOffFailure: Story = {
   args: { state: { fileName: "add.mem", haltReason: 1, exitCode: 3, instructionCount: 41, speed: "1000" } },
 };
 
-export const Illegal: Story = {
-  args: { state: { fileName: "add.mem", haltReason: 2, instructionCount: 17, speed: "1000" } },
-};
-
 // 開けなかったファイル。メモリなどは前のまま（frontend.md 3.3 節）
 export const FileInvalid: Story = {
   args: { state: { fileName: "add.mem", loadError: { fileName: "bad.mem", line: 3, message: "16 進の数でない" }, instructionCount: 5, speed: "1000" } },

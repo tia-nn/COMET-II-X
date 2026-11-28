@@ -15,7 +15,7 @@ export type ControlState = "paused" | "running" | "breakpoint";
 /** 画面が読む、コアの状態。Machine の getter と peekMemory だけ。 */
 export type MachineView = Pick<
   Machine,
-  "isHalted" | "getHaltReason" | "getExitCode" | "getPR" | "getGR" | "getSP" | "getFR" | "peekMemory" | "getInstructionCount"
+  "isHalted" | "getHaltReason" | "getExitCode" | "getPR" | "getGR" | "getSP" | "getFR" | "getVTB" | "getKSP" | "getDSP" | "peekMemory" | "getInstructionCount"
 >;
 
 /** 開けなかったファイル（形式の誤り）。 */

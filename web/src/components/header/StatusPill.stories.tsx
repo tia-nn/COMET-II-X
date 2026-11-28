@@ -32,7 +32,3 @@ export const PowerOffSuccess: Story = {
 export const PowerOffFailure: Story = {
   args: { status: { kind: "powerOff", exitCode: 3 } },
 };
-
-export const Illegal: Story = {
-  args: { status: { kind: "illegal" } },
-};

@@ -10,7 +10,6 @@ export type Status =
   | { kind: "running" }
   | { kind: "breakpoint" }
   | { kind: "powerOff"; exitCode: number }
-  | { kind: "illegal" };
 
 export type StatusPillProps = {
   status: Status;
@@ -32,8 +31,6 @@ function lookOf(status: Status): Look {
       return status.exitCode === 0
         ? { label: "電源オフ", pill: "bg-blue-50 text-blue-900", dot: "bg-blue-600", code: "終了コード 0" }
         : { label: "電源オフ", pill: "bg-orange-50 text-orange-900", dot: "bg-orange-700", code: `終了コード ${status.exitCode}` };
-    case "illegal":
-      return { label: "異常停止: 不正命令", pill: "bg-red-800 text-white", dot: "bg-white" };
   }
 }
 

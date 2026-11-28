@@ -149,3 +149,62 @@ export const PowerOff: Story = {
     },
   },
 };
+
+// 段階 2: 制御レジスタに値を入れた（画面のデザインの段階 2 と同じ KSP = D000）。VTB は下位 4 ビットが 0 の境界の値
+export const ControlRegisters: Story = {
+  args: {
+    state: { PR: 0x0040, SP: 0xcffc, KSP: 0xd000, VTB: 0xfff0, DSP: 0xffff },
+  },
+};
+
+// 段階 2: ユーザーモードの SVC 1 でトラップ 4 へ進入した直後（シミュレータ仕様 2.3 節の例）。
+// SP は KSP の D000 から 4 ワード積んで CFFC、PL は 1 → 0。最新の行はトラップの行で、その前の SVC の行と比べる。GR は変わらない
+export const AfterTrap: Story = {
+  args: {
+    state: {
+      PR: 0x0040,
+      SP: 0xcffc,
+      GR: [0, 0x0041, 0, 0, 0, 0, 0, 0],
+      FR: 0x00,
+      KSP: 0xd000,
+      trace: [
+        "#9 PR=0100 IW=1210,0041 GR=0000,0041,0000,0000,0000,0000,0000,0000 SP=E000 FR=10 MW=-",
+        "#10 PR=0102 IW=F000,0001 GR=0000,0041,0000,0000,0000,0000,0000,0000 SP=E000 FR=10 MW=-",
+        "TRAP V=04 PR=0040 SP=CFFC FR=00 MW=CFFF:E000,CFFE:0010,CFFD:0104,CFFC:0001",
+      ],
+    },
+  },
+};
+
+// トラップの後、ハンドラの最初の命令で GR2 を書いた。SP と FR はトラップの行と比べるので変わっておらず、GR は SVC の行と比べて GR2 だけ
+export const AfterTrapHandler: Story = {
+  args: {
+    state: {
+      PR: 0x0042,
+      SP: 0xcffc,
+      GR: [0, 0x0041, 0x0007, 0, 0, 0, 0, 0],
+      FR: 0x00,
+      KSP: 0xd000,
+      trace: [
+        "#10 PR=0102 IW=F000,0001 GR=0000,0041,0000,0000,0000,0000,0000,0000 SP=E000 FR=10 MW=-",
+        "TRAP V=04 PR=0040 SP=CFFC FR=00 MW=CFFF:E000,CFFE:0010,CFFD:0104,CFFC:0001",
+        "#11 PR=0040 IW=1220,0007 GR=0000,0041,0007,0000,0000,0000,0000,0000 SP=CFFC FR=00 MW=-",
+      ],
+    },
+  },
+};
+
+// IRET でユーザーモードへ戻った。SP は E000 へ、PL は 0 → 1
+export const AfterIret: Story = {
+  args: {
+    state: {
+      PR: 0x0100,
+      SP: 0xe000,
+      FR: 0x10,
+      trace: [
+        `#7 PR=001B IW=7000,0000 GR=${GR0} SP=DFFC FR=00 MW=DFFC:0000`,
+        `#8 PR=001D IW=A000 GR=${GR0} SP=E000 FR=10 MW=-`,
+      ],
+    },
+  },
+};

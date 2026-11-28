@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { useSim } from "../../hooks/useSim";
 import { hexWord } from "../../sim/format";
 import { instructionLength } from "../../sim/instruction";
-import { latestInstructions } from "../../sim/trace";
+import { latestWrites } from "../../sim/trace";
 import { TextInput } from "../common/TextInput";
 import { ToggleButton } from "../common/ToggleButton";
 import type { FocusedRegister } from "../RegisterPanel";
@@ -116,7 +116,8 @@ export function MemoryPanel({ focused, onFocusChange }: MemoryPanelProps) {
   };
 
   const prLength = Math.max(1, instructionLength(machine.peekMemory(PR)));
-  const written = latestInstructions(view.getTrace()).latest?.mw?.address;
+  // 直前の書き込み。トラップの行なら、積んだ 4 ワード
+  const written = new Set(latestWrites(view.getTrace()));
   const read = (address: number) => {
     const isPR = inRange(address, PR, prLength);
     const isSP = address === SP;
@@ -128,7 +129,7 @@ export function MemoryPanel({ focused, onFocusChange }: MemoryPanelProps) {
       label: names.length > 0 ? names.join(" ") : undefined,
       register: isPR || isSP,
       focused: (focused === "PR" && isPR) || (focused === "SP" && isSP),
-      written: address === written,
+      written: written.has(address),
     };
   };
 
@@ -141,7 +142,7 @@ export function MemoryPanel({ focused, onFocusChange }: MemoryPanelProps) {
   });
   const stack: StackWord[] = Array.from({ length: STACK_WORDS }, (_, i) => {
     const address = (SP + i) & 0xffff;
-    return { offset: i, address, value: machine.peekMemory(address), written: address === written };
+    return { offset: i, address, value: machine.peekMemory(address), written: written.has(address) };
   });
   const devices = DEVICES.map((device) => ({ ...device, value: machine.peekMemory(device.address) }));
 

@@ -16,8 +16,6 @@ function statusOf(view: SimView): Status {
   switch (view.machine.getHaltReason()) {
     case 1:
       return { kind: "powerOff", exitCode: view.machine.getExitCode() };
-    case 2:
-      return { kind: "illegal" };
     default:
       return { kind: view.getControlState() };
   }

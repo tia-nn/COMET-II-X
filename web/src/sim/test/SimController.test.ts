@@ -30,11 +30,44 @@ FF01
 0007 // 0030: 初めの値
 `;
 
-/** 1 命令目が不正命令（OP #FF はない）。 */
+// 段階 2 では、不正命令は停止せず、ベクタ 0 のトラップになる（CPU 仕様 2.4 節、シミュレータ仕様 2.2 節）。
+// リセット時の VTB は 0 なので、ベクタ表は 0000 番地から（CPU 仕様 5.7 節）。リセット直後は特権モードなので、進入で SP は切り替わらない（CPU 仕様 2.5 節）。
+
+/** 1 命令目が不正命令（OP #FF はない）。ベクタ 0 のハンドラ（#0030）は、終了コード 7 で電源オフ。 */
 const ILLEGAL = `
+@0000
+0030 // 0000: ベクタ 0（不正命令）
+@0010
+FF00 // 0010: 不正命令
+@0030
+1200 // 0030: LAD  GR0,#0007
+0007
+1100 // 0032: ST   GR0,#FF01
+FF01
+`;
+
+/** ベクタ 0 が不正命令そのものを指す。命令が 1 つも完了しないまま、フォールトへの進入が続く（docs/design/simulator.md 5.8.2 節）。 */
+const FAULT_LOOP = `
+@0000
+0010 // 0000: ベクタ 0（不正命令）
 @0010
 FF00 // 0010: 不正命令
 `;
+
+/** SVC #0001。ベクタ 4 のハンドラ（#0040）は、終了コード 0 で電源オフ。 */
+const SVC = `
+@0004
+0040 // 0004: ベクタ 4（SVC）
+@0010
+F000 // 0010: SVC  #0001
+0001
+@0040
+1100 // 0040: ST   GR0,#FF01
+FF01
+`;
+
+/** ILLEGAL を 1 ステップ進めたときのトラップの行。積むのは進入前の SP、FR、PR（その命令）、命令の第 1 ワード。 */
+const ILLEGAL_TRAP = "TRAP V=00 PR=0030 SP=DFFC FR=00 MW=DFFF:E000,DFFE:0000,DFFD:0010,DFFC:FF00";
 
 /** 3 行目が形式の誤り。 */
 const BAD = `@0010
@@ -266,12 +299,17 @@ describe("リセット（3.4 節）: メモリの読み直しの後に CPU の�
     expect(sim.machine.getInstructionCount()).toBe(1);
   });
 
-  it("不正命令の停止を解く", () => {
+  it("トラップへ進入した後も、PR、SP、FR をリセット時の値に戻す", () => {
     sim.open("illegal.hex", ILLEGAL);
     sim.step();
-    expect(sim.machine.getHaltReason()).toBe(2);
+    expect(sim.machine.getPR()).toBe(0x0030);
+    expect(sim.machine.getSP()).toBe(0xdffc);
     sim.reset();
     expect(sim.machine.isHalted()).toBe(false);
+    expect(sim.machine.getPR()).toBe(0x0010);
+    expect(sim.machine.getSP()).toBe(0xe000);
+    expect(sim.machine.getFR()).toBe(0);
+    expect(sim.getTrace().length).toBe(0);
   });
 
   it("ブレークポイントは残す", () => {
@@ -453,14 +491,31 @@ describe("実行（3.2 節、3.3 節）", () => {
       expect(frames.pending).toBe(0);
     });
 
-    it("不正命令でループを止める", () => {
+    it("不正命令ではループを止めず、トラップのハンドラを続ける", () => {
       sim.open("illegal.hex", ILLEGAL);
       startRun("1000");
       advance(50);
-      expect(sim.machine.getHaltReason()).toBe(2);
-      expect(sim.machine.getInstructionCount()).toBe(0);
+      // ハンドラの 2 命令で電源オフ。フォールトは命令の数に数えない
+      expect(sim.machine.getHaltReason()).toBe(1);
+      expect(sim.machine.getExitCode()).toBe(7);
+      expect(sim.machine.getInstructionCount()).toBe(2);
       expect(sim.getControlState()).not.toBe("running");
       expect(frames.pending).toBe(0);
+    });
+
+    it("命令が完了しないフォールトの繰り返しでも、ステップで数えて進め、ループを続ける（docs/design/simulator.md 5.8.2 節）", () => {
+      sim.open("fault-loop.hex", FAULT_LOOP);
+      startRun("1000");
+      advance(10);
+      // 1,000 ステップ/秒で 10ms なので 10 ステップ。どれもトラップへの進入
+      expect(sim.machine.getInstructionCount()).toBe(0);
+      expect(sim.machine.isHalted()).toBe(false);
+      expect(sim.getControlState()).toBe("running");
+      expect(frames.pending).toBe(1);
+      expect(traceLines()).toHaveLength(10);
+      expect(traceLines().every((line) => line.startsWith("TRAP V=00 PR=0010 "))).toBe(true);
+      // 進入のたびに 4 ワード積む
+      expect(sim.machine.getSP()).toBe((0xe000 - 4 * 10) & 0xffff);
     });
 
     it("最大でも、電源オフでループを止める", () => {
@@ -660,10 +715,34 @@ describe("トレース（3.5 節）", () => {
     expect(lines[4]).toBe("HALT POWEROFF");
   });
 
-  it("不正命令では、HALT ILLEGAL の行だけを持つ", () => {
+  it("不正命令では、命令の行を出さず、トラップの行だけを持つ（シミュレータ仕様 2.3 節）", () => {
     sim.open("illegal.hex", ILLEGAL);
     sim.step();
-    expect(traceLines()).toEqual(["HALT ILLEGAL"]);
+    expect(traceLines()).toEqual([ILLEGAL_TRAP]);
+    expect(sim.machine.getInstructionCount()).toBe(0);
+  });
+
+  it("ステップは、フォールトでのトラップへの進入 1 回で 1 つ進む。続くハンドラの命令の通し番号は 1 から", () => {
+    sim.open("illegal.hex", ILLEGAL);
+    sim.step();
+    sim.step();
+    const lines = traceLines();
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toBe(ILLEGAL_TRAP);
+    expect(lines[1]).toMatch(/^#1 PR=0030 IW=1200,0007 GR=0007,0000,0000,0000,0000,0000,0000,0000 SP=DFFC FR=00 MW=-$/);
+  });
+
+  it("SVC は、1 ステップで命令の行とトラップの行を続けて持つ。積む PR は次の命令、付随情報は実効アドレス", () => {
+    sim.open("svc.hex", SVC);
+    sim.step();
+    expect(traceLines()).toEqual([
+      "#1 PR=0010 IW=F000,0001 GR=0000,0000,0000,0000,0000,0000,0000,0000 SP=E000 FR=00 MW=-",
+      "TRAP V=04 PR=0040 SP=DFFC FR=00 MW=DFFF:E000,DFFE:0000,DFFD:0012,DFFC:0001",
+    ]);
+    expect(sim.machine.getInstructionCount()).toBe(1);
+    sim.step();
+    expect(sim.machine.getHaltReason()).toBe(1);
+    expect(traceLines().slice(2)).toEqual(["#2 PR=0040 IW=1100,FF01 GR=0000,0000,0000,0000,0000,0000,0000,0000 SP=DFFC FR=00 MW=FF01:0000", "HALT POWEROFF"]);
   });
 
   it("ブレークポイントを置いて 1 命令ずつ進めても、行は同じ", () => {

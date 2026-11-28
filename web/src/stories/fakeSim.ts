@@ -8,12 +8,15 @@ import type { ControlState, LoadError, MachineView, SimActions, SimView, Speed, 
 /** 作り物の SimView に入れる状態。省略したものはリセット直後の値（CPU 仕様 5.7 節）。 */
 export type FakeState = {
   controlState?: ControlState;
-  haltReason?: 0 | 1 | 2;
+  haltReason?: 0 | 1;
   exitCode?: number;
   PR?: number;
   GR?: readonly number[];
   SP?: number;
   FR?: number;
+  VTB?: number;
+  KSP?: number;
+  DSP?: number;
   /** 番地から値。書いていない番地は 0。 */
   memory?: ReadonlyMap<number, number>;
   instructionCount?: number;
@@ -40,6 +43,9 @@ export function fakeView(state: FakeState = {}): SimView {
     },
     getSP: () => state.SP ?? 0xe000,
     getFR: () => state.FR ?? 0,
+    getVTB: () => state.VTB ?? 0,
+    getKSP: () => state.KSP ?? 0,
+    getDSP: () => state.DSP ?? 0,
     peekMemory: (addr) => state.memory?.get(addr & 0xffff) ?? 0,
     getInstructionCount: () => state.instructionCount ?? 0,
   };
@@ -47,7 +53,7 @@ export function fakeView(state: FakeState = {}): SimView {
   const trace: TraceView = { length: lines.length, at: (i) => lines[i] };
   const breakpoints = new Set(state.breakpoints ?? []);
   return {
-    subscribe: () => () => {},
+    subscribe: () => () => { },
     getVersion: () => 0,
     machine,
     getControlState: () => state.controlState ?? "paused",
