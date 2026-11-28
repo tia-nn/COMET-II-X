@@ -1,6 +1,6 @@
-# pushのたびに、依存のinstall・テスト（Node）を走らせる。
+# pushのたびに、依存のinstall・テスト（Node）・フロントエンドの型検査とビルドを走らせる。
 # あわせて、フォーマット済みかの検査とcheckstyleを走らせる。
-# 手順の中身はTaskfile.ymlにあり、ここでは入口の`npm test`・`npm run lint`を呼ぶだけ。
+# 手順の中身はTaskfile.ymlにあり、ここでは入口の`npm test`・`npx task web:build`・`npm run lint`を呼ぶだけ。
 name: CI
 
 on:
@@ -27,6 +27,10 @@ jobs:
         with:
           node-version: lts/*
           cache: npm
+          # ルートとweb/のpackage-lock.jsonの両方をキャッシュのキーにする
+          cache-dependency-path: |
+            package-lock.json
+            web/package-lock.json
 
       # lixのキャッシュ（Haxe本体とライブラリの実体）。.haxercとhaxe_librariesが変わったら作り直す
       - name: Cache Haxe toolchain and libraries
@@ -38,6 +42,10 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
 
+      # フロントエンドの依存はweb/package.jsonに分けてある（docs/design/frontend.md 4.2節）
+      - name: Install web dependencies
+        run: npm ci --prefix web
+
       # Haxe本体はhaxeのシムが初回に自動で取ってくるが、haxe_libraries/のライブラリは
       # 自動では取ってこないため、明示的にダウンロードする
       - name: Download Haxe libraries
@@ -48,6 +56,11 @@ jobs:
 
       - name: Test
         run: npm test
+
+      # フロントエンドの型検査（tsc）とビルド（vite build）。コアのビルドも先に走る
+      - name: Build web
+        if: ${{ !cancelled() }}
+        run: npx task web:build
 
       # テストが落ちてもフォーマット・リンターの結果は見たいので、前のステップの成否によらず走らせる
       - name: Lint (format check and checkstyle)
