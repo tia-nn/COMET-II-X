@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Header } from "./components/header/Header";
 import { type FocusedRegister, RegisterPanel } from "./components/RegisterPanel";
-import type { Status } from "./components/header/StatusPill";
-import { type Sim, SimContext, useSim } from "./hooks/useSim";
-import { SimController, type SimView } from "./sim/SimController";
+import { type Sim, SimContext } from "./hooks/useSim";
+import { SimController } from "./sim/SimController";
 
 // 画面の土台。SimController を 1 つ作り、SimView と SimActions として Context で配る（docs/design/frontend.md 4.3 節）。
 export function App() {
@@ -35,7 +34,7 @@ export function Screen() {
   const [focused] = useState<FocusedRegister | undefined>(undefined);
   return (
     <div className="min-h-screen">
-      <SimHeader />
+      <Header />
       <main className="mx-auto flex max-w-360 flex-col gap-4 p-5">
         {/* パネルの並び。幅が足りなければ折り返す */}
         <div className="flex flex-wrap items-start gap-4">
@@ -45,48 +44,5 @@ export function Screen() {
         </div>
       </main>
     </div>
-  );
-}
-
-/** ヘッダーの状態表示。コアの停止を、制御の状態より先に見る。 */
-function statusOf(view: SimView): Status {
-  switch (view.machine.getHaltReason()) {
-    case 1:
-      return { kind: "powerOff", exitCode: view.machine.getExitCode() };
-    case 2:
-      return { kind: "illegal" };
-    default:
-      return { kind: view.getControlState() };
-  }
-}
-
-// Header を SimView と SimActions につなぐ（docs/design/frontend.md 4.2 節の「Header の外側でつなぐ」）。
-function SimHeader() {
-  const { view, actions } = useSim();
-  const halted = view.machine.isHalted();
-  const running = view.getControlState() === "running";
-  const loadError = view.getLoadError();
-  return (
-    <Header
-      fileName={loadError?.fileName ?? view.getFileName()}
-      fileInvalid={loadError !== undefined}
-      onSelectFile={(file) => {
-        file.text().then(
-          (text) => actions.open(file.name, text),
-          (e: unknown) => console.error(e),
-        );
-      }}
-      status={statusOf(view)}
-      executed={view.machine.getInstructionCount()}
-      speed={view.getSpeed()}
-      onSpeedChange={(speed) => actions.setSpeed(speed)}
-      onReset={() => actions.reset()}
-      onStep={() => actions.step()}
-      onRun={() => actions.run()}
-      onPause={() => actions.pause()}
-      stepDisabled={halted}
-      runDisabled={halted || running}
-      pauseDisabled={!running}
-    />
   );
 }

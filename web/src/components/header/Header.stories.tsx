@@ -1,28 +1,22 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { fn } from "storybook/test";
+import { SimContext } from "../../hooks/useSim";
+import { type FakeState, fakeSim } from "../../stories/fakeSim";
 import { Header } from "./Header";
 
 // 画面のデザインの段階 1 のヘッダーと、「状態表示のバリエーション」の段階 1 の状態。
-// どのボタンを押せるかは docs/design/frontend.md 3.3 節に合わせて渡す。
+// 作り物の SimView で描く（docs/design/frontend.md 4.8 節）。押せるボタンは状態から決まる（frontend.md 3.3 節）。
+type Args = { state: FakeState };
 
 const meta = {
   title: "Header/Header",
-  component: Header,
   parameters: { layout: "fullscreen" },
-  args: {
-    fileName: "add.mem",
-    onSelectFile: fn(),
-    status: { kind: "paused" },
-    executed: 5,
-    speed: "1000",
-    onSpeedChange: fn(),
-    onReset: fn(),
-    onStep: fn(),
-    onRun: fn(),
-    onPause: fn(),
-    pauseDisabled: true,
-  },
-} satisfies Meta<typeof Header>;
+  args: { state: { fileName: "add.mem", instructionCount: 5, speed: "1000" } },
+  render: ({ state }) => (
+    <SimContext value={fakeSim(state)}>
+      <Header />
+    </SimContext>
+  ),
+} satisfies Meta<Args>;
 
 export default meta;
 
@@ -33,30 +27,30 @@ export const Paused: Story = {};
 
 // まだ何も開いていない
 export const NoFile: Story = {
-  args: { fileName: undefined, executed: 0 },
+  args: { state: {} },
 };
 
 export const Running: Story = {
-  args: { status: { kind: "running" }, executed: 12480, runDisabled: true, pauseDisabled: false },
+  args: { state: { fileName: "add.mem", controlState: "running", instructionCount: 12480, speed: "1000" } },
 };
 
 export const Breakpoint: Story = {
-  args: { status: { kind: "breakpoint" }, executed: 9 },
+  args: { state: { fileName: "add.mem", controlState: "breakpoint", instructionCount: 9, speed: "1000" } },
 };
 
 export const PowerOffSuccess: Story = {
-  args: { status: { kind: "powerOff", exitCode: 0 }, executed: 8, stepDisabled: true, runDisabled: true },
+  args: { state: { fileName: "add.mem", haltReason: 1, exitCode: 0, instructionCount: 8, speed: "1000" } },
 };
 
 export const PowerOffFailure: Story = {
-  args: { status: { kind: "powerOff", exitCode: 3 }, executed: 41, stepDisabled: true, runDisabled: true },
+  args: { state: { fileName: "add.mem", haltReason: 1, exitCode: 3, instructionCount: 41, speed: "1000" } },
 };
 
 export const Illegal: Story = {
-  args: { status: { kind: "illegal" }, executed: 17, stepDisabled: true, runDisabled: true },
+  args: { state: { fileName: "add.mem", haltReason: 2, instructionCount: 17, speed: "1000" } },
 };
 
 // 開けなかったファイル。メモリなどは前のまま（frontend.md 3.3 節）
 export const FileInvalid: Story = {
-  args: { fileName: "bad.mem", fileInvalid: true },
+  args: { state: { fileName: "add.mem", loadError: { fileName: "bad.mem", line: 3, message: "16 進の数でない" }, instructionCount: 5, speed: "1000" } },
 };
