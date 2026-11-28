@@ -250,5 +250,6 @@ web/
 - story は `*.stories.tsx` として、描くコンポーネントの横に置く。story は Claude が書く（決定。CLAUDE.md の役割の分担）。見せる状態は、この文書と画面のデザイン（1.3 節）から決める。
 - 書体と色は、`.storybook/preview-head.html`（Google Fonts）と `.storybook/preview.ts`（`index.css`）で、`index.html` と同じにする。
 - 使用状況の送信（telemetry）は切る（`.storybook/main.ts` の `core.disableTelemetry`）。
+- `@storybook/addon-docs` の autodocs を、すべての story ファイルで有効にする（`.storybook/preview.ts` の `tags: ["autodocs"]`）。story ファイルごとに、その story を全部並べた Docs のページができ、状態を見比べられる。
 - パネルは `SimView` と `SimActions`（4.1 節）を通して使うので、story では、決まった状態を返す `SimView` と、作り物の `SimActions` を渡して描く。コアを動かさずに、停止点、電源オフ、異常停止などの状態を並べて見られる。
 - `npx task web:storybook` で開発サーバー（ポート 6006）を起動する。静的な出力（`web/storybook-static/`）はコミットしない。

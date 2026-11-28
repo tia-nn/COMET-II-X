@@ -5,6 +5,8 @@ import type { StorybookConfig } from "@storybook/react-vite";
 const config: StorybookConfig = {
   framework: "@storybook/react-vite",
   stories: ["../src/**/*.stories.@(ts|tsx)"],
+  // story ファイルごとに、その story を全部並べた Docs のページを作る（autodocs。preview.ts の tags）
+  addons: ["@storybook/addon-docs"],
   // 使用状況を Storybook の開発元へ送らない
   core: { disableTelemetry: true },
 };
