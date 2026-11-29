@@ -103,6 +103,7 @@ COMET II/X Core のシミュレータ（Haxe）の設計。それを画面に見
 ```
 sim/                 Haxe のコア（ユーザーが書くか、ユーザーの指示で Claude が書く）
   src/comet2x/       ソース（5.1 節）。手書きの型定義も、公開するクラスの .hx の横に置く（4.3 節）
+  src/casl2x/        アセンブラとリンカ（段階 4。ファイルの分け方は casl2x.md 1.3 節）。comet2x と一緒にビルドする
   build.hxml         ビルドの設定（型検査と JS の出力）
   web.hxml           フロントエンド向けのビルド（build.hxml に、ES モジュールで包む手順を足す。4.3 節）
   macro/             ビルドで使うマクロ（EsModule.hx。4.3 節）
@@ -111,6 +112,7 @@ sim/                 Haxe のコア（ユーザーが書くか、ユーザーの
 web/                 Vite + React のフロントエンド（ユーザーが書くか、ユーザーの指示で Claude が書く。今は雛形だけ）
 tests/               テスト（Claude が書く。test.md）
   programs/          手書きのテストプログラム（$readmemh 形式）
+    casl2x/          CASL II/X で書いたテストプログラム（.cas。casl2x.md 1.3 節）
   runner/            テストの実行器（Haxe）
 ```
 

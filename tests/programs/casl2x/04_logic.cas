@@ -1,0 +1,324 @@
+; 04_logic: AND、OR、XOR
+;
+; tests/programs/04_logic.hex を CASL II/X で書き直したもの（docs/design/casl2x.md 5 章）。
+; アセンブルしてシミュレータで動かす。番地は元の .hex と違ってよい（リテラルは END の直前に置く）。
+;
+; r,adr,x の形と r1,r2 の形の両方で確かめる。SF・ZF は結果で決まり、OF は 0。
+; 前の FR は OF = 1、SF = 1 にしておく。
+;
+; 終了コード: 0 は成功。それ以外は、失敗した検査の番号（下の「check n」）。
+; GR0 に検査の番号を置き、失敗したら FAIL で GR0 を電源（#FF01）に書く。GR5〜GR7 は検査の道具が使う。
+
+
+TEST    START
+        ORG   #0010
+
+; check 1: AND GR1,=#FF00（GR1 = #F0F0）→ #F000、OF=0 SF=1 ZF=0
+       LAD   GR0,#0001
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#F0F0
+       AND   GR1,=#FF00
+       JOV   FAIL
+       JMI   L1
+       JUMP  FAIL
+L1     JZE   FAIL
+       LAD   GR7,#F000
+       CPL   GR1,GR7
+       JNZ   FAIL
+
+; check 2: AND GR1,GR2（GR1 = #F0F0、GR2 = #FF00）→ #F000、OF=0 SF=1 ZF=0。GR2 は変えない
+       LAD   GR0,#0002
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#F0F0
+       LAD   GR2,#FF00
+       AND   GR1,GR2
+       JOV   FAIL
+       JMI   L2
+       JUMP  FAIL
+L2     JZE   FAIL
+       LAD   GR7,#F000
+       CPL   GR1,GR7
+       JNZ   FAIL
+       LAD   GR7,#FF00
+       CPL   GR2,GR7
+       JNZ   FAIL
+
+; check 3: AND GR1,=#F0F0（GR1 = #0F0F）→ #0000、OF=0 SF=0 ZF=1
+       LAD   GR0,#0003
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#0F0F
+       AND   GR1,=#F0F0
+       JOV   FAIL
+       JMI   FAIL
+       JZE   L3
+       JUMP  FAIL
+L3     LAD   GR7,#0000
+       CPL   GR1,GR7
+       JNZ   FAIL
+
+; check 4: AND GR1,GR2（GR1 = #0F0F、GR2 = #F0F0）→ #0000、OF=0 SF=0 ZF=1。GR2 は変えない
+       LAD   GR0,#0004
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#0F0F
+       LAD   GR2,#F0F0
+       AND   GR1,GR2
+       JOV   FAIL
+       JMI   FAIL
+       JZE   L4
+       JUMP  FAIL
+L4     LAD   GR7,#0000
+       CPL   GR1,GR7
+       JNZ   FAIL
+       LAD   GR7,#F0F0
+       CPL   GR2,GR7
+       JNZ   FAIL
+
+; check 5: AND GR1,=#FFFF（GR1 = #1234）→ #1234、OF=0 SF=0 ZF=0
+       LAD   GR0,#0005
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#1234
+       AND   GR1,=#FFFF
+       JOV   FAIL
+       JMI   FAIL
+       JZE   FAIL
+       LAD   GR7,#1234
+       CPL   GR1,GR7
+       JNZ   FAIL
+
+; check 6: AND GR1,GR2（GR1 = #1234、GR2 = #FFFF）→ #1234、OF=0 SF=0 ZF=0。GR2 は変えない
+       LAD   GR0,#0006
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#1234
+       LAD   GR2,#FFFF
+       AND   GR1,GR2
+       JOV   FAIL
+       JMI   FAIL
+       JZE   FAIL
+       LAD   GR7,#1234
+       CPL   GR1,GR7
+       JNZ   FAIL
+       LAD   GR7,#FFFF
+       CPL   GR2,GR7
+       JNZ   FAIL
+
+; check 7: OR GR1,=#00F0（GR1 = #0F00）→ #0FF0、OF=0 SF=0 ZF=0
+       LAD   GR0,#0007
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#0F00
+       OR    GR1,=#00F0
+       JOV   FAIL
+       JMI   FAIL
+       JZE   FAIL
+       LAD   GR7,#0FF0
+       CPL   GR1,GR7
+       JNZ   FAIL
+
+; check 8: OR GR1,GR2（GR1 = #0F00、GR2 = #00F0）→ #0FF0、OF=0 SF=0 ZF=0。GR2 は変えない
+       LAD   GR0,#0008
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#0F00
+       LAD   GR2,#00F0
+       OR    GR1,GR2
+       JOV   FAIL
+       JMI   FAIL
+       JZE   FAIL
+       LAD   GR7,#0FF0
+       CPL   GR1,GR7
+       JNZ   FAIL
+       LAD   GR7,#00F0
+       CPL   GR2,GR7
+       JNZ   FAIL
+
+; check 9: OR GR1,=#0000（GR1 = #0000）→ #0000、OF=0 SF=0 ZF=1
+       LAD   GR0,#0009
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#0000
+       OR    GR1,=#0000
+       JOV   FAIL
+       JMI   FAIL
+       JZE   L5
+       JUMP  FAIL
+L5     LAD   GR7,#0000
+       CPL   GR1,GR7
+       JNZ   FAIL
+
+; check 10: OR GR1,GR2（GR1 = #0000、GR2 = #0000）→ #0000、OF=0 SF=0 ZF=1。GR2 は変えない
+       LAD   GR0,#000A
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#0000
+       LAD   GR2,#0000
+       OR    GR1,GR2
+       JOV   FAIL
+       JMI   FAIL
+       JZE   L6
+       JUMP  FAIL
+L6     LAD   GR7,#0000
+       CPL   GR1,GR7
+       JNZ   FAIL
+       LAD   GR7,#0000
+       CPL   GR2,GR7
+       JNZ   FAIL
+
+; check 11: OR GR1,=#0001（GR1 = #8000）→ #8001、OF=0 SF=1 ZF=0
+       LAD   GR0,#000B
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#8000
+       OR    GR1,=#0001
+       JOV   FAIL
+       JMI   L7
+       JUMP  FAIL
+L7     JZE   FAIL
+       LAD   GR7,#8001
+       CPL   GR1,GR7
+       JNZ   FAIL
+
+; check 12: OR GR1,GR2（GR1 = #8000、GR2 = #0001）→ #8001、OF=0 SF=1 ZF=0。GR2 は変えない
+       LAD   GR0,#000C
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#8000
+       LAD   GR2,#0001
+       OR    GR1,GR2
+       JOV   FAIL
+       JMI   L8
+       JUMP  FAIL
+L8     JZE   FAIL
+       LAD   GR7,#8001
+       CPL   GR1,GR7
+       JNZ   FAIL
+       LAD   GR7,#0001
+       CPL   GR2,GR7
+       JNZ   FAIL
+
+; check 13: XOR GR1,=#0F0F（GR1 = #FFFF）→ #F0F0、OF=0 SF=1 ZF=0
+       LAD   GR0,#000D
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#FFFF
+       XOR   GR1,=#0F0F
+       JOV   FAIL
+       JMI   L9
+       JUMP  FAIL
+L9     JZE   FAIL
+       LAD   GR7,#F0F0
+       CPL   GR1,GR7
+       JNZ   FAIL
+
+; check 14: XOR GR1,GR2（GR1 = #FFFF、GR2 = #0F0F）→ #F0F0、OF=0 SF=1 ZF=0。GR2 は変えない
+       LAD   GR0,#000E
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#FFFF
+       LAD   GR2,#0F0F
+       XOR   GR1,GR2
+       JOV   FAIL
+       JMI   L10
+       JUMP  FAIL
+L10    JZE   FAIL
+       LAD   GR7,#F0F0
+       CPL   GR1,GR7
+       JNZ   FAIL
+       LAD   GR7,#0F0F
+       CPL   GR2,GR7
+       JNZ   FAIL
+
+; check 15: XOR GR1,=#1234（GR1 = #1234）→ #0000、OF=0 SF=0 ZF=1
+       LAD   GR0,#000F
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#1234
+       XOR   GR1,=#1234
+       JOV   FAIL
+       JMI   FAIL
+       JZE   L11
+       JUMP  FAIL
+L11    LAD   GR7,#0000
+       CPL   GR1,GR7
+       JNZ   FAIL
+
+; check 16: XOR GR1,GR2（GR1 = #1234、GR2 = #1234）→ #0000、OF=0 SF=0 ZF=1。GR2 は変えない
+       LAD   GR0,#0010
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#1234
+       LAD   GR2,#1234
+       XOR   GR1,GR2
+       JOV   FAIL
+       JMI   FAIL
+       JZE   L12
+       JUMP  FAIL
+L12    LAD   GR7,#0000
+       CPL   GR1,GR7
+       JNZ   FAIL
+       LAD   GR7,#1234
+       CPL   GR2,GR7
+       JNZ   FAIL
+
+; check 17: XOR GR1,=#0F0F（GR1 = #00FF）→ #0FF0、OF=0 SF=0 ZF=0
+       LAD   GR0,#0011
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#00FF
+       XOR   GR1,=#0F0F
+       JOV   FAIL
+       JMI   FAIL
+       JZE   FAIL
+       LAD   GR7,#0FF0
+       CPL   GR1,GR7
+       JNZ   FAIL
+
+; check 18: XOR GR1,GR2（GR1 = #00FF、GR2 = #0F0F）→ #0FF0、OF=0 SF=0 ZF=0。GR2 は変えない
+       LAD   GR0,#0012
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#00FF
+       LAD   GR2,#0F0F
+       XOR   GR1,GR2
+       JOV   FAIL
+       JMI   FAIL
+       JZE   FAIL
+       LAD   GR7,#0FF0
+       CPL   GR1,GR7
+       JNZ   FAIL
+       LAD   GR7,#0F0F
+       CPL   GR2,GR7
+       JNZ   FAIL
+
+; すべての検査に通った。終了コード 0 で電源オフ
+       LAD   GR0,#0000
+       ST    GR0,#FF01
+
+; 失敗。GR0（検査の番号）を終了コードにして電源オフ
+FAIL   ST    GR0,#FF01
+
+; リテラル
+        END

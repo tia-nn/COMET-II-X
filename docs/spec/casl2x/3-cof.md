@@ -1,6 +1,6 @@
-# 2. COF（未着手）
+# 3. COF（未着手）
 
-COMET II/X の CASL II/X 仕様の 2 章。節番号は CASL II/X 仕様の中の通し番号で、文書の一覧、参照の書き方、表記（決定、仮置き、未決）は [README](../README.md) にある。
+COMET II/X の CASL II/X 仕様の 3 章。節番号は CASL II/X 仕様の中の通し番号で、文書の一覧、参照の書き方、表記（決定、仮置き、未決）は [README](../README.md) にある。
 
 COF（COMET Object Format）は、ユーザープログラムの実行ファイルの形式。リンカが出力し、カーネルのローダーが読む。段階 7 で決める。
 

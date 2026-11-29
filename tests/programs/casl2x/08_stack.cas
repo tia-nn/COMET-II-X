@@ -1,0 +1,183 @@
+; 08_stack: PUSH、POP、CALL、RET
+;
+; tests/programs/08_stack.hex を CASL II/X で書き直したもの（docs/design/casl2x.md 5 章）。
+; アセンブルしてシミュレータで動かす。番地は元の .hex と違ってよい（リテラルは END の直前に置く）。
+;
+; リセット直後の SP は #E000。積むと #DFFF から下へ伸びる。
+; PUSH が積むのは実効アドレスそのもの。CALL は次の命令の番地を積んで飛び、RET で戻る。
+; どれも FR を変えない。SP の値は、積んだ番地の内容を LD で読んで確かめる。
+;
+; 終了コード: 0 は成功。それ以外は、失敗した検査の番号（下の「check n」）。
+; GR0 に検査の番号を置き、失敗したら FAIL で GR0 を電源（#FF01）に書く。GR5〜GR7 は検査の道具が使う。
+
+
+TEST    START
+        ORG   #0010
+
+; check 1: PUSH #1234 は #DFFF に積む
+       LAD   GR0,#0001
+       PUSH  #1234
+       LD    GR7,#DFFF
+       LAD   GR6,#1234
+       CPL   GR7,GR6
+       JNZ   FAIL
+
+; check 2: PUSH 0,GR1（GR1 = #ABCD）は #DFFE に GR1 の値を積む
+       LAD   GR0,#0002
+       LAD   GR1,#ABCD
+       PUSH  #0000,GR1
+       LD    GR7,#DFFE
+       LAD   GR6,#ABCD
+       CPL   GR7,GR6
+       JNZ   FAIL
+
+; check 3: POP は後に積んだものから取り出す
+       LAD   GR0,#0003
+       POP   GR2
+       POP   GR3
+       LAD   GR7,#ABCD
+       CPL   GR2,GR7
+       JNZ   FAIL
+       LAD   GR7,#1234
+       CPL   GR3,GR7
+       JNZ   FAIL
+
+; check 4: 取り出した後、SP は #E000 に戻っている（次の PUSH は #DFFF に入る）
+       LAD   GR0,#0004
+       PUSH  #5555
+       LD    GR7,#DFFF
+       LAD   GR6,#5555
+       CPL   GR7,GR6
+       JNZ   FAIL
+       POP   GR4
+       LAD   GR7,#5555
+       CPL   GR4,GR7
+       JNZ   FAIL
+
+; check 5: PUSH の実効アドレスは回り込む。PUSH #FFFF,GR1（GR1 = 2）は 1 を積む
+       LAD   GR0,#0005
+       LAD   GR1,#0002
+       PUSH  #FFFF,GR1
+       POP   GR2
+       LAD   GR7,#0001
+       CPL   GR2,GR7
+       JNZ   FAIL
+
+; check 6: PUSH は FR を変えない
+       LAD   GR0,#0006
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       PUSH  #0000
+       JOV   L1
+       JUMP  FAIL
+L1     JMI   L2
+       JUMP  FAIL
+L2     JZE   FAIL
+
+; check 7: POP は FR を変えない（0 を取り出しても ZF は立たない）
+       LAD   GR0,#0007
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       POP   GR1
+       JOV   L3
+       JUMP  FAIL
+L3     JMI   L4
+       JUMP  FAIL
+L4     JZE   FAIL
+       LAD   GR7,#0000
+       CPL   GR1,GR7
+       JNZ   FAIL
+
+; check 8: CALL は次の命令の番地を積んで飛ぶ。RET でその番地へ戻る
+       LAD   GR0,#0008
+       LAD   GR1,#0000
+       LAD   GR2,#0000
+       CALL  SUB1
+RA1    LAD   GR7,#0077
+       CPL   GR2,GR7
+       JNZ   FAIL
+       LAD   GR7,RA1
+       CPL   GR1,GR7
+       JNZ   FAIL
+
+; check 9: 呼び出しを入れ子にできる。戻った後、SP は #E000 に戻っている
+       LAD   GR0,#0009
+       CALL  SUBA
+       LAD   GR7,#00B0
+       CPL   GR3,GR7
+       JNZ   FAIL
+       LAD   GR7,#00A0
+       CPL   GR4,GR7
+       JNZ   FAIL
+       LAD   GR7,RASUBA
+       CPL   GR1,GR7
+       JNZ   FAIL
+       PUSH  #0042
+       LD    GR7,#DFFF
+       LAD   GR6,#0042
+       CPL   GR7,GR6
+       JNZ   FAIL
+       POP   GR1
+
+; check 10: CALL の飛び先は実効アドレス。CALL SUB1-#0010,GR1（GR1 = #0010）
+       LAD   GR0,#000A
+       LAD   GR2,#0000
+       LAD   GR1,#0010
+       CALL  #00E1,GR1 ; SUB1-#0010
+       LAD   GR7,#0077
+       CPL   GR2,GR7
+       JNZ   FAIL
+
+; check 11: CALL と RET は FR を変えない
+       LAD   GR0,#000B
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       CALL  SUBR
+       JOV   L5
+       JUMP  FAIL
+L5     JMI   L6
+       JUMP  FAIL
+L6     JZE   FAIL
+
+; check 12: SP = #E000 から POP すると #E000（ディスプレイの領域のメモリ）を読み、SP は #E001 になる
+       LAD   GR0,#000C
+       LAD   GR1,#4242
+       ST    GR1,#E000
+       POP   GR2
+       LAD   GR7,#4242
+       CPL   GR2,GR7
+       JNZ   FAIL
+       PUSH  #0000
+       PUSH  #0001
+       LD    GR7,#DFFF
+       LAD   GR6,#0001
+       CPL   GR7,GR6
+       JNZ   FAIL
+       LD    GR7,#E000
+       LAD   GR6,#0000
+       CPL   GR7,GR6
+       JNZ   FAIL
+       POP   GR1
+
+; すべての検査に通った。終了コード 0 で電源オフ
+       LAD   GR0,#0000
+       ST    GR0,#FF01
+
+; 失敗。GR0（検査の番号）を終了コードにして電源オフ
+FAIL   ST    GR0,#FF01
+
+; サブルーチン
+SUB1   LD    GR1,#DFFF
+       LAD   GR2,#0077
+       RET
+SUBA   CALL  SUBB
+RASUBA LAD   GR4,#00A0
+       RET
+SUBB   LAD   GR3,#00B0
+       LD    GR1,#DFFE
+       RET
+SUBR   RET
+        END

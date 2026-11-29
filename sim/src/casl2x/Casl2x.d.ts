@@ -1,0 +1,59 @@
+// casl2x.Casl2x（Casl2x.hx）の手書きの型定義。docs/design/casl2x.md 4 章、docs/design/simulator.md 4.3 節。
+// 公開する API を変えたら、ここも直す。
+
+/** ソースファイル 1 つ。 */
+export interface Casl2xSource {
+	/** ファイルの名前。エラーの報告とイメージのコメントにだけ使う。 */
+	name: string;
+	text: string;
+}
+
+/** ラベルの表の 1 行。 */
+export interface Casl2xLabel {
+	/** そのラベルを定義したプログラムの入口名。 */
+	program: string;
+	name: string;
+	/** 入口名は実行開始番地。 */
+	address: number;
+}
+
+/** 行の表の 1 行。命令の第 1 ワードと、DC の各定数の最初のワード。 */
+export interface Casl2xLine {
+	address: number;
+	file: string;
+	/** 1 から数えた行番号。 */
+	line: number;
+}
+
+/** アセンブルとリンクのエラー。 */
+export interface Casl2xError {
+	file: string;
+	/** 1 から数えた行番号。ファイルに結び付かないエラーは 0。 */
+	line: number;
+	/** 問題のある項の先頭の列。1 から、Unicode の符号位置で数える（タブも 1 文字）。分からなければ 0。 */
+	column: number;
+	/** 日本語の文。 */
+	message: string;
+}
+
+export interface Casl2xResult {
+	/** `$readmemh` の形式のイメージ。エラーがあれば null。 */
+	image: string | null;
+	/** 番地の順。エラーがあれば空。 */
+	labels: Casl2xLabel[];
+	/** 番地の順。エラーがあれば空。 */
+	lines: Casl2xLine[];
+	/** ファイルの順、行、列の順。 */
+	errors: Casl2xError[];
+}
+
+/** CASL II/X のアセンブラとリンカ。状態を持たない関数。 */
+export declare class Casl2x {
+	private constructor();
+
+	/**
+	 * アセンブルし、ファイルの中のプログラムを並べて連係して、イメージにする。
+	 * 段階 4a では、ソースは 1 つだけ。2 つ以上ならアセンブルせずにエラーを返す。
+	 */
+	static build(sources: Casl2xSource[]): Casl2xResult;
+}

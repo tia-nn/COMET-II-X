@@ -1,0 +1,373 @@
+package casl2x.asm;
+
+import casl2x.Diagnostic.Diagnostics;
+import casl2x.ProgramObject;
+import casl2x.syntax.CharCode;
+import casl2x.syntax.Parser;
+import casl2x.syntax.Statement;
+
+/** 番地の入るワードに、後から入れるもの。 **/
+enum FixupTarget {
+	ToLabel(name:String);
+	ToLiteral(index:Int);
+}
+
+/** `place` に渡すワード 1 つ。 **/
+typedef WordSpec = {
+	final value:Int;
+	final comment:Null<String>;
+	final listed:Bool;
+
+	/** 番地を後埋めするなら、その中身。`value` は使わない。 **/
+	final fixup:Null<FixupTarget>;
+
+	/** 後埋めのエラー（連係できないラベル）の列。 **/
+	final column:Int;
+}
+
+/** 相対番地の区間 `[start, end)`。 **/
+private typedef Interval = {
+	final start:Int;
+	var end:Int;
+}
+
+private typedef LabelDef = {
+	final at:Int;
+	final line:Int;
+	final column:Int;
+}
+
+private typedef LiteralDef = {
+	final words:Array<Int>;
+	final text:String;
+	final line:Int;
+	final column:Int;
+}
+
+private typedef Fixup = {
+	/** `words` の添字。 **/
+	final word:Int;
+
+	final target:FixupTarget;
+	final line:Int;
+	final column:Int;
+}
+
+/**
+	プログラム 1 つ（START〜END）をアセンブルする間の状態と、END での処理（docs/design/casl2x.md 2.2 節）。
+	プログラムの外の状態（今どのプログラムの中か）は `Assembler` が持つ。
+**/
+class ProgramBuilder {
+	final file:String;
+	final name:Null<String>;
+	final startLine:Int;
+	final entryLabel:Null<String>;
+	final entryColumn:Int;
+	final diagnostics:Diagnostics;
+
+	/** 次に置くワードの相対番地。16 ビットで回り込ませない（装置の領域の検査で捕まえる）。 **/
+	var counter:Int;
+
+	/** ワードを置いたか `DS` で確保した区間。`DS 60000` を 1 番地ずつ持たないよう、区間で持つ。 **/
+	final occupied:Array<Interval>;
+
+	final words:Array<PlacedWord>;
+	final notes:Array<Note>;
+	final labels:Map<String, LabelDef>;
+	final labelOrder:Array<String>;
+
+	/** 現れるたびに 1 つ足し、その添字をリテラルの番号にする。値が同じでもまとめない（CASL II/X 仕様 1.6 節）。 **/
+	final literals:Array<LiteralDef>;
+
+	final fixups:Array<Fixup>;
+
+	/** `START` の次の文のラベルが指す番地。実行開始番地を書かなかったときに使う。 **/
+	var implicitEntry:Null<Int>;
+
+	/**
+		@param name 入口名。ラベルのない `START` なら null
+		@param entryLabel `START` のオペランドに書いた実行開始番地のラベル。書かなければ null
+	**/
+	public function new(file:String, name:Null<String>, start:Statement, entryLabel:Null<String>, entryColumn:Int, diagnostics:Diagnostics) {
+		this.file = file;
+		this.name = name;
+		this.startLine = start.line;
+		this.entryLabel = entryLabel;
+		this.entryColumn = entryColumn;
+		this.diagnostics = diagnostics;
+		counter = 0;
+		occupied = [];
+		words = [];
+		notes = [{at: 0, text: start.source, withAddress: true}];
+		labels = new Map();
+		labelOrder = [];
+		literals = [];
+		fixups = [];
+		implicitEntry = null;
+	}
+
+	public function location():Int {
+		return counter;
+	}
+
+	/**
+		文の始まり。ラベルがあれば `at` で定義する。`START` の次の文なら、`at` を実行開始番地の候補にする。
+		エラーのある文でも呼ぶ（ラベルが表にないと、参照する行のエラーが連鎖するため）。
+	**/
+	public function beginStatement(st:Statement, at:Int):Void {
+		if (implicitEntry == null) {
+			implicitEntry = at;
+		}
+		final label = st.label;
+		if (label != null) {
+			defineLabel(label, at, st.line, st.labelColumn);
+		}
+	}
+
+	function defineLabel(label:String, at:Int, line:Int, column:Int):Void {
+		final existing = labels.get(label);
+		if (existing != null) {
+			error(line, column, 'ラベル $label は二重に定義されている（${existing.line} 行目）');
+			return;
+		}
+		labels.set(label, {at: at, line: line, column: column});
+		labelOrder.push(label);
+	}
+
+	/** 今の番地から、ワードを続けて置く。番地の入るワードは後埋めの表に積む。 **/
+	public function place(line:Int, column:Int, specs:Array<WordSpec>):Void {
+		final start = counter;
+		occupy(start, specs.length, line, column);
+		for (i in 0...specs.length) {
+			final spec = specs[i];
+			final fixup = spec.fixup;
+			if (fixup != null) {
+				final target:FixupTarget = fixup;
+				fixups.push({
+					word: words.length,
+					target: target,
+					line: line,
+					column: spec.column
+				});
+			}
+			words.push({
+				at: start + i,
+				value: fixup != null ? 0 : spec.value & 0xFFFF,
+				line: line,
+				comment: spec.comment,
+				listed: spec.listed
+			});
+		}
+		counter = start + specs.length;
+	}
+
+	/** `DS`。ワードを置かずに番地を占める。 **/
+	public function reserve(count:Int, st:Statement):Void {
+		note(st.source, true);
+		occupy(counter, count, st.line, st.opColumn);
+		counter += count;
+	}
+
+	/** `ORG`。番地は呼ぶ側で確かめておく（0〜65535）。 **/
+	public function org(address:Int, st:Statement):Void {
+		counter = address;
+		note(st.source, true);
+	}
+
+	/** エラーのある文の長さだけ、ワードを置かずに位置の計数を進める。 **/
+	public function skip(length:Int):Void {
+		counter += length;
+	}
+
+	/** 今の番地に、ワードに付かない 1 行のコメントを置く。 **/
+	public function note(text:String, withAddress:Bool):Void {
+		notes.push({at: counter, text: text, withAddress: withAddress});
+	}
+
+	/**
+		リテラルを表に足す。ワードは `END` で置く。
+		@return リテラルの番号（`ToLiteral` に渡す）
+	**/
+	public function addLiteral(inner:Operand, text:String, line:Int, column:Int):Int {
+		final words = constantWords(inner, column, (c, m) -> error(line, c, m));
+		literals.push({
+			words: words,
+			text: text,
+			line: line,
+			column: column
+		});
+		return literals.length - 1;
+	}
+
+	/** `END` での処理。リテラルを置き、実行開始番地を決め、プログラムの中のラベルとリテラルを後埋めする。 **/
+	public function finish():ProgramObject {
+		final literalAt = placeLiterals();
+		final entry = resolveEntry();
+		defineEntryName(entry);
+		final relocations:Array<Int> = [];
+		final externals:Array<External> = [];
+		for (fixup in fixups) {
+			final word = words[fixup.word];
+			switch (fixup.target) {
+				case ToLiteral(index):
+					word.value = literalAt[index] & 0xFFFF;
+					relocations.push(word.at);
+				case ToLabel(label):
+					final def = labels.get(label);
+					if (def != null) {
+						word.value = def.at & 0xFFFF;
+						relocations.push(word.at);
+					} else {
+						externals.push({
+							at: word.at,
+							name: label,
+							line: fixup.line,
+							column: fixup.column
+						});
+					}
+			}
+		}
+		return {
+			name: name,
+			file: file,
+			startLine: startLine,
+			entry: entry,
+			size: size(),
+			words: words,
+			notes: notes,
+			relocations: relocations,
+			externals: externals,
+			labels: [
+				for (label in labelOrder)
+					{
+						name: label,
+						at: atOf(label)
+					}
+			]
+		};
+	}
+
+	/** リテラルを、今の番地から番号の順に置く（CASL II/X 仕様 1.6 節）。 **/
+	function placeLiterals():Array<Int> {
+		final result:Array<Int> = [];
+		for (literal in literals) {
+			result.push(counter);
+			place(literal.line, literal.column, [
+				for (i in 0...literal.words.length)
+					{
+						value: literal.words[i],
+						comment: i == 0 ? literal.text : null,
+						listed: false,
+						fixup: null,
+						column: literal.column
+					}
+			]);
+		}
+		return result;
+	}
+
+	/**
+		実行開始番地。書いていれば、プログラムの中のラベル（入口名はまだ表にないので書けない）。
+		書いていなければ、`START` の次の文のラベルが指す番地。`START` の直後が `END` なら 0。
+	**/
+	function resolveEntry():Int {
+		final label = entryLabel;
+		if (label == null) {
+			final implicit = implicitEntry;
+			return implicit != null ? implicit : 0;
+		}
+		final def = labels.get(label);
+		if (def == null) {
+			error(startLine, entryColumn, "実行開始番地には、プログラムの中のラベルを書く");
+			return 0;
+		}
+		return def.at;
+	}
+
+	/** 入口名を、実行開始番地でラベルの表に入れる。後埋めより先に行い、自分の入口名を参照するワードも中で埋める。 **/
+	function defineEntryName(entry:Int):Void {
+		final entryName = name;
+		if (entryName == null) {
+			return;
+		}
+		final existing = labels.get(entryName);
+		if (existing != null) {
+			error(existing.line, existing.column, 'ラベル $entryName は、このプログラムの入口名（START のラベル）と重なっている');
+			return;
+		}
+		labels.set(entryName, {at: entry, line: startLine, column: 1});
+		labelOrder.unshift(entryName);
+	}
+
+	function atOf(label:String):Int {
+		final def = labels.get(label);
+		return def != null ? def.at : 0;
+	}
+
+	/** 占めた番地の一番後ろ + 1。何も占めていなければ 0。 **/
+	function size():Int {
+		var result = 0;
+		for (interval in occupied) {
+			result = Std.int(Math.max(result, interval.end));
+		}
+		return result;
+	}
+
+	/** 番地を占める。すでに占めた番地と重なればエラー（CASL II/X 仕様 1.5 節）。 **/
+	function occupy(start:Int, length:Int, line:Int, column:Int):Void {
+		if (length <= 0) {
+			return;
+		}
+		final end = start + length;
+		for (interval in occupied) {
+			if (start < interval.end && interval.start < end) {
+				final at = Std.int(Math.max(start, interval.start));
+				error(line, column, '相対番地 ${hex(at)} には、すでにワードを置いたか DS で確保している');
+				break;
+			}
+		}
+		for (interval in occupied) {
+			if (interval.end == start) {
+				interval.end = end;
+				return;
+			}
+		}
+		occupied.push({start: start, end: end});
+	}
+
+	function error(line:Int, column:Int, message:String):Void {
+		diagnostics.add(file, line, column, message);
+	}
+
+	/**
+		`DC` の定数とリテラルのワード。10 進定数は下位 16 ビット、文字定数は 1 文字 1 ワード。
+		書けない文字はエラーを報告し、そのワードは 0 にする。
+		@return ラベルなど、定数でないものは空の配列
+	**/
+	public static function constantWords(operand:Operand, column:Int, report:Report):Array<Int> {
+		return switch (operand) {
+			case Dec(low, _): [low];
+			case Hex(value): [value];
+			case Str(text): stringWords(text, column, report);
+			case _: [];
+		}
+	}
+
+	static function stringWords(text:String, column:Int, report:Report):Array<Int> {
+		final result:Array<Int> = [];
+		var reported = false; // 1 つの文字定数につき 1 回だけ報告する
+		for (c in Parser.codePoints(text)) {
+			final code = CharCode.encode(c);
+			if (code == null && !reported) {
+				report(column, "文字定数に書けるのは、間隔と ASCII の図形文字（0x20〜0x7E）だけ");
+				reported = true;
+			}
+			result.push(code != null ? code : 0);
+		}
+		return result;
+	}
+
+	static function hex(value:Int):String {
+		return StringTools.hex(value, 4);
+	}
+}

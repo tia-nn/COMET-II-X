@@ -5,4 +5,5 @@
 --library hxnodejs
 --main TestMain
 --macro nullSafety("comet2x", Strict)
+--macro nullSafety("casl2x", Strict)
 --js bin/test.js

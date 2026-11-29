@@ -1,0 +1,233 @@
+; 07_branch: JMI、JNZ、JZE、JUMP、JPL、JOV
+;
+; tests/programs/07_branch.hex を CASL II/X で書き直したもの（docs/design/casl2x.md 5 章）。
+; アセンブルしてシミュレータで動かす。番地は元の .hex と違ってよい（リテラルは END の直前に置く）。
+;
+; FR を命令で作り、6 つの分岐が成り立つか（飛ぶか、次へ進むか）を確かめる。
+; JMI は SF = 1、JNZ は ZF = 0、JZE は ZF = 1、JUMP は常に、JPL は SF = 0 かつ ZF = 0、JOV は OF = 1 のとき飛ぶ。
+; 分岐は FR を変えないので、同じ FR のまま 6 つを続けて確かめる。
+;
+; 終了コード: 0 は成功。それ以外は、失敗した検査の番号（下の「check n」）。
+; GR0 に検査の番号を置き、失敗したら FAIL で GR0 を電源（#FF01）に書く。GR5〜GR7 は検査の道具が使う。
+
+
+TEST    START
+        ORG   #0010
+
+; FR を OF=0 SF=0 ZF=0（LD で 1） にする
+       LAD   GR1,#0001
+       LD    GR1,GR1
+
+; check 1: OF=0 SF=0 ZF=0（LD で 1）: JMI は飛ばない
+       LAD   GR0,#0001
+       JMI   FAIL
+
+; check 2: OF=0 SF=0 ZF=0（LD で 1）: JNZ は飛ぶ
+       LAD   GR0,#0002
+       JNZ   L1
+       JUMP  FAIL
+
+; check 3: OF=0 SF=0 ZF=0（LD で 1）: JZE は飛ばない
+L1     LAD   GR0,#0003
+       JZE   FAIL
+
+; check 4: OF=0 SF=0 ZF=0（LD で 1）: JUMP は飛ぶ
+       LAD   GR0,#0004
+       JUMP  L2
+       JUMP  FAIL
+
+; check 5: OF=0 SF=0 ZF=0（LD で 1）: JPL は飛ぶ
+L2     LAD   GR0,#0005
+       JPL   L3
+       JUMP  FAIL
+
+; check 6: OF=0 SF=0 ZF=0（LD で 1）: JOV は飛ばない
+L3     LAD   GR0,#0006
+       JOV   FAIL
+
+; FR を OF=0 SF=0 ZF=1（LD で 0） にする
+       LAD   GR1,#0000
+       LD    GR1,GR1
+
+; check 7: OF=0 SF=0 ZF=1（LD で 0）: JMI は飛ばない
+       LAD   GR0,#0007
+       JMI   FAIL
+
+; check 8: OF=0 SF=0 ZF=1（LD で 0）: JNZ は飛ばない
+       LAD   GR0,#0008
+       JNZ   FAIL
+
+; check 9: OF=0 SF=0 ZF=1（LD で 0）: JZE は飛ぶ
+       LAD   GR0,#0009
+       JZE   L4
+       JUMP  FAIL
+
+; check 10: OF=0 SF=0 ZF=1（LD で 0）: JUMP は飛ぶ
+L4     LAD   GR0,#000A
+       JUMP  L5
+       JUMP  FAIL
+
+; check 11: OF=0 SF=0 ZF=1（LD で 0）: JPL は飛ばない
+L5     LAD   GR0,#000B
+       JPL   FAIL
+
+; check 12: OF=0 SF=0 ZF=1（LD で 0）: JOV は飛ばない
+       LAD   GR0,#000C
+       JOV   FAIL
+
+; FR を OF=0 SF=1 ZF=0（LD で #8000） にする
+       LAD   GR1,#8000
+       LD    GR1,GR1
+
+; check 13: OF=0 SF=1 ZF=0（LD で #8000）: JMI は飛ぶ
+       LAD   GR0,#000D
+       JMI   L6
+       JUMP  FAIL
+
+; check 14: OF=0 SF=1 ZF=0（LD で #8000）: JNZ は飛ぶ
+L6     LAD   GR0,#000E
+       JNZ   L7
+       JUMP  FAIL
+
+; check 15: OF=0 SF=1 ZF=0（LD で #8000）: JZE は飛ばない
+L7     LAD   GR0,#000F
+       JZE   FAIL
+
+; check 16: OF=0 SF=1 ZF=0（LD で #8000）: JUMP は飛ぶ
+       LAD   GR0,#0010
+       JUMP  L8
+       JUMP  FAIL
+
+; check 17: OF=0 SF=1 ZF=0（LD で #8000）: JPL は飛ばない
+L8     LAD   GR0,#0011
+       JPL   FAIL
+
+; check 18: OF=0 SF=1 ZF=0（LD で #8000）: JOV は飛ばない
+       LAD   GR0,#0012
+       JOV   FAIL
+
+; FR を OF=1 SF=1 ZF=0（ADDA #7FFF + 1） にする
+       LAD   GR1,#7FFF
+       LAD   GR2,#0001
+       ADDA  GR1,GR2
+
+; check 19: OF=1 SF=1 ZF=0（ADDA #7FFF + 1）: JMI は飛ぶ
+       LAD   GR0,#0013
+       JMI   L9
+       JUMP  FAIL
+
+; check 20: OF=1 SF=1 ZF=0（ADDA #7FFF + 1）: JNZ は飛ぶ
+L9     LAD   GR0,#0014
+       JNZ   L10
+       JUMP  FAIL
+
+; check 21: OF=1 SF=1 ZF=0（ADDA #7FFF + 1）: JZE は飛ばない
+L10    LAD   GR0,#0015
+       JZE   FAIL
+
+; check 22: OF=1 SF=1 ZF=0（ADDA #7FFF + 1）: JUMP は飛ぶ
+       LAD   GR0,#0016
+       JUMP  L11
+       JUMP  FAIL
+
+; check 23: OF=1 SF=1 ZF=0（ADDA #7FFF + 1）: JPL は飛ばない
+L11    LAD   GR0,#0017
+       JPL   FAIL
+
+; check 24: OF=1 SF=1 ZF=0（ADDA #7FFF + 1）: JOV は飛ぶ
+       LAD   GR0,#0018
+       JOV   L12
+       JUMP  FAIL
+
+; FR を OF=1 SF=0 ZF=1（ADDL #FFFF + 1） にする
+L12    LAD   GR1,#FFFF
+       LAD   GR2,#0001
+       ADDL  GR1,GR2
+
+; check 25: OF=1 SF=0 ZF=1（ADDL #FFFF + 1）: JMI は飛ばない
+       LAD   GR0,#0019
+       JMI   FAIL
+
+; check 26: OF=1 SF=0 ZF=1（ADDL #FFFF + 1）: JNZ は飛ばない
+       LAD   GR0,#001A
+       JNZ   FAIL
+
+; check 27: OF=1 SF=0 ZF=1（ADDL #FFFF + 1）: JZE は飛ぶ
+       LAD   GR0,#001B
+       JZE   L13
+       JUMP  FAIL
+
+; check 28: OF=1 SF=0 ZF=1（ADDL #FFFF + 1）: JUMP は飛ぶ
+L13    LAD   GR0,#001C
+       JUMP  L14
+       JUMP  FAIL
+
+; check 29: OF=1 SF=0 ZF=1（ADDL #FFFF + 1）: JPL は飛ばない
+L14    LAD   GR0,#001D
+       JPL   FAIL
+
+; check 30: OF=1 SF=0 ZF=1（ADDL #FFFF + 1）: JOV は飛ぶ
+       LAD   GR0,#001E
+       JOV   L15
+       JUMP  FAIL
+
+; FR を OF=1 SF=0 ZF=0（ADDA #8000 + #FFFF） にする
+L15    LAD   GR1,#8000
+       LAD   GR2,#FFFF
+       ADDA  GR1,GR2
+
+; check 31: OF=1 SF=0 ZF=0（ADDA #8000 + #FFFF）: JMI は飛ばない
+       LAD   GR0,#001F
+       JMI   FAIL
+
+; check 32: OF=1 SF=0 ZF=0（ADDA #8000 + #FFFF）: JNZ は飛ぶ
+       LAD   GR0,#0020
+       JNZ   L16
+       JUMP  FAIL
+
+; check 33: OF=1 SF=0 ZF=0（ADDA #8000 + #FFFF）: JZE は飛ばない
+L16    LAD   GR0,#0021
+       JZE   FAIL
+
+; check 34: OF=1 SF=0 ZF=0（ADDA #8000 + #FFFF）: JUMP は飛ぶ
+       LAD   GR0,#0022
+       JUMP  L17
+       JUMP  FAIL
+
+; check 35: OF=1 SF=0 ZF=0（ADDA #8000 + #FFFF）: JPL は飛ぶ
+L17    LAD   GR0,#0023
+       JPL   L18
+       JUMP  FAIL
+
+; check 36: OF=1 SF=0 ZF=0（ADDA #8000 + #FFFF）: JOV は飛ぶ
+L18    LAD   GR0,#0024
+       JOV   L19
+       JUMP  FAIL
+
+; check 37: 分岐先は実効アドレス。JUMP T1-#0100,GR1（GR1 = #0100）
+L19    LAD   GR0,#0025
+       LAD   GR1,#0100
+       JUMP  #FFE6,GR1 ; T1-#0100
+       JUMP  FAIL
+
+; check 38: 分岐先も 16 ビットで回り込む。JUMP T2+#0100,GR1（GR1 = #FF00）
+T1     LAD   GR0,#0026
+       LAD   GR1,#FF00
+       JUMP  #01EE,GR1 ; T2+#0100
+       JUMP  FAIL
+
+; check 39: 条件分岐も実効アドレスへ飛ぶ。JZE T3-#0002,GR1（GR1 = 2、ZF = 1）
+T2     LAD   GR0,#0027
+       LAD   GR1,#0000
+       LD    GR1,GR1
+       LAD   GR1,#0002
+       JZE   #00F7,GR1 ; T3-#0002
+       JUMP  FAIL
+
+; すべての検査に通った。終了コード 0 で電源オフ
+T3     LAD   GR0,#0000
+       ST    GR0,#FF01
+
+; 失敗。GR0（検査の番号）を終了コードにして電源オフ
+FAIL   ST    GR0,#FF01
+        END

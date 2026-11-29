@@ -12,7 +12,7 @@ COMET II を OS 学習向けに拡張したシステム COMET II/X（名前は�
 | CPU 仕様 | [cpu/](cpu/) | COMET II/X Core。トラップ、特権、仮想メモリ、周辺機器、命令 |
 | シミュレータ仕様 | [sim/](sim/) | シミュレータの言語とターゲット、テストプログラム、トレース |
 | カーネル仕様 | [kernel/](kernel/) | カーネル（COS）。ハンドラ、保存フレームとプロセス切り替え、ユーザープログラムの起動と終了 |
-| CASL II/X 仕様 | [casl2x/](casl2x/) | アセンブラ（CASL II/X）と実行ファイル形式（COF） |
+| CASL II/X 仕様 | [casl2x/](casl2x/) | アセンブラ（CASL II/X）、リンカ、実行ファイル形式（COF） |
 
 各文書の章:
 
@@ -30,8 +30,9 @@ COMET II を OS 学習向けに拡張したシステム COMET II/X（名前は�
 | シミュレータ仕様 | 1 | [sim/1-simulator.md](sim/1-simulator.md) | 言語とターゲット、ターゲットに依存しないための決まり、テストプログラム |
 | | 2 | [sim/2-trace.md](sim/2-trace.md) | トレース。命令の行、停止の行、トラップの行 |
 | カーネル仕様 | 1 | [kernel/1-process.md](kernel/1-process.md) | トラップの扱いとプロセス。ハンドラの例、プロセス切り替え、ユーザープログラムの起動と終了 |
-| CASL II/X 仕様 | 1 | [casl2x/1-assembler.md](casl2x/1-assembler.md) | アセンブラとリンカ。道具の分け方、CASL II との違い、字句、追加命令、`ORG`、リテラル、マクロ、ラベル、リンカの配置、オブジェクトファイル、イメージの出力、エラー |
-| | 2 | [casl2x/2-cof.md](casl2x/2-cof.md) | COF（未着手） |
+| CASL II/X 仕様 | 1 | [casl2x/1-assembler.md](casl2x/1-assembler.md) | アセンブラ。道具の分け方、CASL II との違い、字句、追加命令、`ORG`、リテラル、マクロ、ラベル、エラー |
+| | 2 | [casl2x/2-linker.md](casl2x/2-linker.md) | リンカ。配置、連係、オブジェクトファイル、イメージの出力、エラー |
+| | 3 | [casl2x/3-cof.md](casl2x/3-cof.md) | COF（未着手） |
 
 ## 参照の書き方
 

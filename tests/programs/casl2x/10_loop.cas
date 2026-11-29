@@ -1,0 +1,108 @@
+; 10_loop: 後ろへの分岐とループ
+;
+; tests/programs/10_loop.hex を CASL II/X で書き直したもの（docs/design/casl2x.md 5 章）。
+; アセンブルしてシミュレータで動かす。番地は元の .hex と違ってよい（リテラルは END の直前に置く）。
+;
+; これまでの検査は前への分岐だけなので、後ろへ戻る分岐でループを作って確かめる。
+; LAD GR?,1,GR? で GR を 1 増やす書き方（r と x に同じ GR）も使う。
+;
+; 終了コード: 0 は成功。それ以外は、失敗した検査の番号（下の「check n」）。
+; GR0 に検査の番号を置き、失敗したら FAIL で GR0 を電源（#FF01）に書く。GR5〜GR7 は検査の道具が使う。
+
+
+TEST    START
+        ORG   #0010
+
+; check 1: 1 から 100 までの和は 5050（#13BA）。JMI で後ろへ戻る
+       LAD   GR0,#0001
+       LAD   GR1,#0000
+       LAD   GR2,#0001
+LOOP1  ADDA  GR1,GR2
+       LAD   GR2,#0001,GR2
+       CPA   GR2,=#0065
+       JMI   LOOP1
+       LAD   GR7,#13BA
+       CPL   GR1,GR7
+       JNZ   FAIL
+       LAD   GR7,#0065
+       CPL   GR2,GR7
+       JNZ   FAIL
+
+; check 2: 表の 5 つの和。LD GR4,TBL,GR3 で指標を進め、JNZ で後ろへ戻る
+       LAD   GR0,#0002
+       LAD   GR1,#0000
+       LAD   GR3,#0000
+LOOP2  LD    GR4,TBL,GR3
+       ADDA  GR1,GR4
+       LAD   GR3,#0001,GR3
+       CPA   GR3,=#0005
+       JNZ   LOOP2
+       LAD   GR7,#9111
+       CPL   GR1,GR7
+       JNZ   FAIL
+
+; check 3: 10 から数え下げ、SUBA の ZF で抜ける。回った数は 10
+       LAD   GR0,#0003
+       LAD   GR1,#000A
+       LAD   GR2,#0000
+LOOP3  LAD   GR2,#0001,GR2
+       SUBA  GR1,=#0001
+       JNZ   LOOP3
+       LAD   GR7,#0000
+       CPL   GR1,GR7
+       JNZ   FAIL
+       LAD   GR7,#000A
+       CPL   GR2,GR7
+       JNZ   FAIL
+
+; check 4: JPL で後ろへ戻る。5 から 1 ずつ減らし、0 になったら抜ける。回った数は 5
+       LAD   GR0,#0004
+       LAD   GR1,#0005
+       LAD   GR2,#0000
+LOOP4  LAD   GR2,#0001,GR2
+       SUBA  GR1,=#0001
+       JPL   LOOP4
+       LAD   GR7,#0000
+       CPL   GR1,GR7
+       JNZ   FAIL
+       LAD   GR7,#0005
+       CPL   GR2,GR7
+       JNZ   FAIL
+
+; check 5: ループの中でサブルーチンを 4 回呼ぶ（GR1 を 2 倍にする）。1 → 16。戻った後、SP は #E000
+       LAD   GR0,#0005
+       LAD   GR1,#0001
+       LAD   GR3,#0004
+LOOP5  CALL  DOUBLE
+       SUBA  GR3,=#0001
+       JNZ   LOOP5
+       LAD   GR7,#0010
+       CPL   GR1,GR7
+       JNZ   FAIL
+       PUSH  #0099
+       LD    GR7,#DFFF
+       LAD   GR6,#0099
+       CPL   GR7,GR6
+       JNZ   FAIL
+       POP   GR2
+
+; すべての検査に通った。終了コード 0 で電源オフ
+       LAD   GR0,#0000
+       ST    GR0,#FF01
+
+; 失敗。GR0（検査の番号）を終了コードにして電源オフ
+FAIL   ST    GR0,#FF01
+
+; サブルーチン
+DOUBLE ADDA  GR1,GR1
+       RET
+
+; データ
+TBL    DC    #0001
+       DC    #0010
+       DC    #0100
+       DC    #1000
+       DC    #8000
+
+; リテラル
+        END

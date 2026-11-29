@@ -14,7 +14,13 @@ class TestMain {
 			new LoadImageTest(),
 			new ProgramTest(),
 			new TraceTest(),
-			new WebToolsTest()
+			new WebToolsTest(),
+			new CaslParserTest(),
+			new CaslAssemblerTest(),
+			new CaslEncodingTest(),
+			new CaslLinkerTest(),
+			new CaslImageTest(),
+			new CaslProgramTest()
 		]);
 	}
 }

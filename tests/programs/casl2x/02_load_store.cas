@@ -1,0 +1,297 @@
+; 02_load_store: LD、ST、LAD と実効アドレス
+;
+; tests/programs/02_load_store.hex を CASL II/X で書き直したもの（docs/design/casl2x.md 5 章）。
+; アセンブルしてシミュレータで動かす。番地は元の .hex と違ってよい（リテラルは END の直前に置く）。
+;
+; 実効アドレスは adr + (x) を 16 ビットで回り込ませたもの。x = 0 は指標なし（GR0 は足さない）。
+; LD は SF・ZF を値で決め、OF を 0 にする。ST と LAD は FR を変えない。
+; ディスプレイの領域（#E000〜#EFFF）はデータとして読み書きできる。予約の番地（#F000 など）は読むと 0、書き込みは捨てる。
+;
+; 終了コード: 0 は成功。それ以外は、失敗した検査の番号（下の「check n」）。
+; GR0 に検査の番号を置き、失敗したら FAIL で GR0 を電源（#FF01）に書く。GR5〜GR7 は検査の道具が使う。
+
+
+TEST    START
+        ORG   #0010
+
+; check 1: LAD GR1,#1234
+       LAD   GR0,#0001
+       LAD   GR1,#1234
+       LAD   GR7,#1234
+       CPL   GR1,GR7
+       JNZ   FAIL
+
+; check 2: LAD の x = 0 は指標なし。GR0（検査の番号で 0 でない）を足さない
+       LAD   GR0,#0002
+       LAD   GR1,#0100
+       LAD   GR7,#0100
+       CPL   GR1,GR7
+       JNZ   FAIL
+
+; check 3: LAD GR1,#0100,GR2（GR2 = #0010）で #0110
+       LAD   GR0,#0003
+       LAD   GR2,#0010
+       LAD   GR1,#0100,GR2
+       LAD   GR7,#0110
+       CPL   GR1,GR7
+       JNZ   FAIL
+
+; check 4: LAD GR1,#FFFF,GR2（GR2 = 2）は回り込んで #0001
+       LAD   GR0,#0004
+       LAD   GR2,#0002
+       LAD   GR1,#FFFF,GR2
+       LAD   GR7,#0001
+       CPL   GR1,GR7
+       JNZ   FAIL
+
+; check 5: LAD は FR を変えない（OF = 1、SF = 1 のまま。0 を読み込んでも ZF は立たない）
+       LAD   GR0,#0005
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#0000
+       JOV   L1
+       JUMP  FAIL
+L1     JMI   L2
+       JUMP  FAIL
+L2     JZE   FAIL
+
+; check 6: LD GR1,D8000 で #8000。OF は 0 になり、SF = 1
+       LAD   GR0,#0006
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LD    GR1,D8000
+       JOV   FAIL
+       JMI   L3
+       JUMP  FAIL
+L3     JZE   FAIL
+       LAD   GR7,#8000
+       CPL   GR1,GR7
+       JNZ   FAIL
+
+; check 7: LD GR1,DZERO で 0。ZF = 1
+       LAD   GR0,#0007
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LD    GR1,DZERO
+       JOV   FAIL
+       JMI   FAIL
+       JZE   L4
+       JUMP  FAIL
+L4     LAD   GR7,#0000
+       CPL   GR1,GR7
+       JNZ   FAIL
+
+; check 8: LD GR1,DTAB,GR2（GR2 = 1）で表の 2 番目 #5678
+       LAD   GR0,#0008
+       LAD   GR2,#0001
+       LD    GR1,DTAB,GR2
+       JOV   FAIL
+       JMI   FAIL
+       JZE   FAIL
+       LAD   GR7,#5678
+       CPL   GR1,GR7
+       JNZ   FAIL
+
+; check 9: LD GR1,GR2（GR2 = #7FFF）。OF は 0 になる
+       LAD   GR0,#0009
+       LAD   GR2,#7FFF
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LD    GR1,GR2
+       JOV   FAIL
+       JMI   FAIL
+       JZE   FAIL
+       LAD   GR7,#7FFF
+       CPL   GR1,GR7
+       JNZ   FAIL
+       LAD   GR7,#7FFF
+       CPL   GR2,GR7
+       JNZ   FAIL
+
+; check 10: LD GR1,GR2（GR2 = #FFFF）。SF = 1
+       LAD   GR0,#000A
+       LAD   GR2,#FFFF
+       LD    GR1,GR2
+       JOV   FAIL
+       JMI   L5
+       JUMP  FAIL
+L5     JZE   FAIL
+       LAD   GR7,#FFFF
+       CPL   GR1,GR7
+       JNZ   FAIL
+
+; check 11: LD GR1,GR2（GR2 = 0）。ZF = 1
+       LAD   GR0,#000B
+       LAD   GR2,#0000
+       LD    GR1,GR2
+       JOV   FAIL
+       JMI   FAIL
+       JZE   L6
+       JUMP  FAIL
+
+; check 12: ST GR1,DST。FR は変えない
+L6     LAD   GR0,#000C
+       LAD   GR1,#ABCD
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       ST    GR1,DST
+       JOV   L7
+       JUMP  FAIL
+L7     JMI   L8
+       JUMP  FAIL
+L8     JZE   FAIL
+       LD    GR7,DST
+       LAD   GR6,#ABCD
+       CPL   GR7,GR6
+       JNZ   FAIL
+       LAD   GR7,#ABCD
+       CPL   GR1,GR7
+       JNZ   FAIL
+
+; check 13: ST GR1,DST,GR2（GR2 = 2）で DST + 2 に書く。隣は変えない
+       LAD   GR0,#000D
+       LAD   GR1,#1357
+       LAD   GR2,#0002
+       ST    GR1,DST,GR2
+       LD    GR7,#01A6 ; DST+#0002
+       LAD   GR6,#1357
+       CPL   GR7,GR6
+       JNZ   FAIL
+       LD    GR7,#01A5 ; DST+#0001
+       LAD   GR6,#0000
+       CPL   GR7,GR6
+       JNZ   FAIL
+       LD    GR7,#01A7 ; DST+#0003
+       LAD   GR6,#0000
+       CPL   GR7,GR6
+       JNZ   FAIL
+
+; check 14: ST の実効アドレスも回り込む。ST GR1,DST+#0006,GR2（GR2 = #FFFF）は DST + 5 に書く
+       LAD   GR0,#000E
+       LAD   GR1,#2468
+       LAD   GR2,#FFFF
+       ST    GR1,#01AA,GR2 ; DST+#0006
+       LD    GR7,#01A9 ; DST+#0005
+       LAD   GR6,#2468
+       CPL   GR7,GR6
+       JNZ   FAIL
+
+; check 15: GR0 も r として読める。LD GR1,GR0 で検査の番号
+       LAD   GR0,#000F
+       LD    GR1,GR0
+       LAD   GR7,#000F
+       CPL   GR1,GR7
+       JNZ   FAIL
+
+; check 16: ST GR0,DST2 で検査の番号を書く
+       LAD   GR0,#0010
+       ST    GR0,DST2
+       LD    GR7,DST2
+       LAD   GR6,#0010
+       CPL   GR7,GR6
+       JNZ   FAIL
+
+; check 17: ディスプレイの領域 #E000 に書いて読み戻す（16 ビットすべて）
+       LAD   GR0,#0011
+       LAD   GR1,#A5C3
+       ST    GR1,#E000
+       LD    GR2,#E000
+       LAD   GR7,#A5C3
+       CPL   GR2,GR7
+       JNZ   FAIL
+
+; check 18: ディスプレイの領域 #EFFF に書いて読み戻す（16 ビットすべて）
+       LAD   GR0,#0012
+       LAD   GR1,#A5C3
+       ST    GR1,#EFFF
+       LD    GR2,#EFFF
+       LAD   GR7,#A5C3
+       CPL   GR2,GR7
+       JNZ   FAIL
+
+; check 19: 予約の番地 #F000 は書いても読むと 0
+       LAD   GR0,#0013
+       LAD   GR1,#1234
+       ST    GR1,#F000
+       LD    GR2,#F000
+       JOV   FAIL
+       JMI   FAIL
+       JZE   L9
+       JUMP  FAIL
+L9     LAD   GR7,#0000
+       CPL   GR2,GR7
+       JNZ   FAIL
+
+; check 20: 予約の番地 #FEFF は書いても読むと 0
+       LAD   GR0,#0014
+       LAD   GR1,#1234
+       ST    GR1,#FEFF
+       LD    GR2,#FEFF
+       JOV   FAIL
+       JMI   FAIL
+       JZE   L10
+       JUMP  FAIL
+L10    LAD   GR7,#0000
+       CPL   GR2,GR7
+       JNZ   FAIL
+
+; check 21: 予約の番地 #FF02 は書いても読むと 0
+       LAD   GR0,#0015
+       LAD   GR1,#1234
+       ST    GR1,#FF02
+       LD    GR2,#FF02
+       JOV   FAIL
+       JMI   FAIL
+       JZE   L11
+       JUMP  FAIL
+L11    LAD   GR7,#0000
+       CPL   GR2,GR7
+       JNZ   FAIL
+
+; check 22: 予約の番地 #FFFF は書いても読むと 0
+       LAD   GR0,#0016
+       LAD   GR1,#1234
+       ST    GR1,#FFFF
+       LD    GR2,#FFFF
+       JOV   FAIL
+       JMI   FAIL
+       JZE   L12
+       JUMP  FAIL
+L12    LAD   GR7,#0000
+       CPL   GR2,GR7
+       JNZ   FAIL
+
+; check 23: 電源（#FF01）を読むと 0。読んでも電源は切れない
+       LAD   GR0,#0017
+       LAD   GR2,#1234
+       LD    GR2,#FF01
+       LAD   GR7,#0000
+       CPL   GR2,GR7
+       JNZ   FAIL
+
+; すべての検査に通った。終了コード 0 で電源オフ
+       LAD   GR0,#0000
+       ST    GR0,#FF01
+
+; 失敗。GR0（検査の番号）を終了コードにして電源オフ
+FAIL   ST    GR0,#FF01
+
+; データ
+D8000  DC    #8000
+DZERO  DC    #0000
+DTAB   DC    #1234
+       DC    #5678
+DST    DC    #0000
+       DC    #0000
+       DC    #0000
+       DC    #0000
+       DC    #0000
+       DC    #0000
+       DC    #0000
+DST2   DC    #0000
+        END

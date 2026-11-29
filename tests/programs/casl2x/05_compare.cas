@@ -1,0 +1,556 @@
+; 05_compare: CPA、CPL
+;
+; tests/programs/05_compare.hex を CASL II/X で書き直したもの（docs/design/casl2x.md 5 章）。
+; アセンブルしてシミュレータで動かす。番地は元の .hex と違ってよい（リテラルは END の直前に置く）。
+;
+; CPA は符号付き、CPL は符号なしで比べる。GR は変えない。OF は 0。
+; SF は 左 < 右、ZF は 左 = 右。前の FR は OF = 1、SF = 1 にしておく。
+;
+; 終了コード: 0 は成功。それ以外は、失敗した検査の番号（下の「check n」）。
+; GR0 に検査の番号を置き、失敗したら FAIL で GR0 を電源（#FF01）に書く。GR5〜GR7 は検査の道具が使う。
+
+
+TEST    START
+        ORG   #0010
+
+; check 1: CPA GR1,=#0001（GR1 = #FFFF）→ OF=0 SF=1 ZF=0
+       LAD   GR0,#0001
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#FFFF
+       CPA   GR1,=#0001
+       JOV   FAIL
+       JMI   L1
+       JUMP  FAIL
+L1     JZE   FAIL
+       LAD   GR7,#FFFF
+       CPL   GR1,GR7
+       JNZ   FAIL
+
+; check 2: CPA GR1,GR2（GR1 = #FFFF、GR2 = #0001）→ OF=0 SF=1 ZF=0
+       LAD   GR0,#0002
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#FFFF
+       LAD   GR2,#0001
+       CPA   GR1,GR2
+       JOV   FAIL
+       JMI   L2
+       JUMP  FAIL
+L2     JZE   FAIL
+       LAD   GR7,#FFFF
+       CPL   GR1,GR7
+       JNZ   FAIL
+       LAD   GR7,#0001
+       CPL   GR2,GR7
+       JNZ   FAIL
+
+; check 3: CPL GR1,=#0001（GR1 = #FFFF）→ OF=0 SF=0 ZF=0
+       LAD   GR0,#0003
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#FFFF
+       CPL   GR1,=#0001
+       JOV   FAIL
+       JMI   FAIL
+       JZE   FAIL
+       LAD   GR7,#FFFF
+       CPL   GR1,GR7
+       JNZ   FAIL
+
+; check 4: CPL GR1,GR2（GR1 = #FFFF、GR2 = #0001）→ OF=0 SF=0 ZF=0
+       LAD   GR0,#0004
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#FFFF
+       LAD   GR2,#0001
+       CPL   GR1,GR2
+       JOV   FAIL
+       JMI   FAIL
+       JZE   FAIL
+       LAD   GR7,#FFFF
+       CPL   GR1,GR7
+       JNZ   FAIL
+       LAD   GR7,#0001
+       CPL   GR2,GR7
+       JNZ   FAIL
+
+; check 5: CPA GR1,=#FFFF（GR1 = #0001）→ OF=0 SF=0 ZF=0
+       LAD   GR0,#0005
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#0001
+       CPA   GR1,=#FFFF
+       JOV   FAIL
+       JMI   FAIL
+       JZE   FAIL
+       LAD   GR7,#0001
+       CPL   GR1,GR7
+       JNZ   FAIL
+
+; check 6: CPA GR1,GR2（GR1 = #0001、GR2 = #FFFF）→ OF=0 SF=0 ZF=0
+       LAD   GR0,#0006
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#0001
+       LAD   GR2,#FFFF
+       CPA   GR1,GR2
+       JOV   FAIL
+       JMI   FAIL
+       JZE   FAIL
+       LAD   GR7,#0001
+       CPL   GR1,GR7
+       JNZ   FAIL
+       LAD   GR7,#FFFF
+       CPL   GR2,GR7
+       JNZ   FAIL
+
+; check 7: CPL GR1,=#FFFF（GR1 = #0001）→ OF=0 SF=1 ZF=0
+       LAD   GR0,#0007
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#0001
+       CPL   GR1,=#FFFF
+       JOV   FAIL
+       JMI   L3
+       JUMP  FAIL
+L3     JZE   FAIL
+       LAD   GR7,#0001
+       CPL   GR1,GR7
+       JNZ   FAIL
+
+; check 8: CPL GR1,GR2（GR1 = #0001、GR2 = #FFFF）→ OF=0 SF=1 ZF=0
+       LAD   GR0,#0008
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#0001
+       LAD   GR2,#FFFF
+       CPL   GR1,GR2
+       JOV   FAIL
+       JMI   L4
+       JUMP  FAIL
+L4     JZE   FAIL
+       LAD   GR7,#0001
+       CPL   GR1,GR7
+       JNZ   FAIL
+       LAD   GR7,#FFFF
+       CPL   GR2,GR7
+       JNZ   FAIL
+
+; check 9: CPA GR1,=#7FFF（GR1 = #8000）→ OF=0 SF=1 ZF=0
+       LAD   GR0,#0009
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#8000
+       CPA   GR1,=#7FFF
+       JOV   FAIL
+       JMI   L5
+       JUMP  FAIL
+L5     JZE   FAIL
+       LAD   GR7,#8000
+       CPL   GR1,GR7
+       JNZ   FAIL
+
+; check 10: CPA GR1,GR2（GR1 = #8000、GR2 = #7FFF）→ OF=0 SF=1 ZF=0
+       LAD   GR0,#000A
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#8000
+       LAD   GR2,#7FFF
+       CPA   GR1,GR2
+       JOV   FAIL
+       JMI   L6
+       JUMP  FAIL
+L6     JZE   FAIL
+       LAD   GR7,#8000
+       CPL   GR1,GR7
+       JNZ   FAIL
+       LAD   GR7,#7FFF
+       CPL   GR2,GR7
+       JNZ   FAIL
+
+; check 11: CPL GR1,=#7FFF（GR1 = #8000）→ OF=0 SF=0 ZF=0
+       LAD   GR0,#000B
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#8000
+       CPL   GR1,=#7FFF
+       JOV   FAIL
+       JMI   FAIL
+       JZE   FAIL
+       LAD   GR7,#8000
+       CPL   GR1,GR7
+       JNZ   FAIL
+
+; check 12: CPL GR1,GR2（GR1 = #8000、GR2 = #7FFF）→ OF=0 SF=0 ZF=0
+       LAD   GR0,#000C
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#8000
+       LAD   GR2,#7FFF
+       CPL   GR1,GR2
+       JOV   FAIL
+       JMI   FAIL
+       JZE   FAIL
+       LAD   GR7,#8000
+       CPL   GR1,GR7
+       JNZ   FAIL
+       LAD   GR7,#7FFF
+       CPL   GR2,GR7
+       JNZ   FAIL
+
+; check 13: CPA GR1,=#8000（GR1 = #7FFF）→ OF=0 SF=0 ZF=0
+       LAD   GR0,#000D
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#7FFF
+       CPA   GR1,=#8000
+       JOV   FAIL
+       JMI   FAIL
+       JZE   FAIL
+       LAD   GR7,#7FFF
+       CPL   GR1,GR7
+       JNZ   FAIL
+
+; check 14: CPA GR1,GR2（GR1 = #7FFF、GR2 = #8000）→ OF=0 SF=0 ZF=0
+       LAD   GR0,#000E
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#7FFF
+       LAD   GR2,#8000
+       CPA   GR1,GR2
+       JOV   FAIL
+       JMI   FAIL
+       JZE   FAIL
+       LAD   GR7,#7FFF
+       CPL   GR1,GR7
+       JNZ   FAIL
+       LAD   GR7,#8000
+       CPL   GR2,GR7
+       JNZ   FAIL
+
+; check 15: CPL GR1,=#8000（GR1 = #7FFF）→ OF=0 SF=1 ZF=0
+       LAD   GR0,#000F
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#7FFF
+       CPL   GR1,=#8000
+       JOV   FAIL
+       JMI   L7
+       JUMP  FAIL
+L7     JZE   FAIL
+       LAD   GR7,#7FFF
+       CPL   GR1,GR7
+       JNZ   FAIL
+
+; check 16: CPL GR1,GR2（GR1 = #7FFF、GR2 = #8000）→ OF=0 SF=1 ZF=0
+       LAD   GR0,#0010
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#7FFF
+       LAD   GR2,#8000
+       CPL   GR1,GR2
+       JOV   FAIL
+       JMI   L8
+       JUMP  FAIL
+L8     JZE   FAIL
+       LAD   GR7,#7FFF
+       CPL   GR1,GR7
+       JNZ   FAIL
+       LAD   GR7,#8000
+       CPL   GR2,GR7
+       JNZ   FAIL
+
+; check 17: CPA GR1,=#0005（GR1 = #0005）→ OF=0 SF=0 ZF=1
+       LAD   GR0,#0011
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#0005
+       CPA   GR1,=#0005
+       JOV   FAIL
+       JMI   FAIL
+       JZE   L9
+       JUMP  FAIL
+L9     LAD   GR7,#0005
+       CPL   GR1,GR7
+       JNZ   FAIL
+
+; check 18: CPA GR1,GR2（GR1 = #0005、GR2 = #0005）→ OF=0 SF=0 ZF=1
+       LAD   GR0,#0012
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#0005
+       LAD   GR2,#0005
+       CPA   GR1,GR2
+       JOV   FAIL
+       JMI   FAIL
+       JZE   L10
+       JUMP  FAIL
+L10    LAD   GR7,#0005
+       CPL   GR1,GR7
+       JNZ   FAIL
+       LAD   GR7,#0005
+       CPL   GR2,GR7
+       JNZ   FAIL
+
+; check 19: CPL GR1,=#0005（GR1 = #0005）→ OF=0 SF=0 ZF=1
+       LAD   GR0,#0013
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#0005
+       CPL   GR1,=#0005
+       JOV   FAIL
+       JMI   FAIL
+       JZE   L11
+       JUMP  FAIL
+L11    LAD   GR7,#0005
+       CPL   GR1,GR7
+       JNZ   FAIL
+
+; check 20: CPL GR1,GR2（GR1 = #0005、GR2 = #0005）→ OF=0 SF=0 ZF=1
+       LAD   GR0,#0014
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#0005
+       LAD   GR2,#0005
+       CPL   GR1,GR2
+       JOV   FAIL
+       JMI   FAIL
+       JZE   L12
+       JUMP  FAIL
+L12    LAD   GR7,#0005
+       CPL   GR1,GR7
+       JNZ   FAIL
+       LAD   GR7,#0005
+       CPL   GR2,GR7
+       JNZ   FAIL
+
+; check 21: CPA GR1,=#0000（GR1 = #0000）→ OF=0 SF=0 ZF=1
+       LAD   GR0,#0015
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#0000
+       CPA   GR1,=#0000
+       JOV   FAIL
+       JMI   FAIL
+       JZE   L13
+       JUMP  FAIL
+L13    LAD   GR7,#0000
+       CPL   GR1,GR7
+       JNZ   FAIL
+
+; check 22: CPA GR1,GR2（GR1 = #0000、GR2 = #0000）→ OF=0 SF=0 ZF=1
+       LAD   GR0,#0016
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#0000
+       LAD   GR2,#0000
+       CPA   GR1,GR2
+       JOV   FAIL
+       JMI   FAIL
+       JZE   L14
+       JUMP  FAIL
+L14    LAD   GR7,#0000
+       CPL   GR1,GR7
+       JNZ   FAIL
+       LAD   GR7,#0000
+       CPL   GR2,GR7
+       JNZ   FAIL
+
+; check 23: CPL GR1,=#0000（GR1 = #0000）→ OF=0 SF=0 ZF=1
+       LAD   GR0,#0017
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#0000
+       CPL   GR1,=#0000
+       JOV   FAIL
+       JMI   FAIL
+       JZE   L15
+       JUMP  FAIL
+L15    LAD   GR7,#0000
+       CPL   GR1,GR7
+       JNZ   FAIL
+
+; check 24: CPL GR1,GR2（GR1 = #0000、GR2 = #0000）→ OF=0 SF=0 ZF=1
+       LAD   GR0,#0018
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#0000
+       LAD   GR2,#0000
+       CPL   GR1,GR2
+       JOV   FAIL
+       JMI   FAIL
+       JZE   L16
+       JUMP  FAIL
+L16    LAD   GR7,#0000
+       CPL   GR1,GR7
+       JNZ   FAIL
+       LAD   GR7,#0000
+       CPL   GR2,GR7
+       JNZ   FAIL
+
+; check 25: CPA GR1,=#0003（GR1 = #0002）→ OF=0 SF=1 ZF=0
+       LAD   GR0,#0019
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#0002
+       CPA   GR1,=#0003
+       JOV   FAIL
+       JMI   L17
+       JUMP  FAIL
+L17    JZE   FAIL
+       LAD   GR7,#0002
+       CPL   GR1,GR7
+       JNZ   FAIL
+
+; check 26: CPA GR1,GR2（GR1 = #0002、GR2 = #0003）→ OF=0 SF=1 ZF=0
+       LAD   GR0,#001A
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#0002
+       LAD   GR2,#0003
+       CPA   GR1,GR2
+       JOV   FAIL
+       JMI   L18
+       JUMP  FAIL
+L18    JZE   FAIL
+       LAD   GR7,#0002
+       CPL   GR1,GR7
+       JNZ   FAIL
+       LAD   GR7,#0003
+       CPL   GR2,GR7
+       JNZ   FAIL
+
+; check 27: CPL GR1,=#0003（GR1 = #0002）→ OF=0 SF=1 ZF=0
+       LAD   GR0,#001B
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#0002
+       CPL   GR1,=#0003
+       JOV   FAIL
+       JMI   L19
+       JUMP  FAIL
+L19    JZE   FAIL
+       LAD   GR7,#0002
+       CPL   GR1,GR7
+       JNZ   FAIL
+
+; check 28: CPL GR1,GR2（GR1 = #0002、GR2 = #0003）→ OF=0 SF=1 ZF=0
+       LAD   GR0,#001C
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#0002
+       LAD   GR2,#0003
+       CPL   GR1,GR2
+       JOV   FAIL
+       JMI   L20
+       JUMP  FAIL
+L20    JZE   FAIL
+       LAD   GR7,#0002
+       CPL   GR1,GR7
+       JNZ   FAIL
+       LAD   GR7,#0003
+       CPL   GR2,GR7
+       JNZ   FAIL
+
+; check 29: CPA GR1,=#0002（GR1 = #0003）→ OF=0 SF=0 ZF=0
+       LAD   GR0,#001D
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#0003
+       CPA   GR1,=#0002
+       JOV   FAIL
+       JMI   FAIL
+       JZE   FAIL
+       LAD   GR7,#0003
+       CPL   GR1,GR7
+       JNZ   FAIL
+
+; check 30: CPA GR1,GR2（GR1 = #0003、GR2 = #0002）→ OF=0 SF=0 ZF=0
+       LAD   GR0,#001E
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#0003
+       LAD   GR2,#0002
+       CPA   GR1,GR2
+       JOV   FAIL
+       JMI   FAIL
+       JZE   FAIL
+       LAD   GR7,#0003
+       CPL   GR1,GR7
+       JNZ   FAIL
+       LAD   GR7,#0002
+       CPL   GR2,GR7
+       JNZ   FAIL
+
+; check 31: CPL GR1,=#0002（GR1 = #0003）→ OF=0 SF=0 ZF=0
+       LAD   GR0,#001F
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#0003
+       CPL   GR1,=#0002
+       JOV   FAIL
+       JMI   FAIL
+       JZE   FAIL
+       LAD   GR7,#0003
+       CPL   GR1,GR7
+       JNZ   FAIL
+
+; check 32: CPL GR1,GR2（GR1 = #0003、GR2 = #0002）→ OF=0 SF=0 ZF=0
+       LAD   GR0,#0020
+       LAD   GR5,#7FFF
+       LAD   GR6,#0001
+       ADDA  GR5,GR6
+       LAD   GR1,#0003
+       LAD   GR2,#0002
+       CPL   GR1,GR2
+       JOV   FAIL
+       JMI   FAIL
+       JZE   FAIL
+       LAD   GR7,#0003
+       CPL   GR1,GR7
+       JNZ   FAIL
+       LAD   GR7,#0002
+       CPL   GR2,GR7
+       JNZ   FAIL
+
+; すべての検査に通った。終了コード 0 で電源オフ
+       LAD   GR0,#0000
+       ST    GR0,#FF01
+
+; 失敗。GR0（検査の番号）を終了コードにして電源オフ
+FAIL   ST    GR0,#FF01
+
+; リテラル
+        END

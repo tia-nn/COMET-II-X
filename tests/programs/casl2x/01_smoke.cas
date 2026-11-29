@@ -1,0 +1,29 @@
+; 01_smoke: 最小のプログラム
+;
+; tests/programs/01_smoke.hex を CASL II/X で書き直したもの（docs/design/casl2x.md 5 章）。
+; アセンブルしてシミュレータで動かす。番地は元の .hex と違ってよい（リテラルは END の直前に置く）。
+;
+; LAD で値を作り、CPL と JNZ で確かめ、電源（#FF01）に書いて終える。
+; ほかのテストが使う検査の形（check、FAIL）そのものが動くことを確かめる。
+;
+; 終了コード: 0 は成功。それ以外は、失敗した検査の番号（下の「check n」）。
+; GR0 に検査の番号を置き、失敗したら FAIL で GR0 を電源（#FF01）に書く。GR5〜GR7 は検査の道具が使う。
+
+
+TEST    START
+        ORG   #0010
+
+; check 1: LAD GR1,7 で GR1 = #0007
+       LAD   GR0,#0001
+       LAD   GR1,#0007
+       LAD   GR7,#0007
+       CPL   GR1,GR7
+       JNZ   FAIL
+
+; すべての検査に通った。終了コード 0 で電源オフ
+       LAD   GR0,#0000
+       ST    GR0,#FF01
+
+; 失敗。GR0（検査の番号）を終了コードにして電源オフ
+FAIL   ST    GR0,#FF01
+        END
