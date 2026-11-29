@@ -1,21 +1,40 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
+import { EditorContext } from "../../hooks/useEditor";
 import { SimContext } from "../../hooks/useSim";
+import { type FakeEditorState, fakeEditor } from "../../stories/fakeEditor";
 import { type FakeState, fakeSim } from "../../stories/fakeSim";
 import { Header } from "./Header";
+import type { AppMode } from "./ScreenTabs";
 
-// 画面のデザインの段階 3 のヘッダーと、「状態表示のバリエーション」の段階 1 の状態。ファイルの欄はイメージのパネルに移した（frontend.md 1.4 節）。
-// 作り物の SimView で描く（docs/design/frontend.md 4.8 節）。押せるボタンは状態から決まる（frontend.md 3.3 節）。
-type Args = { state: FakeState };
+// 画面のデザインの段階 3 のヘッダー（実行の画面）と段階 4a のヘッダー（エディタの画面）。
+// 実行の画面の状態は「状態表示のバリエーション」の段階 1 の状態。ファイルの欄はイメージのパネルに移した（frontend.md 1.4 節）。
+// 作り物の SimView と EditorView で描く（docs/design/frontend.md 4.8 節）。押せるボタンは状態から決まる（frontend.md 3.3 節）。
+// 画面の切り替えのタブを押すと、story の中でモードが変わる。
+type Args = { state: FakeState; mode: AppMode; editor: FakeEditorState };
+
+function HeaderWithMode({ state, mode: initialMode, editor }: Args) {
+  const [mode, setMode] = useState(initialMode);
+  return (
+    <SimContext value={fakeSim(state)}>
+      <EditorContext value={fakeEditor(editor)}>
+        <Header mode={mode} onModeChange={setMode} />
+      </EditorContext>
+    </SimContext>
+  );
+}
 
 const meta = {
   title: "Header/Header",
   parameters: { layout: "fullscreen" },
-  args: { state: { fileName: "add.mem", instructionCount: 5, speed: "1000" } },
-  render: ({ state }) => (
-    <SimContext value={fakeSim(state)}>
-      <Header />
-    </SimContext>
-  ),
+  args: {
+    state: { fileName: "add.mem", instructionCount: 5, speed: "1000" },
+    mode: "run",
+    editor: { fileName: "tick.cas" },
+  },
+  argTypes: { mode: { control: "inline-radio", options: ["run", "editor"] } },
+  // mode の値を変えたら描き直す
+  render: (args) => <HeaderWithMode key={args.mode} {...args} />,
 } satisfies Meta<Args>;
 
 export default meta;
@@ -44,4 +63,27 @@ export const PowerOffSuccess: Story = {
 
 export const PowerOffFailure: Story = {
   args: { state: { fileName: "add.mem", haltReason: 1, exitCode: 3, instructionCount: 41, speed: "1000" } },
+};
+
+// 開いた直後: 名前は untitled.cas
+export const EditorUntitled: Story = {
+  args: { mode: "editor", editor: {} },
+};
+
+// エディタの画面: 保存済みの tick.cas
+export const EditorSaved: Story = {
+  args: { mode: "editor" },
+};
+
+// デザインと同じ: エディタの画面で、tick.cas に保存していない変更がある
+export const EditorDirty: Story = {
+  args: { mode: "editor", editor: { fileName: "tick.cas", dirty: true } },
+};
+
+// 長い名前は … で省略し、未保存の印は残す
+export const EditorLongName: Story = {
+  args: {
+    mode: "editor",
+    editor: { fileName: "interrupt-timer-and-display.cas", dirty: true },
+  },
 };

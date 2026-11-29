@@ -1,19 +1,30 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Screen } from "./App";
+import { fn } from "storybook/test";
+import { type AppMode, Screen } from "./App";
+import { EditorContext } from "./hooks/useEditor";
 import { SimContext } from "./hooks/useSim";
+import { type FakeEditorState, fakeEditor } from "./stories/fakeEditor";
 import { type FakeState, fakeSim } from "./stories/fakeSim";
 
 // 画面全体。App は SimController（コア）を作るので、story ではその中身の Screen を、
 // 作り物の SimView と SimActions で描く（docs/design/frontend.md 4.1 節）。
-type Args = { state: FakeState };
+type Args = { state: FakeState; mode: AppMode; onModeChange: (mode: AppMode) => void; editor: FakeEditorState };
 
 const meta = {
   title: "App",
   parameters: { layout: "fullscreen" },
-  args: { state: {} },
-  render: ({ state }) => (
+  args: {
+    state: {},
+    mode: "run",
+    onModeChange: fn(),
+    editor: { fileName: "tick.cas" },
+  },
+  argTypes: { mode: { control: "inline-radio", options: ["run", "editor"] } },
+  render: ({ state, mode, onModeChange, editor }) => (
     <SimContext value={fakeSim(state)}>
-      <Screen />
+      <EditorContext value={fakeEditor(editor)}>
+        <Screen mode={mode} onModeChange={onModeChange} />
+      </EditorContext>
     </SimContext>
   ),
 } satisfies Meta<Args>;
@@ -36,4 +47,9 @@ export const Running: Story = {
 
 export const PowerOff: Story = {
   args: { state: { fileName: "add.mem", haltReason: 1, exitCode: 0, instructionCount: 8 } },
+};
+
+// エディタの画面（中身はまだなく、ヘッダーだけ）
+export const Editor: Story = {
+  args: { mode: "editor" },
 };

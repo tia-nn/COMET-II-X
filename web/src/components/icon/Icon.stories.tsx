@@ -1,13 +1,18 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ComponentType } from "react";
 import { twMerge } from "tailwind-merge";
+import { AssembleIcon } from "./AssembleIcon";
+import { EditorScreenIcon } from "./EditorScreenIcon";
 import { FileIcon } from "./FileIcon";
 import type { IconProps } from "./Icon";
 import { Icon } from "./Icon";
+import { NewFileIcon } from "./NewFileIcon";
 import { OpenIcon } from "./OpenIcon";
 import { PauseIcon } from "./PauseIcon";
 import { ResetIcon } from "./ResetIcon";
 import { RunIcon } from "./RunIcon";
+import { RunScreenIcon } from "./RunScreenIcon";
+import { SaveIcon } from "./SaveIcon";
 import { StepIcon } from "./StepIcon";
 
 // icon/ のアイコンを全部並べる。アイコンを足したら、ここの icons にも足す。
@@ -19,6 +24,11 @@ const icons: { name: string; Component: ComponentType<IconProps> }[] = [
   { name: "RunIcon", Component: RunIcon },
   { name: "PauseIcon", Component: PauseIcon },
   { name: "ResetIcon", Component: ResetIcon },
+  { name: "EditorScreenIcon", Component: EditorScreenIcon },
+  { name: "RunScreenIcon", Component: RunScreenIcon },
+  { name: "NewFileIcon", Component: NewFileIcon },
+  { name: "SaveIcon", Component: SaveIcon },
+  { name: "AssembleIcon", Component: AssembleIcon },
 ];
 
 const meta = {

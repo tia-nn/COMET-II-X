@@ -1,13 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
 import { Header } from "./components/header/Header";
+import type { AppMode } from "./components/header/ScreenTabs";
 import { ImagePanel } from "./components/image/ImagePanel";
 import { MemoryPanel } from "./components/memory/MemoryPanel";
 import { type FocusedRegister, RegisterPanel } from "./components/RegisterPanel";
 import { TracePanel } from "./components/trace/TracePanel";
+import { confirmDiscardInBrowser, downloadInBrowser, EditorController } from "./editor/EditorController";
+import { type Editor, EditorContext } from "./hooks/useEditor";
 import { type Sim, SimContext } from "./hooks/useSim";
 import { SimController } from "./sim/SimController";
 
 // 画面の土台。SimController を 1 つ作り、SimView と SimActions として Context で配る（docs/design/frontend.md 4.3 節）。
+// エディタのソースも同じく、EditorController を 1 つ作って EditorView と EditorActions として配る（1.5 節）。
 export function App() {
   const [controller] = useState(() => new SimController(alertRunError));
   // StrictMode はマウント、アンマウント、マウントを続けて行うので、マウントのたびに動かせる状態に戻す
@@ -16,9 +20,15 @@ export function App() {
     return () => controller.dispose();
   }, [controller]);
   const sim = useMemo<Sim>(() => ({ view: controller, actions: controller }), [controller]);
+  const [editorController] = useState(() => new EditorController({ confirmDiscard: confirmDiscardInBrowser, download: downloadInBrowser }));
+  const editor = useMemo<Editor>(() => ({ view: editorController, actions: editorController }), [editorController]);
+  // 実行モードとエディタモードのどちらの画面を出すか。開いたときは実行モード
+  const [mode, setMode] = useState<AppMode>("run");
   return (
     <SimContext value={sim}>
-      <Screen />
+      <EditorContext value={editor}>
+        <Screen mode={mode} onModeChange={setMode} />
+      </EditorContext>
     </SimContext>
   );
 }
@@ -30,14 +40,30 @@ function alertRunError(e: unknown) {
   alert(`実行中に想定外の誤りが起きたので、一時停止しました。\n\n${message}`);
 }
 
-// 画面の中身。SimContext から読む（story では作り物の SimView を入れる）。
+export type { AppMode };
+
+type ScreenProps = {
+  mode: AppMode;
+  /** モードを切り替える。ヘッダーの画面の切り替えに渡す */
+  onModeChange: (mode: AppMode) => void;
+};
+
+// 画面の中身。SimContext と EditorContext から読む（story では作り物を入れる）。
 // パネルは docs/design/frontend.md 4.2 節の components/ に足していく。
-export function Screen() {
+export function Screen({ mode, onModeChange }: ScreenProps) {
   // フォーカスしているレジスタ。レジスタのパネルとメモリのパネル（PR へ、SP へ）で分け合う
   const [focused, setFocused] = useState<FocusedRegister | undefined>(undefined);
+  // エディタの画面はまだない
+  if (mode === "editor") {
+    return (
+      <div className="min-h-screen">
+        <Header mode={mode} onModeChange={onModeChange} />
+      </div>
+    );
+  }
   return (
     <div className="min-h-screen">
-      <Header />
+      <Header mode={mode} onModeChange={onModeChange} />
       <main className="mx-auto flex max-w-360 flex-col gap-4 p-5">
         {/* パネルの並び。幅が足りなければ折り返す */}
         <div className="flex flex-wrap items-start gap-4">
