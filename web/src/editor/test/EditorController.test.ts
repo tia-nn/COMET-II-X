@@ -1,4 +1,4 @@
-// EditorController（docs/design/frontend.md 1.5 節）: エディタのソース、ファイルの名前、保存していない変更。
+// EditorController（docs/design/frontend.md 5.3 節）: エディタのソース、ファイルの名前、保存していない変更。
 // 確認の窓とダウンロードは作り物に差し替える。
 import { describe, expect, it, vi } from "vitest";
 import { EditorController, UNTITLED_FILE_NAME } from "../EditorController";

@@ -3,7 +3,7 @@ import { SimContext } from "../../hooks/useSim";
 import { type FakeState, fakeSim } from "../../stories/fakeSim";
 import { TracePanel } from "./TracePanel";
 
-// 画面のデザインの段階 3 の「トレース」。作り物の SimView のトレースで描く（docs/design/frontend.md 4.8 節）。
+// 画面のデザインの段階 3 の「トレース」。作り物の SimView のトレースで描く（docs/design/frontend.md 7.2 節）。
 // 「命令」欄はコアの WebTools.disassemble で、「更新」欄は 1 つ前の命令の行と比べて作る。
 type Args = { state: FakeState };
 

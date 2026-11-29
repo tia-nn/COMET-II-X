@@ -42,7 +42,7 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
 
-      # フロントエンドの依存はweb/package.jsonに分けてある（docs/design/frontend.md 4.2節）
+      # フロントエンドの依存はweb/package.jsonに分けてある（docs/design/frontend.md 2.2節）
       - name: Install web dependencies
         run: npm ci --prefix web
 

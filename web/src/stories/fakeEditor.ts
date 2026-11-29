@@ -1,4 +1,4 @@
-// story から使う作り物の EditorView と EditorActions（docs/design/frontend.md 1.5 節、4.8 節）。
+// story から使う作り物の EditorView と EditorActions（docs/design/frontend.md 5.3 節、7.2 節）。
 // 決まった状態を描くためのもの。操作は記録するだけで、状態は変えない。本筋のコードからは import しない。
 
 import { fn } from "storybook/test";

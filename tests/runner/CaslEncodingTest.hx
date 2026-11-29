@@ -21,7 +21,7 @@ private typedef Case = {
 }
 
 /**
-	命令のエンコードと、シミュレータの `Decoder` との突き合わせ（docs/design/casl2x.md 3.6 節）。
+	命令のエンコードと、シミュレータの `Decoder` との突き合わせ（docs/design/casl2x.md 5.3 節）。
 
 	命令の表は、アセンブラの表を読まず、ここで書き起こす。基準:
 	- 全体の仕様 2.4 節 参考 1（IPA の命令の OP と構成。第 1 ワードは OP、r/r1、x/r2 の順に 8、4、4 ビット）

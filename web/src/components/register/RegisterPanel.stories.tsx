@@ -1,18 +1,18 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { SimContext } from "../hooks/useSim";
-import { type FakeState, fakeSim } from "../stories/fakeSim";
+import { SimContext } from "../../hooks/useSim";
+import { type FakeState, fakeSim } from "../../stories/fakeSim";
 import { type FocusedRegister, RegisterPanel } from "./RegisterPanel";
 
 // 画面のデザインの段階 3 の「レジスタ」と、コンポーネント集の「レジスタ」の状態。
-// 作り物の SimView で描く（docs/design/frontend.md 4.8 節）。
-// 変わった値は、トレースの最新の命令の行と 1 つ前の命令の行を比べて決まる（docs/design/frontend.md 1.4 節）。
+// 作り物の SimView で描く（docs/design/frontend.md 7.2 節）。
+// 変わった値は、トレースの最新の命令の行と 1 つ前の命令の行を比べて決まる（docs/design/frontend.md 4.2 節）。
 // focused は、メモリのパネルで「PR へ」「SP へ」を押した状態。
 type Args = { state: FakeState; focused?: FocusedRegister };
 
 const GR0 = "0000,0000,0000,0000,0000,0000,0000,0000";
 
 const meta = {
-  title: "Panels/RegisterPanel",
+  title: "Register/RegisterPanel",
   args: { state: {} },
   argTypes: { focused: { control: "inline-radio", options: [undefined, "PR", "SP"] } },
   render: ({ state, focused }) => (

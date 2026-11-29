@@ -1,4 +1,4 @@
-// 実行の制御（docs/design/frontend.md 2 章、3 章、4.1 節、4.3 節）。React に依存しない。
+// 実行の制御（docs/design/frontend.md 2.1 節、2.3 節、3 章）。React に依存しない。
 // Machine、開いたイメージの文字列、ブレークポイント、トレースのリングバッファ、実行の状態を持ち、
 // 画面には SimView（読むもの）と SimActions（操作）として見せる。
 
@@ -29,7 +29,7 @@ export type LoadError = {
   message: string;
 };
 
-/** 画面が読むもの（4.1 節）。版の番号が変わったら読み直す。 */
+/** 画面が読むもの（2.1 節）。版の番号が変わったら読み直す。 */
 export interface SimView {
   /** 状態が変わったら listener を呼ぶ。戻り値で購読を外す。 */
   subscribe(listener: () => void): () => void;
@@ -55,7 +55,7 @@ export interface SimView {
   getControlRegistersBeforeLatest(): ControlRegisters | undefined;
 }
 
-/** 画面からの操作（4.1 節）。 */
+/** 画面からの操作（2.1 節）。 */
 export interface SimActions {
   /** イメージを開く。形式の誤りなら、ほかの状態を変えずに getLoadError() に残す。 */
   open(fileName: string, text: string): void;
@@ -70,7 +70,7 @@ export interface SimActions {
   toggleBreakpoint(address: number): void;
 }
 
-/** トレースのリングバッファの行の数（3.5 節）。 */
+/** トレースのリングバッファの行の数（3.6 節）。 */
 const TRACE_CAPACITY = 10_000;
 /** 1 回の run() か、ブレークポイントを見ながらの step() の繰り返しで進める命令の数の上限。 */
 const CHUNK = 10_000;
@@ -95,7 +95,7 @@ export class SimController implements SimView, SimActions {
   private imageText: string | undefined;
   private loadError: LoadError | undefined;
   private breakpoints: ReadonlySet<number> = new Set();
-  /** 実行を始めた最初の 1 命令はブレークポイントを見ない（2 章）。 */
+  /** 実行を始めた最初の 1 命令はブレークポイントを見ない（3.5 節）。 */
   private skipBreakpoint = false;
   private active = false;
   /** 最新の命令の行かトラップの行を出した時点と、その 1 つ前の行を出した時点の制御レジスタ。 */
@@ -122,7 +122,7 @@ export class SimController implements SimView, SimActions {
     });
   }
 
-  /** ループを止めてトレースのリスナーを外す（4.3 節）。App のアンマウントで呼ぶ。 */
+  /** ループを止めてトレースのリスナーを外す（2.3 節）。App のアンマウントで呼ぶ。 */
   dispose(): void {
     if (!this.active) {
       return;

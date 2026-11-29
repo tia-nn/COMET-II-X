@@ -9,14 +9,14 @@ typedef Diagnostic = {
 	/** 1 から数えた行番号。ファイルに結び付かないエラーは 0。 **/
 	final line:Int;
 
-	/** 問題のある項の先頭の列。1 から、Unicode の符号位置で数える。分からなければ 0。 **/
+	/** 問題のある項の先頭の列。1 から、Unicode の符号位置で数える（タブも 1 文字）。分からなければ 0。 **/
 	final column:Int;
 
 	/** 日本語の文。 **/
 	final message:String;
 }
 
-/** エラーを集める。例外は投げず、見つけたものをすべて溜めて返す（docs/design/casl2x.md 2.2 節）。 **/
+/** エラーを集める。例外は投げず、見つけたものをすべて溜めて返す（docs/design/casl2x.md 4.1 節）。 **/
 class Diagnostics {
 	final list:Array<Diagnostic>;
 

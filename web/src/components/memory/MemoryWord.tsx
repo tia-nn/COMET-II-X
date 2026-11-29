@@ -2,7 +2,7 @@ import { twMerge } from "tailwind-merge";
 import { hexWord } from "../../sim/format";
 
 // メモリの 1 ワードの値（画面のデザインの「コンポーネント集」の「メモリのセル」）。
-// メモリのダンプとスタックで使う。強調は枠と地の 2 つに分ける（docs/design/frontend.md 1.4 節）。
+// メモリのダンプとスタックで使う。強調は枠と地の 2 つに分ける（docs/design/frontend.md 4.3 節）。
 // - 枠: PR の命令と SP の番地は blue-600。それ以外で直前の書き込みなら orange-700。
 // - 地と文字: 「PR へ」「SP へ」で追っているレジスタの番地なら blue。それ以外で直前の書き込みなら orange。
 // - ベクタ表（段階 2 から）は、ほかのどの強調でもないときだけ、地を blue-50 にし、0 でない値を blue-900 にする（優先がいちばん低い）。

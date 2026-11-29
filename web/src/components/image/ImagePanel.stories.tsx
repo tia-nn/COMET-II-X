@@ -3,8 +3,8 @@ import { SimContext } from "../../hooks/useSim";
 import { type FakeState, fakeSim } from "../../stories/fakeSim";
 import { ImagePanel } from "./ImagePanel";
 
-// 画面のデザインの段階 3 の「イメージ（$readmemh）」。見出しの下にファイルの欄がある（docs/design/frontend.md 1.4 節）。
-// 作り物の SimView で描く（frontend.md 4.8 節）。
+// 画面のデザインの段階 3 の「イメージ（$readmemh）」。見出しの下にファイルの欄がある（docs/design/frontend.md 4.5 節）。
+// 作り物の SimView で描く（frontend.md 7.2 節）。
 // 行の番地はコアの WebTools.imageLineAddresses で決まる。PR の命令の長さは、作り物のメモリの PR のワードで決まる。
 type Args = { state: FakeState };
 
@@ -114,7 +114,7 @@ export const SelfModified: Story = {
   },
 };
 
-// 開けなかったファイル: ファイルの欄に開けなかった名前を誤りの見た目で出す。中身は前のファイルのまま（frontend.md 1.4 節、3.3 節）
+// 開けなかったファイル: ファイルの欄に開けなかった名前を誤りの見た目で出す。中身は前のファイルのまま（frontend.md 4.5 節、3.3 節）
 export const FileInvalid: Story = {
   args: {
     state: {

@@ -11,8 +11,8 @@ import utest.Test;
 	期待値の基準:
 	- リセット時の状態: CPU 仕様 5.7 節。電源オフと終了コード: CPU 仕様 5.6 節。
 	- 段階 2 では不正命令は停止せず、ベクタ 0 番のトラップになる（CPU 仕様 2.4 節、5.6 節）。停止は電源オフだけ（シミュレータ仕様 2.2 節）。
-	- `step()` と `run()` はステップで数える。1 ステップは命令 1 つ（`SVC` は進入まで含む）か、フォールトでの進入 1 回（docs/design/simulator.md 5.8.2 節）。
-	- API の約束（戻り値、停止の理由の番号、`getVTB` などの範囲）: `Machine` のドキュメントコメントと docs/design/simulator.md 5.8.5 節。
+	- `step()` と `run()` はステップで数える。1 ステップは命令 1 つ（`SVC` は進入まで含む）か、フォールトでの進入 1 回（docs/design/simulator.md 3.5 節）。
+	- API の約束（戻り値、停止の理由の番号、`getVTB` などの範囲）: `Machine` のドキュメントコメントと docs/design/simulator.md 2 章。
 
 	メモリには `Bus` へ直接書く（`loadImage` のテストは LoadImageTest）。
 	`getInstructionCount`、`setTraceListener` のテストは、実装されてから足す。

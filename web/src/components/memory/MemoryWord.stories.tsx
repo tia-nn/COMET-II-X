@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { MemoryWord } from "./MemoryWord";
 
-// 画面のデザインの「コンポーネント集」の「メモリのセル」。強調の組み合わせごとの見た目（docs/design/frontend.md 1.4 節）。
+// 画面のデザインの「コンポーネント集」の「メモリのセル」。強調の組み合わせごとの見た目（docs/design/frontend.md 4.3 節）。
 // 枠: PR の命令と SP は青、直前の書き込みはオレンジ。地: 追っているレジスタは青、直前の書き込みはオレンジ。
 const meta = {
   title: "Memory/MemoryWord",

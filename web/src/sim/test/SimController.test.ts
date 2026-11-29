@@ -1,4 +1,4 @@
-// SimController（docs/design/frontend.md 2 章 ブレークポイント、3 章 実行の制御、4.1 節、4.3 節）。
+// SimController（docs/design/frontend.md 2.1 節、2.3 節、3 章 実行の制御、3.5 節 ブレークポイント）。
 // コアは本物の Machine（sim/dist/ の出力）を使い、requestAnimationFrame だけを差し替えてフレームを手で進める。
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SimController } from "../SimController";
@@ -46,7 +46,7 @@ FF00 // 0010: 不正命令
 FF01
 `;
 
-/** ベクタ 0 が不正命令そのものを指す。命令が 1 つも完了しないまま、フォールトへの進入が続く（docs/design/simulator.md 5.8.2 節）。 */
+/** ベクタ 0 が不正命令そのものを指す。命令が 1 つも完了しないまま、フォールトへの進入が続く（docs/design/simulator.md 3.5 節）。 */
 const FAULT_LOOP = `
 @0000
 0010 // 0000: ベクタ 0（不正命令）
@@ -503,7 +503,7 @@ describe("実行（3.2 節、3.3 節）", () => {
       expect(frames.pending).toBe(0);
     });
 
-    it("命令が完了しないフォールトの繰り返しでも、ステップで数えて進め、ループを続ける（docs/design/simulator.md 5.8.2 節）", () => {
+    it("命令が完了しないフォールトの繰り返しでも、ステップで数えて進め、ループを続ける（docs/design/simulator.md 3.5 節）", () => {
       sim.open("fault-loop.hex", FAULT_LOOP);
       startRun("1000");
       advance(10);
@@ -593,7 +593,7 @@ describe("速さの変更（3.2 節、3.3 節）", () => {
   });
 });
 
-describe("ブレークポイント（2 章）", () => {
+describe("ブレークポイント（3.5 節）", () => {
   it("置いて、もう一度で外す", () => {
     sim.toggleBreakpoint(0x0012);
     expect([...sim.getBreakpoints()]).toEqual([0x0012]);
@@ -694,7 +694,7 @@ describe("ブレークポイント（2 章）", () => {
   });
 });
 
-describe("トレース（3.5 節）", () => {
+describe("トレース（3.6 節）", () => {
   it("命令ごとに 1 行を、コアから受け取った文字列のまま持つ", () => {
     sim.open("store.hex", STORE);
     sim.step();
@@ -883,7 +883,7 @@ describe("想定外の例外（3.2 節）", () => {
   });
 });
 
-describe("dispose と activate（4.3 節）", () => {
+describe("dispose と activate（2.3 節）", () => {
   it("dispose でループを止める", () => {
     sim.open("counter.hex", COUNTER);
     startRun("1000");
@@ -938,7 +938,7 @@ D000
 FF01
 `;
 
-describe("最新のステップの前の制御レジスタ（frontend.md 1.4 節）", () => {
+describe("最新のステップの前の制御レジスタ（frontend.md 4.2 節）", () => {
   it("リセットの直後と、最初のステップの後は、比べる行がないので undefined", () => {
     sim.open("stc.hex", STC);
     expect(sim.getControlRegistersBeforeLatest()).toBeUndefined();

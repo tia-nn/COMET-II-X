@@ -15,7 +15,7 @@ import utest.Test;
 	- メモリマップと装置: CPU 仕様 5.2 節、5.6 節。リセット時の状態: CPU 仕様 5.7 節。
 	- 不正命令: CPU 仕様 6.2 節。段階 2 からはベクタ 0 番のフォールト（CPU 仕様 2.4 節）。命令としては状態を何も変えず、トラップへ進入する。
 	  付随情報は命令の第 1 ワード。第 1 ワードの番地が装置の領域なら 0。
-	- `step()` の結果の形: docs/design/simulator.md 5.8.1 節。
+	- `step()` の結果の形: docs/design/simulator.md 3.5 節。
 	段階 2 で足した命令（`LDC`、`STC`、`IRET`、`SVC`）、特権、トラップへの進入は TrapTest で確かめる。
 **/
 class CpuTest extends Test {

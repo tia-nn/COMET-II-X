@@ -3,7 +3,7 @@ import { twMerge } from "tailwind-merge";
 
 // 文字の入力欄（画面のデザインの「コンポーネント集」の「入力と表示の欄」の番地の欄）。高さ 32px。
 // 左に名前を付けた input。値の解釈はしない。読めない値のときは、使う側が invalid を渡す
-// （docs/design/frontend.md 1.4 節。誤りは orange-700 の枠と orange-50 の地）。
+// （docs/design/frontend.md 4.3 節。誤りは orange-700 の枠と orange-50 の地）。
 
 export type TextInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "value" | "onChange" | "className"> & {
   /** 欄の左に出す名前（例: 「番地」）。読み上げにも使う。 */

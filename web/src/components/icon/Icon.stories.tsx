@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ComponentType } from "react";
 import { twMerge } from "tailwind-merge";
-import { AssembleIcon } from "./AssembleIcon";
 import { EditorScreenIcon } from "./EditorScreenIcon";
 import { FileIcon } from "./FileIcon";
 import type { IconProps } from "./Icon";
 import { Icon } from "./Icon";
+import { LoadFromEditorIcon } from "./LoadFromEditorIcon";
 import { NewFileIcon } from "./NewFileIcon";
 import { OpenIcon } from "./OpenIcon";
 import { PauseIcon } from "./PauseIcon";
@@ -28,7 +28,7 @@ const icons: { name: string; Component: ComponentType<IconProps> }[] = [
   { name: "RunScreenIcon", Component: RunScreenIcon },
   { name: "NewFileIcon", Component: NewFileIcon },
   { name: "SaveIcon", Component: SaveIcon },
-  { name: "AssembleIcon", Component: AssembleIcon },
+  { name: "LoadFromEditorIcon", Component: LoadFromEditorIcon },
 ];
 
 const meta = {

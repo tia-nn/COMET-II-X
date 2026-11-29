@@ -3,15 +3,15 @@ import { Header } from "./components/header/Header";
 import type { AppMode } from "./components/header/ScreenTabs";
 import { ImagePanel } from "./components/image/ImagePanel";
 import { MemoryPanel } from "./components/memory/MemoryPanel";
-import { type FocusedRegister, RegisterPanel } from "./components/RegisterPanel";
+import { type FocusedRegister, RegisterPanel } from "./components/register/RegisterPanel";
 import { TracePanel } from "./components/trace/TracePanel";
 import { confirmDiscardInBrowser, downloadInBrowser, EditorController } from "./editor/EditorController";
 import { type Editor, EditorContext } from "./hooks/useEditor";
 import { type Sim, SimContext } from "./hooks/useSim";
 import { SimController } from "./sim/SimController";
 
-// 画面の土台。SimController を 1 つ作り、SimView と SimActions として Context で配る（docs/design/frontend.md 4.3 節）。
-// エディタのソースも同じく、EditorController を 1 つ作って EditorView と EditorActions として配る（1.5 節）。
+// 画面の土台。SimController を 1 つ作り、SimView と SimActions として Context で配る（docs/design/frontend.md 2.3 節）。
+// エディタのソースも同じく、EditorController を 1 つ作って EditorView と EditorActions として配る（5.3 節）。
 export function App() {
   const [controller] = useState(() => new SimController(alertRunError));
   // StrictMode はマウント、アンマウント、マウントを続けて行うので、マウントのたびに動かせる状態に戻す
@@ -49,7 +49,7 @@ type ScreenProps = {
 };
 
 // 画面の中身。SimContext と EditorContext から読む（story では作り物を入れる）。
-// パネルは docs/design/frontend.md 4.2 節の components/ に足していく。
+// パネルは docs/design/frontend.md 2.2 節の components/ に足していく。
 export function Screen({ mode, onModeChange }: ScreenProps) {
   // フォーカスしているレジスタ。レジスタのパネルとメモリのパネル（PR へ、SP へ）で分け合う
   const [focused, setFocused] = useState<FocusedRegister | undefined>(undefined);

@@ -2,17 +2,19 @@ import { useCallback, useLayoutEffect, useMemo, useRef } from "react";
 import { useSim } from "../../hooks/useSim";
 import { imageLineAddresses, imageLines, imageWordValue, lastLineOfAddress } from "../../sim/image";
 import { instructionLength } from "../../sim/instruction";
-import { FileInput } from "../common/FileInput";
+import { FileInput } from "./FileInput";
+import { LoadFromEditorIcon } from "../icon/LoadFromEditorIcon";
 import { IMAGE_LINE_HEIGHT, ImageLine } from "./ImageLine";
 
 // イメージのパネル（画面のデザインの段階 3 の「イメージ（$readmemh）」）。
-// 見出しの下にファイルの欄を置き、開いたファイルの名前と「開く」を出す（docs/design/frontend.md 1.4 節）。
-// 開いたイメージの文字列を 1 行ずつ出し、行の左を押すとブレークポイントを置くか外す（docs/design/frontend.md 2 章）。
+// 見出しの下にファイルの欄を置き、開いたファイルの名前と「開く」を出す（docs/design/frontend.md 4.5 節）。
+// 「開く」の右に「エディタから読み込む」を置く（5.4 節）。自動のアセンブルはまだないので、今はいつも押せない。
+// 開いたイメージの文字列を 1 行ずつ出し、行の左を押すとブレークポイントを置くか外す（docs/design/frontend.md 3.5 節）。
 // - 行の番地は WebTools.imageLineAddresses で決める（docs/design/simulator.md 2.1 節）。同じ番地の行が複数あれば、
 //   ブレークポイントの印と PR の強調はそのすべてに出る。
 // - 箱の高さを決めて縦にスクロールする。PR が変わってその行が見えている範囲から出たら、
-//   その行が上から 1/3 あたりに来るまでスクロールする（docs/design/frontend.md 1.4 節）。
-// - その番地を書く最後の行の値が今のメモリと違えば、行に今の値を添える。後の行に上書きされた行は薄くする（1.4 節）。
+//   その行が上から 1/3 あたりに来るまでスクロールする（docs/design/frontend.md 4.5 節）。
+// - その番地を書く最後の行の値が今のメモリと違えば、行に今の値を添える。後の行に上書きされた行は薄くする（4.5 節）。
 //   比べるのは描くたびに、番地のある行の数だけ peekMemory で読む。
 // - まだ何も開いていなければ、案内の文を出す。
 // 値は SimContext の SimView から読み、開くとブレークポイントの切り替えは SimActions に渡す。中の行（ImageLine）は props で受け取る。
@@ -63,6 +65,14 @@ export function ImagePanel() {
               (text) => actions.open(file.name, text),
               (e: unknown) => console.error(e),
             );
+          }}
+          extraButton={{
+            label: "エディタから読み込む",
+            icon: <LoadFromEditorIcon />,
+            // 自動のアセンブルを作るまでは押せない（docs/design/frontend.md 5.5 節）
+            onClick: () => {},
+            disabled: true,
+            title: "エディタのアセンブルはまだありません",
           }}
         />
       </div>

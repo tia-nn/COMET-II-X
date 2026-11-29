@@ -4,7 +4,7 @@ import { fn } from "storybook/test";
 import { TextInput } from "./TextInput";
 
 // 画面のデザインの「コンポーネント集」の「入力と表示の欄」の番地の欄に合わせる。
-// 誤りの見た目は docs/design/frontend.md 1.4 節。
+// 誤りの見た目は docs/design/frontend.md 4.3 節。
 
 const meta = {
   title: "Common/TextInput",

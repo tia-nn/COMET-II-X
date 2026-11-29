@@ -1,4 +1,4 @@
-// トレースの行の解析（docs/design/frontend.md 4.4 節、シミュレータ仕様 2 章）。
+// トレースの行の解析（docs/design/frontend.md 3.6 節、シミュレータ仕様 2 章）。
 import { describe, expect, it } from "vitest";
 import { TraceBuffer } from "../TraceBuffer";
 import {
@@ -63,7 +63,7 @@ describe("parseTraceLine", () => {
   });
 });
 
-// 直前の書き込み（docs/design/frontend.md 1.4 節、3.5 節）
+// 直前の書き込み（docs/design/frontend.md 4.3 節、4.4 節、3.6 節）
 describe("latestWrites", () => {
   const entry = "TRAP V=04 PR=0040 SP=CFFC FR=00 MW=CFFF:E000,CFFE:0010,CFFD:0104,CFFC:0001";
 
@@ -105,7 +105,7 @@ describe("latestWrites", () => {
   });
 });
 
-// 「更新」欄（docs/design/frontend.md 3.5 節、4.4 節）
+// 「更新」欄（docs/design/frontend.md 3.6 節）
 describe("instructionUpdates", () => {
   function inst(line: string): InstructionLine {
     const parsed = parseTraceLine(line);
@@ -270,7 +270,7 @@ describe("vectorName", () => {
   });
 });
 
-// 最新のステップを実行する前の状態（レジスタのパネルの強調。docs/design/frontend.md 1.4 節）
+// 最新のステップを実行する前の状態（レジスタのパネルの強調。docs/design/frontend.md 4.2 節）
 describe("stateBeforeLatest", () => {
   const G1 = "0001,0000,0000,0000,0000,0000,0000,0000";
   const G2 = "0002,0000,0000,0000,0000,0000,0000,0000";

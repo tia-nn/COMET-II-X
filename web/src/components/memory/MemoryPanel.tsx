@@ -6,7 +6,7 @@ import { latestWrites } from "../../sim/trace";
 import { Button } from "../common/Button";
 import { TextInput } from "../common/TextInput";
 import { ToggleButton } from "../common/ToggleButton";
-import type { FocusedRegister } from "../RegisterPanel";
+import type { FocusedRegister } from "../register/RegisterPanel";
 import { DeviceRegisters } from "./DeviceRegisters";
 import { DUMP_COLUMNS, DUMP_ROW_HEIGHT, type DumpRow, MemoryDump } from "./MemoryDump";
 import { MemoryLegend } from "./MemoryLegend";
@@ -14,8 +14,8 @@ import { STACK_WORDS, type StackWord, StackView } from "./StackView";
 
 // メモリのパネル（画面のデザインの段階 3 の「メモリ」）。
 // 上に番地の欄、「PR へ」「SP へ」、強調の凡例。中にメモリのダンプ。下にスタックと装置レジスタ。
-// 決まりは docs/design/frontend.md 1.4 節:
-// - ダンプは 0000〜FFFF を縦にスクロールして見る。描くのは、見えている 8 行と前後の数行だけ（4.5 節）。
+// 決まりは docs/design/frontend.md 4.3 節:
+// - ダンプは 0000〜FFFF を縦にスクロールして見る。描くのは、見えている 8 行と前後の数行だけ（3.7 節）。
 // - 番地の欄は、いちばん上に見えている行の番地を出す。番地を打つと、その番地を含む行がいちばん上に来るまでスクロールする。
 // - 「PR へ」「SP へ」は、そのレジスタを含む行をいちばん上にし、以後も追う。値が変わって見えている範囲から出たら、
 //   その値を含む行をいちばん上にし直す。追っている間も手でスクロールしてよい（値が変わるまでは戻さない）。
@@ -26,7 +26,7 @@ import { STACK_WORDS, type StackWord, StackView } from "./StackView";
 //   直前の書き込み（最新のトレースの命令の行の MW）はオレンジにする（見た目の重なり方は MemoryWord.tsx）。
 // - ベクタ表（VTB から 16 ワード）の地を青にする。ほかの強調と重なったら、そちらの見た目にする。
 // フォーカスはレジスタのパネルと分け合うので、上（Screen）で持ち、props で受け取る。
-// 値は SimContext の SimView から読み、描く行の番地だけを peekMemory で読む（4.5 節）。
+// 値は SimContext の SimView から読み、描く行の番地だけを peekMemory で読む（3.7 節）。
 // 中の部品（MemoryDump、StackView など）は、読んだ値と強調を props で受け取る。
 
 /** 見えている行の数。スクロールする箱の高さ（h-72 = 列の見出しと 8 行）と合わせる。 */

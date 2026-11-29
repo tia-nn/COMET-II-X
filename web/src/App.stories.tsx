@@ -7,7 +7,7 @@ import { type FakeEditorState, fakeEditor } from "./stories/fakeEditor";
 import { type FakeState, fakeSim } from "./stories/fakeSim";
 
 // 画面全体。App は SimController（コア）を作るので、story ではその中身の Screen を、
-// 作り物の SimView と SimActions で描く（docs/design/frontend.md 4.1 節）。
+// 作り物の SimView と SimActions で描く（docs/design/frontend.md 2.1 節）。
 type Args = { state: FakeState; mode: AppMode; onModeChange: (mode: AppMode) => void; editor: FakeEditorState };
 
 const meta = {

@@ -1,4 +1,4 @@
-// story から使う作り物の SimView と SimActions（docs/design/frontend.md 4.1 節、4.8 節）。
+// story から使う作り物の SimView と SimActions（docs/design/frontend.md 2.1 節、7.2 節）。
 // コアを動かさずに、決まった状態を描くためのもの。本筋のコードからは import しない。
 
 import { fn } from "storybook/test";

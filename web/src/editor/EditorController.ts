@@ -1,4 +1,4 @@
-// エディタのソースの持ち主（docs/design/frontend.md 1.5 節、4.3 節）。
+// エディタのソースの持ち主（docs/design/frontend.md 5.3 節、2.3 節）。
 // ソースの中身、ファイルの名前、保存していない変更があるかを持ち、SimController と同じく
 // 版の番号と購読で React につなぐ（hooks/useEditor.ts）。
 // 確認の窓（confirm）とダウンロードはブラウザに頼るので、コンストラクタで関数を受け取る（Node.js でテストできるようにするため）。

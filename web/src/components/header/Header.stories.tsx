@@ -8,8 +8,8 @@ import { Header } from "./Header";
 import type { AppMode } from "./ScreenTabs";
 
 // 画面のデザインの段階 3 のヘッダー（実行の画面）と段階 4a のヘッダー（エディタの画面）。
-// 実行の画面の状態は「状態表示のバリエーション」の段階 1 の状態。ファイルの欄はイメージのパネルに移した（frontend.md 1.4 節）。
-// 作り物の SimView と EditorView で描く（docs/design/frontend.md 4.8 節）。押せるボタンは状態から決まる（frontend.md 3.3 節）。
+// 実行の画面の状態は「状態表示のバリエーション」の段階 1 の状態。ファイルの欄はイメージのパネルにある（frontend.md 4.5 節）。
+// 作り物の SimView と EditorView で描く（docs/design/frontend.md 7.2 節）。押せるボタンは状態から決まる（frontend.md 3.3 節）。
 // 画面の切り替えのタブを押すと、story の中でモードが変わる。
 type Args = { state: FakeState; mode: AppMode; editor: FakeEditorState };
 
