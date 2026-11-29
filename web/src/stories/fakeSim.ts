@@ -3,7 +3,7 @@
 
 import { fn } from "storybook/test";
 import type { Sim } from "../hooks/useSim";
-import type { ControlState, LoadError, MachineView, SimActions, SimView, Speed, TraceView } from "../sim/SimController";
+import type { ControlRegisters, ControlState, LoadError, MachineView, SimActions, SimView, Speed, TraceView } from "../sim/SimController";
 
 /** 作り物の SimView に入れる状態。省略したものはリセット直後の値（CPU 仕様 5.7 節）。 */
 export type FakeState = {
@@ -26,6 +26,8 @@ export type FakeState = {
   loadError?: LoadError;
   breakpoints?: readonly number[];
   trace?: readonly string[];
+  /** 最新のステップを実行する前の制御レジスタ。省略すると制御レジスタは強調しない。 */
+  controlBeforeLatest?: ControlRegisters;
 };
 
 export function fakeView(state: FakeState = {}): SimView {
@@ -63,6 +65,7 @@ export function fakeView(state: FakeState = {}): SimView {
     getLoadError: () => state.loadError,
     getBreakpoints: () => breakpoints,
     getTrace: () => trace,
+    getControlRegistersBeforeLatest: () => state.controlBeforeLatest,
   };
 }
 

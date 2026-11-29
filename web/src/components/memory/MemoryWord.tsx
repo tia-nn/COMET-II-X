@@ -5,8 +5,9 @@ import { hexWord } from "../../sim/format";
 // メモリのダンプとスタックで使う。強調は枠と地の 2 つに分ける（docs/design/frontend.md 1.4 節）。
 // - 枠: PR の命令と SP の番地は blue-600。それ以外で直前の書き込みなら orange-700。
 // - 地と文字: 「PR へ」「SP へ」で追っているレジスタの番地なら blue。それ以外で直前の書き込みなら orange。
+// - ベクタ表（段階 2 から）は、ほかのどの強調でもないときだけ、地を blue-50 にし、0 でない値を blue-900 にする（優先がいちばん低い）。
 // - どれでもなく値が 0 なら、文字を薄くする。
-// - label（そのワードを指すレジスタの名前。例: "PR"、"PR SP"）があれば、枠の左上に小さく載せる。
+// - label（そのワードを指すレジスタの名前。例: "PR"、"PR SP"、"VTB"）があれば、枠の左上に小さく載せる。
 
 /** ワードの強調。 */
 export type WordMarks = {
@@ -16,6 +17,8 @@ export type WordMarks = {
   focused?: boolean;
   /** 直前の書き込み。 */
   written?: boolean;
+  /** ベクタ表（VTB から 16 ワード）のワード。 */
+  vector?: boolean;
   /** そのワードを指すレジスタの名前。枠の左上に載せる。 */
   label?: string;
 };
@@ -24,12 +27,14 @@ export type MemoryWordProps = WordMarks & {
   value: number;
 };
 
-export function MemoryWord({ value, register = false, focused = false, written = false, label }: MemoryWordProps) {
+export function MemoryWord({ value, register = false, focused = false, written = false, vector = false, label }: MemoryWordProps) {
   return (
     <span
       className={twMerge(
         "relative block rounded-sm border border-transparent px-1 py-0.5 text-center font-mono text-sm",
         value === 0 && "text-gray-400",
+        // ベクタ表: ほかの強調と重なったら、そちらの見た目だけにする
+        vector && !register && !focused && !written && twMerge("bg-blue-50", value !== 0 && "font-medium text-blue-900"),
         // 地と文字: 追っているレジスタが、直前の書き込みに勝つ
         written && "border-orange-700 bg-orange-50 font-semibold text-orange-900",
         focused && "bg-blue-50 font-semibold text-blue-900",

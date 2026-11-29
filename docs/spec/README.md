@@ -30,7 +30,7 @@ COMET II を OS 学習向けに拡張したシステム COMET II/X（名前は�
 | シミュレータ仕様 | 1 | [sim/1-simulator.md](sim/1-simulator.md) | 言語とターゲット、ターゲットに依存しないための決まり、テストプログラム |
 | | 2 | [sim/2-trace.md](sim/2-trace.md) | トレース。命令の行、停止の行、トラップの行 |
 | カーネル仕様 | 1 | [kernel/1-process.md](kernel/1-process.md) | トラップの扱いとプロセス。ハンドラの例、プロセス切り替え、ユーザープログラムの起動と終了 |
-| CASL II/X 仕様 | 1 | [casl2x/1-assembler.md](casl2x/1-assembler.md) | アセンブラ（未着手） |
+| CASL II/X 仕様 | 1 | [casl2x/1-assembler.md](casl2x/1-assembler.md) | アセンブラとリンカ。道具の分け方、CASL II との違い、字句、追加命令、`ORG`、リテラル、マクロ、ラベル、リンカの配置、オブジェクトファイル、イメージの出力、エラー |
 | | 2 | [casl2x/2-cof.md](casl2x/2-cof.md) | COF（未着手） |
 
 ## 参照の書き方

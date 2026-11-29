@@ -42,6 +42,11 @@ export const WithoutIcon: Story = {
   args: { variant: "normal", children: "リセット" },
 };
 
+// 小さいボタン（高さ 32px）。メモリのパネルの「VTB へ」。選んでいない ToggleButton と同じ見た目
+export const Small: Story = {
+  args: { size: "small", children: "VTB へ" },
+};
+
 // ヘッダーのように並べたとき
 export const Toolbar: Story = {
   render: () => (

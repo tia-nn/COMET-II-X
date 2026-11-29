@@ -921,3 +921,68 @@ describe("dispose と activate（4.3 節）", () => {
     expect(sim.getTrace().length).toBe(1);
   });
 });
+
+/**
+ * STC で KSP と VTB を書き（CPU 仕様 3.3 節。番号は VTB が 1、KSP が 2）、終了コード 0 で電源オフ。
+ * VTB の下位 4 ビットは書いても 0 になる。
+ */
+const STC = `
+@0010
+1210 // 0010: LAD  GR1,#D000
+D000
+9112 // 0012: STC  GR1,KSP
+1210 // 0013: LAD  GR1,#0105
+0105
+9111 // 0015: STC  GR1,VTB
+1100 // 0016: ST   GR0,#FF01
+FF01
+`;
+
+describe("最新のステップの前の制御レジスタ（frontend.md 1.4 節）", () => {
+  it("リセットの直後と、最初のステップの後は、比べる行がないので undefined", () => {
+    sim.open("stc.hex", STC);
+    expect(sim.getControlRegistersBeforeLatest()).toBeUndefined();
+    sim.step();
+    expect(sim.getControlRegistersBeforeLatest()).toBeUndefined();
+  });
+
+  it("ステップごとに、その 1 つ前の行の時点の値になる", () => {
+    sim.open("stc.hex", STC);
+    sim.step(); // LAD
+    sim.step(); // STC GR1,KSP
+    expect(sim.getControlRegistersBeforeLatest()).toEqual({ vtb: 0, ksp: 0, dsp: 0 });
+    expect(sim.machine.getKSP()).toBe(0xd000);
+    sim.step(); // LAD
+    expect(sim.getControlRegistersBeforeLatest()).toEqual({ vtb: 0, ksp: 0xd000, dsp: 0 });
+    sim.step(); // STC GR1,VTB
+    expect(sim.getControlRegistersBeforeLatest()).toEqual({ vtb: 0, ksp: 0xd000, dsp: 0 });
+    expect(sim.machine.getVTB()).toBe(0x0100);
+  });
+
+  it("停止の行は飛ばす", () => {
+    sim.open("stc.hex", STC);
+    for (let i = 0; i < 5; i++) {
+      sim.step();
+    }
+    expect(sim.machine.isHalted()).toBe(true);
+    expect(traceLines().at(-1)).toMatch(/^HALT /);
+    // 最新の命令の行は ST の行。その 1 つ前（STC GR1,VTB）の時点の値
+    expect(sim.getControlRegistersBeforeLatest()).toEqual({ vtb: 0x0100, ksp: 0xd000, dsp: 0 });
+  });
+
+  it("実行（run）でも 1 命令ごとに控える", () => {
+    sim.open("stc.hex", STC);
+    startRun("max");
+    advance(16);
+    expect(sim.machine.isHalted()).toBe(true);
+    expect(sim.getControlRegistersBeforeLatest()).toEqual({ vtb: 0x0100, ksp: 0xd000, dsp: 0 });
+  });
+
+  it("リセットで控えを消す", () => {
+    sim.open("stc.hex", STC);
+    sim.step();
+    sim.step();
+    sim.reset();
+    expect(sim.getControlRegistersBeforeLatest()).toBeUndefined();
+  });
+});

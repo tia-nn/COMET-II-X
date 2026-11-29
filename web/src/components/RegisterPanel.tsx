@@ -7,7 +7,7 @@ import { stateBeforeLatest } from "../sim/trace";
 // レジスタのパネル（画面のデザインの段階 1 の「レジスタ」）。
 // 上から PR、SP、GR0〜7 を 16 進で出し、GR には符号付き 10 進を添える。下に FR と、そのビット（PL、OF、SF、ZF）。
 // その下に制御レジスタ（VTB、KSP、DSP。CPU 仕様 3.3 節）を、名前、16 進、説明の順に出す（画面のデザインの段階 2）。
-// 制御レジスタはトレースの行にないので、変わった値の強調はしない。
+// 制御レジスタも、最新のステップを実行する前の値（SimView の getControlRegistersBeforeLatest）と比べ、変わった値をアクセントカラーにする。
 // focused のレジスタ（メモリのダンプが PR へ、SP へで追っているもの）の行だけ、メインカラーにする。
 // フォーカスはメモリのパネルと分け合うので、上（Screen）で持ち、props で受け取る。
 // 変わった値（SP、GR、FR のビット）は、最新のステップを実行する前の状態と比べてアクセントカラーにする（docs/design/frontend.md 1.4 節）。
@@ -26,9 +26,9 @@ const FLAG_MASK = 0b10111;
 
 /** 制御レジスタ（CPU 仕様 3.3 節）。説明は画面のデザインの段階 2 のまま。 */
 const CONTROL_REGISTERS = [
-  { name: "VTB", read: (machine: MachineView) => machine.getVTB(), note: "ベクタ表の先頭" },
-  { name: "KSP", read: (machine: MachineView) => machine.getKSP(), note: "ユーザーからのトラップで SP に入れる" },
-  { name: "DSP", read: (machine: MachineView) => machine.getDSP(), note: "ダブルフォルトで SP に入れる" },
+  { name: "VTB", read: (machine: MachineView) => machine.getVTB(), key: "vtb", note: "ベクタ表の先頭" },
+  { name: "KSP", read: (machine: MachineView) => machine.getKSP(), key: "ksp", note: "ユーザーからのトラップで SP に入れる" },
+  { name: "DSP", read: (machine: MachineView) => machine.getDSP(), key: "dsp", note: "ダブルフォルトで SP に入れる" },
 ] as const;
 
 /** フォーカスできるレジスタ（メモリのダンプの「PR へ」「SP へ」）。 */
@@ -56,6 +56,7 @@ export function RegisterPanel({ focused }: RegisterPanelProps) {
     { name: "SP", value: SP, kind: "sp", changed: previous !== undefined && previous.sp !== SP },
     ...GR.map((value, i): Row => ({ name: `GR${i}`, value, kind: "gr", changed: previousGR !== undefined && previousGR[i] !== value })),
   ];
+  const previousControl = view.getControlRegistersBeforeLatest();
   const frChanged = previous !== undefined && ((previous.fr ^ FR) & FLAG_MASK) !== 0;
 
   return (
@@ -115,13 +116,17 @@ export function RegisterPanel({ focused }: RegisterPanelProps) {
 
         <div className="mx-2 mt-3 border-t border-gray-200 pt-3">
           <div className="mb-1.5 text-xs font-semibold text-gray-900">制御レジスタ</div>
-          {CONTROL_REGISTERS.map((register) => (
-            <div key={register.name} className="grid grid-cols-[48px_56px_1fr] items-baseline gap-2 py-1">
-              <span className="font-mono text-sm font-semibold text-gray-700">{register.name}</span>
-              <span className="font-mono text-base font-medium text-gray-900">{hexWord(register.read(machine))}</span>
-              <span className="text-xs text-gray-500">{register.note}</span>
-            </div>
-          ))}
+          {CONTROL_REGISTERS.map((register) => {
+            const value = register.read(machine);
+            const changed = previousControl !== undefined && previousControl[register.key] !== value;
+            return (
+              <div key={register.name} className="grid grid-cols-[48px_56px_1fr] items-baseline gap-2 py-1">
+                <span className="font-mono text-sm font-semibold text-gray-700">{register.name}</span>
+                <span className={twMerge("font-mono text-base font-medium text-gray-900", changed && "text-orange-700")}>{hexWord(value)}</span>
+                <span className="text-xs text-gray-500">{register.note}</span>
+              </div>
+            );
+          })}
         </div>
       </div>
     </section>

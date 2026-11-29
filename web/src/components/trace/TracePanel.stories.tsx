@@ -40,7 +40,7 @@ export const Default: Story = {
   },
 };
 
-// 電源オフで止まった。表には停止の行を出さない（そのままの行には出る）。最新の行は ST GR0,#FF01
+// 電源オフで止まった。表には停止の行を出さない。最新の行は ST GR0,#FF01
 export const PowerOff: Story = {
   args: {
     state: {

@@ -157,6 +157,23 @@ export const ControlRegisters: Story = {
   },
 };
 
+// 段階 2: STC GR1,KSP（IW=9112）で KSP を 0000 から D000 へ書いた直後。KSP だけ変わった値の色にし、VTB と DSP はそのまま
+export const AfterStcKsp: Story = {
+  args: {
+    state: {
+      PR: 0x0004,
+      GR: [0, 0xd000, 0, 0, 0, 0, 0, 0],
+      KSP: 0xd000,
+      VTB: 0x0100,
+      controlBeforeLatest: { vtb: 0x0100, ksp: 0x0000, dsp: 0x0000 },
+      trace: [
+        "#1 PR=0000 IW=1210,D000 GR=0000,D000,0000,0000,0000,0000,0000,0000 SP=E000 FR=00 MW=-",
+        "#2 PR=0002 IW=9112 GR=0000,D000,0000,0000,0000,0000,0000,0000 SP=E000 FR=00 MW=-",
+      ],
+    },
+  },
+};
+
 // 段階 2: ユーザーモードの SVC 1 でトラップ 4 へ進入した直後（シミュレータ仕様 2.3 節の例）。
 // SP は KSP の D000 から 4 ワード積んで CFFC、PL は 1 → 0。最新の行はトラップの行で、その前の SVC の行と比べる。GR は変わらない
 export const AfterTrap: Story = {

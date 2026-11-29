@@ -85,3 +85,4 @@ COMET II/X: IPA の COMET II を OS 向けに拡張したシステム。CPU（CO
 - VS Code の haxe-checkstyle 拡張が同梱する checkstyle は、lix で固定した版より古いことがある。結果が食い違ったら `npm run lint` を正とする。
 - コミットは、ユーザーに頼まれたときだけ行う。コミットする前に、含める変更をユーザーに見せて確認を取る。`.obsidian/` はコミットしない。
 - ユーザーとのやり取りは日本語で行う。
+0000

@@ -55,15 +55,20 @@ export type NativeButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "c
 
 export type ButtonProps = NativeButtonProps & {
   variant?: keyof typeof variants;
+  /** medium は高さ 44px（ヘッダー）。small は高さ 32px で、選んでいない ToggleButton と同じ見た目（メモリの「VTB へ」）。 */
+  size?: "medium" | "small";
   /** 文字の左に置くアイコン（16px の SVG）。 */
   icon?: ReactNode;
   children: ReactNode;
 };
 
-/** 高さ 44px のボタン。ヘッダーの開く、リセット、ステップ、実行など。 */
-export function Button({ variant = "normal", icon, children, ...rest }: ButtonProps) {
+/** 小さいボタン。大きさと文字は ToggleButton に揃える。 */
+const small = "h-8 px-2.5 text-xs font-normal";
+
+/** ボタン。ヘッダーの開く、リセット、ステップ、実行など（高さ 44px）と、メモリの「VTB へ」（高さ 32px）。 */
+export function Button({ variant = "normal", size = "medium", icon, children, ...rest }: ButtonProps) {
   return (
-    <button type="button" className={twMerge(buttonBase, variants[variant])} {...rest}>
+    <button type="button" className={twMerge(buttonBase, variants[variant], size === "small" && small)} {...rest}>
       {icon}
       {children}
     </button>

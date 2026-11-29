@@ -18,6 +18,9 @@ export type MachineView = Pick<
   "isHalted" | "getHaltReason" | "getExitCode" | "getPR" | "getGR" | "getSP" | "getFR" | "getVTB" | "getKSP" | "getDSP" | "peekMemory" | "getInstructionCount"
 >;
 
+/** 制御レジスタ（CPU 仕様 3.3 節）の値。 */
+export type ControlRegisters = { vtb: number; ksp: number; dsp: number };
+
 /** 開けなかったファイル（形式の誤り）。 */
 export type LoadError = {
   fileName: string;
@@ -44,6 +47,12 @@ export interface SimView {
   /** ブレークポイントの番地。 */
   getBreakpoints(): ReadonlySet<number>;
   getTrace(): TraceView;
+  /**
+   * 最新のステップ（トレースの最新の命令の行かトラップの行）を実行する前の制御レジスタ（レジスタのパネルの強調）。
+   * トレースの行に制御レジスタは出ないので、命令の行かトラップの行を受けるたびに控えておく。
+   * リセットの後、その行がまだ 2 つなければ undefined（SP や GR の強調と同じく、比べる行がなければ強調しない）。
+   */
+  getControlRegistersBeforeLatest(): ControlRegisters | undefined;
 }
 
 /** 画面からの操作（4.1 節）。 */
@@ -89,6 +98,9 @@ export class SimController implements SimView, SimActions {
   /** 実行を始めた最初の 1 命令はブレークポイントを見ない（2 章）。 */
   private skipBreakpoint = false;
   private active = false;
+  /** 最新の命令の行かトラップの行を出した時点と、その 1 つ前の行を出した時点の制御レジスタ。 */
+  private controlAtLatest: ControlRegisters | undefined;
+  private controlBeforeLatest: ControlRegisters | undefined;
 
   /** @param onRunError 実行中の例外を知らせる。画面では alert を出す。省略すると console.error に出すだけ。 */
   constructor(private readonly onRunError: RunErrorHandler = (e) => console.error(e)) {
@@ -104,7 +116,10 @@ export class SimController implements SimView, SimActions {
       return;
     }
     this.active = true;
-    this.machine.setTraceListener((line) => this.trace.push(line));
+    this.machine.setTraceListener((line) => {
+      this.trace.push(line);
+      this.recordControlRegisters(line);
+    });
   }
 
   /** ループを止めてトレースのリスナーを外す（4.3 節）。App のアンマウントで呼ぶ。 */
@@ -155,6 +170,10 @@ export class SimController implements SimView, SimActions {
 
   getTrace(): TraceView {
     return this.trace;
+  }
+
+  getControlRegistersBeforeLatest(): ControlRegisters | undefined {
+    return this.controlBeforeLatest;
   }
 
   // ---- SimActions ----
@@ -243,6 +262,17 @@ export class SimController implements SimView, SimActions {
   private resetCpu(): void {
     this.machine.reset();
     this.trace.clear();
+    this.controlAtLatest = undefined;
+    this.controlBeforeLatest = undefined;
+  }
+
+  /** 命令の行かトラップの行なら、制御レジスタを控える。停止の行は飛ばす（stateBeforeLatest と同じ）。 */
+  private recordControlRegisters(line: string): void {
+    if (!line.startsWith("#") && !line.startsWith("TRAP ")) {
+      return;
+    }
+    this.controlBeforeLatest = this.controlAtLatest;
+    this.controlAtLatest = { vtb: this.machine.getVTB(), ksp: this.machine.getKSP(), dsp: this.machine.getDSP() };
   }
 
   /** メモリの読み直し（3.4 節）。開いていなければ何もしない。 */

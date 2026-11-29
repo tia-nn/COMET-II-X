@@ -3,6 +3,7 @@ import { useSim } from "../../hooks/useSim";
 import { hexWord } from "../../sim/format";
 import { instructionLength } from "../../sim/instruction";
 import { latestWrites } from "../../sim/trace";
+import { Button } from "../common/Button";
 import { TextInput } from "../common/TextInput";
 import { ToggleButton } from "../common/ToggleButton";
 import type { FocusedRegister } from "../RegisterPanel";
@@ -19,9 +20,11 @@ import { STACK_WORDS, type StackWord, StackView } from "./StackView";
 // - 「PR へ」「SP へ」は、そのレジスタを含む行をいちばん上にし、以後も追う。値が変わって見えている範囲から出たら、
 //   その値を含む行をいちばん上にし直す。追っている間も手でスクロールしてよい（値が変わるまでは戻さない）。
 //   同じボタンをもう一度押すか、番地を打つと追うのをやめる。
+// - 「VTB へ」（段階 2 から）は、VTB を含む行をいちばん上にするだけで、追わない。番地を打ったときと同じく、追うのをやめる。
 // - PR の命令（命令の長さの分。不正命令なら 1 ワード）と SP の番地を青の枠に、追っているほうは地も青にする。
-//   PR と SP が指す番地には、枠の左上に名前を載せる。
+//   PR、SP、VTB が指す番地には、枠の左上に名前を載せる。
 //   直前の書き込み（最新のトレースの命令の行の MW）はオレンジにする（見た目の重なり方は MemoryWord.tsx）。
+// - ベクタ表（VTB から 16 ワード）の地を青にする。ほかの強調と重なったら、そちらの見た目にする。
 // フォーカスはレジスタのパネルと分け合うので、上（Screen）で持ち、props で受け取る。
 // 値は SimContext の SimView から読み、描く行の番地だけを peekMemory で読む（4.5 節）。
 // 中の部品（MemoryDump、StackView など）は、読んだ値と強調を props で受け取る。
@@ -32,6 +35,8 @@ const VISIBLE_ROWS = 8;
 const OVERSCAN = 4;
 /** ダンプの行の数（64K ワード ÷ 8）。 */
 const TOTAL_ROWS = 0x10000 / DUMP_COLUMNS;
+/** ベクタ表のワードの数（ベクタ 0〜15。CPU 仕様 2.4 節）。 */
+const VECTOR_WORDS = 16;
 /** 段階 1 の装置レジスタ。 */
 const DEVICES = [{ address: 0xff01, note: "電源。書くと電源オフ" }] as const;
 
@@ -62,6 +67,7 @@ export function MemoryPanel({ focused, onFocusChange }: MemoryPanelProps) {
   const { machine } = view;
   const PR = machine.getPR();
   const SP = machine.getSP();
+  const VTB = machine.getVTB();
   // いちばん上に見えている行の番号。スクロールの位置から決まる
   const [top, setTop] = useState(0);
   const [text, setText] = useState(hexWord(0));
@@ -106,6 +112,12 @@ export function MemoryPanel({ focused, onFocusChange }: MemoryPanelProps) {
     onFocusChange(register);
   };
 
+  /** VTB を含む行をいちばん上にする。追わない。 */
+  const jumpToVTB = () => {
+    scrollToRow(rowOf(VTB));
+    onFocusChange(undefined);
+  };
+
   const changeText = (value: string) => {
     setText(value);
     onFocusChange(undefined);
@@ -121,8 +133,8 @@ export function MemoryPanel({ focused, onFocusChange }: MemoryPanelProps) {
   const read = (address: number) => {
     const isPR = inRange(address, PR, prLength);
     const isSP = address === SP;
-    // 名前は、そのレジスタが指す番地（PR は命令の 1 ワード目）にだけ載せる
-    const names = [address === PR && "PR", isSP && "SP"].filter((name) => name !== false);
+    // 名前は、そのレジスタが指す番地（PR は命令の 1 ワード目、VTB はベクタ表の先頭）にだけ載せる
+    const names = [address === PR && "PR", isSP && "SP", address === VTB && "VTB"].filter((name) => name !== false);
     return {
       address,
       value: machine.peekMemory(address),
@@ -130,6 +142,7 @@ export function MemoryPanel({ focused, onFocusChange }: MemoryPanelProps) {
       register: isPR || isSP,
       focused: (focused === "PR" && isPR) || (focused === "SP" && isSP),
       written: written.has(address),
+      vector: inRange(address, VTB, VECTOR_WORDS),
     };
   };
 
@@ -160,6 +173,9 @@ export function MemoryPanel({ focused, onFocusChange }: MemoryPanelProps) {
           <ToggleButton pressed={focused === "SP"} onClick={() => jumpTo("SP")}>
             SP へ
           </ToggleButton>
+          <Button size="small" onClick={jumpToVTB}>
+            VTB へ
+          </Button>
         </div>
         <div className="ml-auto">
           <MemoryLegend />
