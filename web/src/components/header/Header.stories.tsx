@@ -3,7 +3,7 @@ import { SimContext } from "../../hooks/useSim";
 import { type FakeState, fakeSim } from "../../stories/fakeSim";
 import { Header } from "./Header";
 
-// 画面のデザインの段階 1 のヘッダーと、「状態表示のバリエーション」の段階 1 の状態。
+// 画面のデザインの段階 3 のヘッダーと、「状態表示のバリエーション」の段階 1 の状態。ファイルの欄はイメージのパネルに移した（frontend.md 1.4 節）。
 // 作り物の SimView で描く（docs/design/frontend.md 4.8 節）。押せるボタンは状態から決まる（frontend.md 3.3 節）。
 type Args = { state: FakeState };
 
@@ -25,7 +25,7 @@ type Story = StoryObj<typeof meta>;
 // デザインと同じ: add.mem を開いて 5 命令進めた一時停止中
 export const Paused: Story = {};
 
-// まだ何も開いていない
+// まだ何も開いていない（ファイルの欄はイメージのパネルにあるので、ヘッダーの見た目は変わらない）
 export const NoFile: Story = {
   args: { state: {} },
 };
@@ -44,9 +44,4 @@ export const PowerOffSuccess: Story = {
 
 export const PowerOffFailure: Story = {
   args: { state: { fileName: "add.mem", haltReason: 1, exitCode: 3, instructionCount: 41, speed: "1000" } },
-};
-
-// 開けなかったファイル。メモリなどは前のまま（frontend.md 3.3 節）
-export const FileInvalid: Story = {
-  args: { state: { fileName: "add.mem", loadError: { fileName: "bad.mem", line: 3, message: "16 進の数でない" }, instructionCount: 5, speed: "1000" } },
 };

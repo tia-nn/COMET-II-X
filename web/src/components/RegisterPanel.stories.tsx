@@ -3,7 +3,7 @@ import { SimContext } from "../hooks/useSim";
 import { type FakeState, fakeSim } from "../stories/fakeSim";
 import { type FocusedRegister, RegisterPanel } from "./RegisterPanel";
 
-// 画面のデザインの段階 1 の「レジスタ」と、コンポーネント集の「レジスタ」の状態。
+// 画面のデザインの段階 3 の「レジスタ」と、コンポーネント集の「レジスタ」の状態。
 // 作り物の SimView で描く（docs/design/frontend.md 4.8 節）。
 // 変わった値は、トレースの最新の命令の行と 1 つ前の命令の行を比べて決まる（docs/design/frontend.md 1.4 節）。
 // focused は、メモリのパネルで「PR へ」「SP へ」を押した状態。
@@ -150,7 +150,7 @@ export const PowerOff: Story = {
   },
 };
 
-// 段階 2: 制御レジスタに値を入れた（画面のデザインの段階 2 と同じ KSP = D000）。VTB は下位 4 ビットが 0 の境界の値
+// 段階 2: 制御レジスタに値を入れた（前にあった段階 2 のデザインと同じ KSP = D000）。VTB は下位 4 ビットが 0 の境界の値
 export const ControlRegisters: Story = {
   args: {
     state: { PR: 0x0040, SP: 0xcffc, KSP: 0xd000, VTB: 0xfff0, DSP: 0xffff },

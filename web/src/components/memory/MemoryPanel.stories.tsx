@@ -5,7 +5,7 @@ import { type FakeState, fakeSim } from "../../stories/fakeSim";
 import { MemoryPanel } from "./MemoryPanel";
 import type { FocusedRegister } from "../RegisterPanel";
 
-// 画面のデザインの段階 1 の「メモリ」と、コンポーネント集の「メモリのセル」「値の一覧（スタック、装置レジスタ）」の状態。
+// 画面のデザインの段階 3 の「メモリ」と、コンポーネント集の「メモリのセル」「値の一覧（スタック、装置レジスタ）」の状態。
 // 作り物の SimView で描く（docs/design/frontend.md 4.8 節）。
 // focused は、最初に「PR へ」「SP へ」を押した状態。story の中でもボタンと番地の欄を操作できる。
 // 直前の書き込みは、トレースの最新の命令の行かトラップの行の MW から決まる（docs/design/frontend.md 1.4 節）。トラップの行なら積んだ 4 ワード。
@@ -205,7 +205,7 @@ export const TrapFrameWraps: Story = {
   },
 };
 
-// 段階 2: デザインの段階 2 と同じ svc.mem。VTB = 0000 で、0000〜000F がベクタ表（地を青、0 でない値を濃い青）。0000 の左上に「VTB」を載せる。
+// 段階 2: 前にあった段階 2 のデザインと同じ svc.mem。VTB = 0000 で、0000〜000F がベクタ表（地を青、0 でない値を濃い青）。0000 の左上に「VTB」を載せる。
 // 0003 と 0005〜000F は 0 なので薄いまま。PR はハンドラの先頭 0040
 export const VectorTable: Story = {
   args: {

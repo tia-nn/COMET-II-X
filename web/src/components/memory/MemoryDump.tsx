@@ -1,7 +1,7 @@
 import { hexWord, jisX0201Char } from "../../sim/format";
 import { MemoryWord, type WordMarks } from "./MemoryWord";
 
-// メモリのダンプの表（画面のデザインの段階 1 の「メモリ」の表）。
+// メモリのダンプの表（画面のデザインの段階 3 の「メモリ」の表）。
 // 行ごとに、先頭の番地、8 ワードの値、文字の列（下位 8 ビットを JIS X 0201 として。docs/design/frontend.md 1.4 節）。
 // どの番地を読み、どう強調するかは、使う側（MemoryPanel）が決めて rows で渡す。
 // 64K ワードを全部は描かない（docs/design/frontend.md 4.5 節）。使う側は、スクロールして見えている行と前後の数行だけを rows で渡し、

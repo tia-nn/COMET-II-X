@@ -12,7 +12,7 @@ import { DUMP_COLUMNS, DUMP_ROW_HEIGHT, type DumpRow, MemoryDump } from "./Memor
 import { MemoryLegend } from "./MemoryLegend";
 import { STACK_WORDS, type StackWord, StackView } from "./StackView";
 
-// メモリのパネル（画面のデザインの段階 1 の「メモリ」）。
+// メモリのパネル（画面のデザインの段階 3 の「メモリ」）。
 // 上に番地の欄、「PR へ」「SP へ」、強調の凡例。中にメモリのダンプ。下にスタックと装置レジスタ。
 // 決まりは docs/design/frontend.md 1.4 節:
 // - ダンプは 0000〜FFFF を縦にスクロールして見る。描くのは、見えている 8 行と前後の数行だけ（4.5 節）。

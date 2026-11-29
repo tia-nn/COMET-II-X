@@ -3,7 +3,7 @@ import { SimContext } from "../../hooks/useSim";
 import { type FakeState, fakeSim } from "../../stories/fakeSim";
 import { TracePanel } from "./TracePanel";
 
-// 画面のデザインの段階 1 の「トレース」。作り物の SimView のトレースで描く（docs/design/frontend.md 4.8 節）。
+// 画面のデザインの段階 3 の「トレース」。作り物の SimView のトレースで描く（docs/design/frontend.md 4.8 節）。
 // 「命令」欄はコアの WebTools.disassemble で、「更新」欄は 1 つ前の命令の行と比べて作る。
 type Args = { state: FakeState };
 
@@ -68,7 +68,7 @@ export const Long: Story = {
   },
 };
 
-// 段階 2（デザインの段階 2 のトレース）: 特権モードでトラップフレームを積み、IRET でユーザーモードへ移り、SVC 1 でトラップ 4 へ進入した。
+// 段階 2（前にあった段階 2 のデザインのトレース）: 特権モードでトラップフレームを積み、IRET でユーザーモードへ移り、SVC 1 でトラップ 4 へ進入した。
 // - IRET の行のモードは、実行したときの特権。次の LAD からユーザー
 // - SVC の命令の行の後にトラップの行。トラップの行のモードは進入した後の特権で、「更新」は SP と FR
 // - トラップの後の命令の行は、トラップの行の SP、FR と、その前の命令の行の GR と比べる（GR2 だけが変わる）

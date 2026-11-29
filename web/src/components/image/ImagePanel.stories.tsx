@@ -3,7 +3,8 @@ import { SimContext } from "../../hooks/useSim";
 import { type FakeState, fakeSim } from "../../stories/fakeSim";
 import { ImagePanel } from "./ImagePanel";
 
-// 画面のデザインの段階 1 の「イメージ（$readmemh）」。作り物の SimView で描く（docs/design/frontend.md 4.8 節）。
+// 画面のデザインの段階 3 の「イメージ（$readmemh）」。見出しの下にファイルの欄がある（docs/design/frontend.md 1.4 節）。
+// 作り物の SimView で描く（frontend.md 4.8 節）。
 // 行の番地はコアの WebTools.imageLineAddresses で決まる。PR の命令の長さは、作り物のメモリの PR のワードで決まる。
 type Args = { state: FakeState };
 
@@ -111,4 +112,22 @@ export const SelfModified: Story = {
       memory: memoryOf(0x0010, ADD.map((w, i) => (i === 1 ? 0x0007 : i === 8 ? 0x6400 : w))),
     },
   },
+};
+
+// 開けなかったファイル: ファイルの欄に開けなかった名前を誤りの見た目で出す。中身は前のファイルのまま（frontend.md 1.4 節、3.3 節）
+export const FileInvalid: Story = {
+  args: {
+    state: {
+      fileName: "add.mem",
+      loadError: { fileName: "bad.mem", line: 3, message: "16 進の数でない" },
+      imageText: ADD_TEXT,
+      PR: 0x0018,
+      memory: memoryOf(0x0010, ADD),
+    },
+  },
+};
+
+// 長いファイルの名前: パネルの幅に収まらない分は … で省略する
+export const LongFileName: Story = {
+  args: { state: { fileName: "interrupt-timer-and-display-test.mem", imageText: ADD_TEXT, PR: 0x0018, memory: memoryOf(0x0010, ADD) } },
 };

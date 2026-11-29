@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { ImageLine } from "./ImageLine";
 
-// イメージの 1 行（画面のデザインの段階 1 の「イメージ（$readmemh）」の行）。行の種類と、PR、ブレークポイントの見た目。
+// イメージの 1 行（画面のデザインの段階 3 の「イメージ（$readmemh）」の行）。行の種類と、PR、ブレークポイントの見た目。
 const meta = {
   title: "Image/ImageLine",
   component: ImageLine,

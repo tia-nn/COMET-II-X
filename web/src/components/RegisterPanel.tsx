@@ -4,9 +4,9 @@ import { hex, hexWord, signedDecimal } from "../sim/format";
 import type { MachineView } from "../sim/SimController";
 import { stateBeforeLatest } from "../sim/trace";
 
-// レジスタのパネル（画面のデザインの段階 1 の「レジスタ」）。
+// レジスタのパネル（画面のデザインの段階 3 の「レジスタ」）。
 // 上から PR、SP、GR0〜7 を 16 進で出し、GR には符号付き 10 進を添える。下に FR と、そのビット（PL、OF、SF、ZF）。
-// その下に制御レジスタ（VTB、KSP、DSP。CPU 仕様 3.3 節）を、名前、16 進、説明の順に出す（画面のデザインの段階 2）。
+// その下に制御レジスタ（VTB、KSP、DSP。CPU 仕様 3.3 節）を、名前、16 進、説明の順に出す（画面のデザインの段階 3）。
 // 制御レジスタも、最新のステップを実行する前の値（SimView の getControlRegistersBeforeLatest）と比べ、変わった値をアクセントカラーにする。
 // focused のレジスタ（メモリのダンプが PR へ、SP へで追っているもの）の行だけ、メインカラーにする。
 // フォーカスはメモリのパネルと分け合うので、上（Screen）で持ち、props で受け取る。
@@ -24,7 +24,7 @@ const FLAGS = [
 /** 出す FR のビット（PL、OF、SF、ZF）。 */
 const FLAG_MASK = 0b10111;
 
-/** 制御レジスタ（CPU 仕様 3.3 節）。説明は画面のデザインの段階 2 のまま。 */
+/** 制御レジスタ（CPU 仕様 3.3 節）。説明は画面のデザインの段階 3 のまま。 */
 const CONTROL_REGISTERS = [
   { name: "VTB", read: (machine: MachineView) => machine.getVTB(), key: "vtb", note: "ベクタ表の先頭" },
   { name: "KSP", read: (machine: MachineView) => machine.getKSP(), key: "ksp", note: "ユーザーからのトラップで SP に入れる" },

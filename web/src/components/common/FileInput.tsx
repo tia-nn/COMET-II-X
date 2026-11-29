@@ -3,8 +3,9 @@ import { twMerge } from "tailwind-merge";
 import { FileIcon } from "../icon/FileIcon";
 import { OpenIcon } from "../icon/OpenIcon";
 
-// ファイルの欄（画面のデザインの「コンポーネント集」の「入力と表示の欄」のファイル）。高さ 44px。
+// ファイルの欄（画面のデザインの「コンポーネント集」の「入力と表示の欄」のファイル）。高さ 40px。
 // 左に開いているファイルの名前、右に「開く」ボタンを 1 つの枠にまとめる。
+// 置いた場所の幅いっぱいに伸び、名前の部分が残りの幅を使う（イメージのパネルの見出しの下に置く。docs/design/frontend.md 1.4 節）。
 // 「開く」を押すとブラウザのファイルの選択を出し、選んだファイルを onSelect で渡す。
 // 読み込みと形式の判定はしない。開けなかったときは、使う側が invalid を渡す
 // （docs/design/frontend.md 1.4 節。枠は orange-700、名前の地は orange-50）。
@@ -29,10 +30,10 @@ export function FileInput({ fileName, onSelect, invalid = false, accept, "aria-l
     <div
       role="group"
       aria-label={label}
-      className={twMerge("inline-flex h-11 shrink-0 overflow-hidden rounded-md border border-gray-300", invalid && "border-orange-700")}
+      className={twMerge("flex h-10 w-full overflow-hidden rounded-md border border-gray-300", invalid && "border-orange-700")}
     >
-      {/* 名前の部分は幅を決めておき、長い名前は ... で省略する。省略した名前はホバーで全部見られる */}
-      <div className={twMerge("flex w-48 items-center gap-2 px-3 bg-gray-50 text-sm", invalid && "bg-orange-50")} title={fileName}>
+      {/* 名前の部分は残りの幅を使い、収まらない名前は ... で省略する。省略した名前はホバーで全部見られる */}
+      <div className={twMerge("flex min-w-0 flex-1 items-center gap-2 px-3 bg-gray-50 text-sm", invalid && "bg-orange-50")} title={fileName}>
         <FileIcon className="shrink-0 text-gray-500" />
         {fileName === undefined
           ? <span className="truncate font-sans text-gray-400">ファイル未選択</span>
@@ -43,7 +44,7 @@ export function FileInput({ fileName, onSelect, invalid = false, accept, "aria-l
         onClick={() => inputRef.current?.click()}
         className={twMerge(
           // レイアウト
-          "flex items-center gap-1.5",
+          "flex shrink-0 items-center gap-1.5",
           // 大きさ
           "px-3.5",
           // 文字

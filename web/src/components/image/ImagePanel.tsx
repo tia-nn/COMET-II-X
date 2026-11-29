@@ -2,9 +2,11 @@ import { useCallback, useLayoutEffect, useMemo, useRef } from "react";
 import { useSim } from "../../hooks/useSim";
 import { imageLineAddresses, imageLines, imageWordValue, lastLineOfAddress } from "../../sim/image";
 import { instructionLength } from "../../sim/instruction";
+import { FileInput } from "../common/FileInput";
 import { IMAGE_LINE_HEIGHT, ImageLine } from "./ImageLine";
 
-// イメージのパネル（画面のデザインの段階 1 の「イメージ（$readmemh）」）。
+// イメージのパネル（画面のデザインの段階 3 の「イメージ（$readmemh）」）。
+// 見出しの下にファイルの欄を置き、開いたファイルの名前と「開く」を出す（docs/design/frontend.md 1.4 節）。
 // 開いたイメージの文字列を 1 行ずつ出し、行の左を押すとブレークポイントを置くか外す（docs/design/frontend.md 2 章）。
 // - 行の番地は WebTools.imageLineAddresses で決める（docs/design/simulator.md 2.1 節）。同じ番地の行が複数あれば、
 //   ブレークポイントの印と PR の強調はそのすべてに出る。
@@ -13,7 +15,7 @@ import { IMAGE_LINE_HEIGHT, ImageLine } from "./ImageLine";
 // - その番地を書く最後の行の値が今のメモリと違えば、行に今の値を添える。後の行に上書きされた行は薄くする（1.4 節）。
 //   比べるのは描くたびに、番地のある行の数だけ peekMemory で読む。
 // - まだ何も開いていなければ、案内の文を出す。
-// 値は SimContext の SimView から読み、ブレークポイントの切り替えは SimActions に渡す。中の行（ImageLine）は props で受け取る。
+// 値は SimContext の SimView から読み、開くとブレークポイントの切り替えは SimActions に渡す。中の行（ImageLine）は props で受け取る。
 
 export function ImagePanel() {
   const { view, actions } = useSim();
@@ -21,6 +23,7 @@ export function ImagePanel() {
   const PR = view.machine.getPR();
   const prLength = Math.max(1, instructionLength(view.machine.peekMemory(PR)));
   const breakpoints = view.getBreakpoints();
+  const loadError = view.getLoadError();
   const scroller = useRef<HTMLDivElement>(null);
 
   // 行と番地は、開いたイメージが変わったときだけ作り直す
@@ -50,6 +53,18 @@ export function ImagePanel() {
           イメージ（$readmemh）
         </h2>
         <span className="text-xs text-gray-500">行の左をクリックでブレークポイント</span>
+      </div>
+      <div className="border-b border-gray-200 px-3.5 py-2.5">
+        <FileInput
+          fileName={loadError?.fileName ?? view.getFileName()}
+          invalid={loadError !== undefined}
+          onSelect={(file) => {
+            file.text().then(
+              (text) => actions.open(file.name, text),
+              (e: unknown) => console.error(e),
+            );
+          }}
+        />
       </div>
       {text === undefined ? (
         <p className="m-0 px-3.5 py-3 text-sm text-gray-400">ファイルを開くと、ここに $readmemh の中身が出ます。</p>

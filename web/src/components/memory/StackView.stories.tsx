@@ -27,7 +27,7 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-// デザインの段階 1: リセット時の SP = E000。空かどうかは出さない
+// 前にあった段階 1 のデザインと同じ: リセット時の SP = E000。空かどうかは出さない
 export const Default: Story = {};
 
 // PUSH を 3 回した後。最後に積んだ SP+0 が直前の書き込み
@@ -35,7 +35,7 @@ export const Pushed: Story = {
   args: { words: wordsOf(0xdffd, [0x0003, 0x0002, 0x0001, 0, 0, 0, 0, 0], [0xdffd]) },
 };
 
-// デザインの段階 2: SVC のトラップで 4 ワードを積んだ直後。各ワードの意味は出さない
+// 前にあった段階 2 のデザインと同じ: SVC のトラップで 4 ワードを積んだ直後。各ワードの意味は出さない
 export const TrapFrame: Story = {
   args: { words: wordsOf(0xcffc, [0x0001, 0x0104, 0x0010, 0xe000, 0, 0, 0, 0], [0xcffc, 0xcffd, 0xcffe, 0xcfff]) },
 };

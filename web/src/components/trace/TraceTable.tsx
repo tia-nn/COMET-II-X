@@ -2,7 +2,7 @@ import { twMerge } from "tailwind-merge";
 import { hex, hexWord } from "../../sim/format";
 import type { Mode } from "../../sim/trace";
 
-// トレースの表（画面のデザインの段階 1、段階 2 の「トレース」の表）。
+// トレースの表（画面のデザインの段階 3 の「トレース」の表）。
 // 列は #、モード、PR、IW、命令、更新、FR、MW。新しい行が下で、最新の行は地を orange-50 にする。
 // トラップの行は、#、PR、IW を空にし、「命令」欄に「トラップ 4（SVC）」の形で原因を出す。見た目は命令の行と同じ。
 // 列の見出しはスクロールしても上に残す。どの行を並べ、何を出すかは、使う側（TracePanel）が決めて rows で渡す。

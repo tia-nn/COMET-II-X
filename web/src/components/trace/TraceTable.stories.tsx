@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { TraceTable } from "./TraceTable";
 
-// トレースの表（画面のデザインの段階 1、段階 2 の「トレース」）。行は使う側が決めて渡す。最新の行は地が orange-50。
+// トレースの表（画面のデザインの段階 3 の「トレース」）。行は使う側が決めて渡す。最新の行は地が orange-50。
 const meta = {
   title: "Trace/TraceTable",
   component: TraceTable,
@@ -53,7 +53,7 @@ export const DataWord: Story = {
   },
 };
 
-// 段階 2: カーネルが IRET でユーザーモードへ移り、ユーザーが SVC を呼んでトラップ 4 へ進入した（デザインの段階 2 のトレース）。
+// 段階 2: カーネルが IRET でユーザーモードへ移り、ユーザーが SVC を呼んでトラップ 4 へ進入した（前にあった段階 2 のデザインのトレース）。
 // IRET の行は、実行したときのモード（特権）。トラップの行は、進入した後のモード（特権）で、#、PR、IW は空
 export const Trap: Story = {
   args: {

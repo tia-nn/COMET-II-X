@@ -6,9 +6,6 @@
 @theme {
   --font-sans: "IBM Plex Sans JP", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", monospace;
-  /* ヘッダーが 1 行に収まる幅（約 1,380px）。組み込みの xl（1,280px）と 2xl（1,536px）の間に要るので足す
-     （docs/design/frontend.md 4.6 節） */
-  --breakpoint-wide: 88rem;
 }
 
 @layer base {

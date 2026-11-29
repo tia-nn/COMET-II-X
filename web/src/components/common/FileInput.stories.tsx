@@ -3,13 +3,21 @@ import { useState } from "react";
 import { fn } from "storybook/test";
 import { FileInput } from "./FileInput";
 
-// 画面のデザインの「コンポーネント集」の「入力と表示の欄」のファイルと、ヘッダーに合わせる。
+// 画面のデザインの「コンポーネント集」の「入力と表示の欄」のファイルに合わせる。
+// 置いた場所の幅いっぱいに伸びるので、デザインの見本と同じ幅 400px の箱に入れて描く。
 // 開けなかったときの見た目は docs/design/frontend.md 1.4 節。
 
 const meta = {
   title: "Common/FileInput",
   component: FileInput,
   args: { onSelect: fn() },
+  decorators: [
+    (Story) => (
+      <div className="w-100">
+        <Story />
+      </div>
+    ),
+  ],
 } satisfies Meta<typeof FileInput>;
 
 export default meta;
