@@ -142,6 +142,21 @@ class CaslImageTest extends Test {
 		Assert.same([for (l in r.labels) l.address], [for (s in sorted) Std.parseInt("0x" + s.substr(0, 4))]);
 	}
 
+	/** ラベルを定義したファイルと行。入口名は `START` の行（docs/design/casl2x.md 4.2 節）。 **/
+	function testLabelLines() {
+		final r = CaslRig.build(SOURCE);
+		final actual = [for (l in r.labels) '${l.program}.${l.name} ${l.file}:${l.line}'];
+		actual.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
+		Assert.same([
+			"MAIN.BEGIN test.cas:3",
+			"MAIN.BUF test.cas:7",
+			"MAIN.DATA test.cas:8",
+			"MAIN.MAIN test.cas:1",
+			"MAIN.SAVE test.cas:5",
+			"SUB.SUB test.cas:11"
+		], actual);
+	}
+
 	/** 命令の第 1 ワードと、`DC` の各定数の最初のワード。マクロは元の行。リテラルは入れない（docs/design/casl2x.md 4.3 節）。 **/
 	function testLines() {
 		final r = CaslRig.build(SOURCE);

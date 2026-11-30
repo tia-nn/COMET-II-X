@@ -10,6 +10,11 @@ typedef LabelEntry = {
 
 	final name:String;
 	final address:Int;
+
+	/** 定義したファイルと行。入口名は `START` の行。 **/
+	final file:String;
+
+	final line:Int;
 }
 
 /** 行の表の 1 行（docs/design/casl2x.md 4.3 節）。 **/
@@ -117,7 +122,13 @@ class ImageWriter {
 		final result:Array<LabelEntry> = [];
 		for (p in linked) {
 			for (label in p.object.labels) {
-				result.push({program: nameOf(p), name: label.name, address: (p.base + label.at) & 0xFFFF});
+				result.push({
+					program: nameOf(p),
+					name: label.name,
+					address: (p.base + label.at) & 0xFFFF,
+					file: p.object.file,
+					line: label.line
+				});
 			}
 		}
 		ArraySort.sort(result, (a, b) -> a.address - b.address);

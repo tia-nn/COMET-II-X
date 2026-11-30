@@ -45,3 +45,16 @@ export const Interactive: Story = {
     );
   },
 };
+
+// 小さい版（高さ 32px、名前と中の文字は 12px）。ソースのパネルの「タブの幅」
+export const Small: Story = {
+  args: {
+    label: "タブの幅",
+    size: "sm",
+    options: [
+      { value: "4", label: "4" },
+      { value: "8", label: "8" },
+    ],
+    value: "8",
+  },
+};

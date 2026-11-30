@@ -15,6 +15,10 @@ export interface Casl2xLabel {
 	name: string;
 	/** 入口名は実行開始番地。 */
 	address: number;
+	/** 定義したファイル。 */
+	file: string;
+	/** 定義した行。1 から数える。入口名は START の行。 */
+	line: number;
 }
 
 /** 行の表の 1 行。命令の第 1 ワードと、DC の各定数の最初のワード。 */

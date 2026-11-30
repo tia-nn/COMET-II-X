@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { SourcePanel } from "./components/editor/SourcePanel";
+import type { SourceEditorHandle } from "./components/editor/SourceEditor";
 import { Header } from "./components/header/Header";
 import type { AppMode } from "./components/header/ScreenTabs";
 import { ImagePanel } from "./components/image/ImagePanel";
@@ -21,6 +23,8 @@ export function App() {
   }, [controller]);
   const sim = useMemo<Sim>(() => ({ view: controller, actions: controller }), [controller]);
   const [editorController] = useState(() => new EditorController({ confirmDiscard: confirmDiscardInBrowser, download: downloadInBrowser }));
+  // 待っている自動のアセンブルを、アンマウントでやめる
+  useEffect(() => () => editorController.dispose(), [editorController]);
   const editor = useMemo<Editor>(() => ({ view: editorController, actions: editorController }), [editorController]);
   // 実行モードとエディタモードのどちらの画面を出すか。開いたときは実行モード
   const [mode, setMode] = useState<AppMode>("run");
@@ -53,11 +57,17 @@ type ScreenProps = {
 export function Screen({ mode, onModeChange }: ScreenProps) {
   // フォーカスしているレジスタ。レジスタのパネルとメモリのパネル（PR へ、SP へ）で分け合う
   const [focused, setFocused] = useState<FocusedRegister | undefined>(undefined);
-  // エディタの画面はまだない
+  // ソースの編集の「行と桁へ移る」。問題の一覧と、後で足すラベルの表で分け合う（docs/design/frontend.md 5.5 節）
+  const sourceEditor = useRef<SourceEditorHandle>(null);
+  // エディタの画面: 今はソースのパネルだけを、幅いっぱいに置く（ラベルの表とイメージのパネルはまだない）。
+  // パネルの高さは画面の高さに合わせ、ソースの編集の部分の中でスクロールする。低すぎる画面では、画面ごとスクロールする
   if (mode === "editor") {
     return (
-      <div className="min-h-screen">
+      <div className="flex h-screen min-h-160 flex-col">
         <Header mode={mode} onModeChange={onModeChange} />
+        <main className="mx-auto flex min-h-0 w-full max-w-360 flex-1 flex-col p-5">
+          <SourcePanel editorRef={sourceEditor} />
+        </main>
       </div>
     );
   }

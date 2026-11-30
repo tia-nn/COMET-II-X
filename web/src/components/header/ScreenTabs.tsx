@@ -4,15 +4,15 @@ import { EditorScreenIcon } from "../icon/EditorScreenIcon";
 import { RunScreenIcon } from "../icon/RunScreenIcon";
 
 // 画面の切り替え（画面のデザインの「コンポーネント集: エディタの画面」のヘッダー）。高さ 44px。
-// エディタと実行の 2 つのタブを gray-100 の地にまとめ、選んでいるタブは白い地に影を付ける。
+// 実行とエディタの 2 つのタブを gray-100 の地にまとめ、選んでいるタブは白い地に影を付ける。
 // ヘッダーの名前の右に、どちらの画面でも置く。
 
 /** 画面のモード。`run` は実行の画面、`editor` はエディタの画面。 */
 export type AppMode = "run" | "editor";
 
 const tabs: readonly { mode: AppMode; label: string; icon: ReactNode }[] = [
-  { mode: "editor", label: "エディタ", icon: <EditorScreenIcon /> },
   { mode: "run", label: "実行", icon: <RunScreenIcon /> },
+  { mode: "editor", label: "エディタ", icon: <EditorScreenIcon /> },
 ];
 
 export type ScreenTabsProps = {

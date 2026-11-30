@@ -2,9 +2,16 @@
 // ソースの中身、ファイルの名前、保存していない変更があるかを持ち、SimController と同じく
 // 版の番号と購読で React につなぐ（hooks/useEditor.ts）。
 // 確認の窓（confirm）とダウンロードはブラウザに頼るので、コンストラクタで関数を受け取る（Node.js でテストできるようにするため）。
+// アセンブルは自動で行う（5.4 節）。開いたとき、「新規」「開く」の後はすぐに、書き換えたら少し間が空いてから
+// 今のソースを Casl2x.build でアセンブルし直し、結果を持つ。前に成功した結果は残さない。
+
+import { Casl2x, type Casl2xResult } from "../core";
 
 /** 「新規」のあとのファイルの名前。開いたときも、この名前の空のソースから始める。 */
 export const UNTITLED_FILE_NAME = "untitled.cas";
+
+/** 書き換えてからアセンブルし直すまでに待つ間（ms）。書き換えるたびに数え直す（docs/design/frontend.md 5.4 節。仮置き）。 */
+export const ASSEMBLE_DELAY_MS = 300;
 
 /** 画面が読むもの。 */
 export interface EditorView {
@@ -16,6 +23,13 @@ export interface EditorView {
   getSource(): string;
   /** 保存していない変更があるとき true。 */
   isDirty(): boolean;
+  /**
+   * 最後にアセンブルした結果。書き換えた後、アセンブルし直すまでは前の結果のまま。
+   * エラーがあれば image が null。
+   */
+  getBuild(): Casl2xResult;
+  /** 書き換えた後、まだアセンブルし直していないとき true。 */
+  isBuildStale(): boolean;
 }
 
 /** 画面からの操作。 */
@@ -43,8 +57,13 @@ export class EditorController implements EditorView, EditorActions {
   private fileName = UNTITLED_FILE_NAME;
   private source = "";
   private dirty = false;
+  private build: Casl2xResult;
+  /** 書き換えた後のアセンブルを待つタイマー。待っていなければ undefined。 */
+  private assembleTimer: ReturnType<typeof setTimeout> | undefined;
 
-  constructor(private readonly deps: EditorDeps) {}
+  constructor(private readonly deps: EditorDeps) {
+    this.build = this.assemble();
+  }
 
   readonly subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
@@ -67,6 +86,14 @@ export class EditorController implements EditorView, EditorActions {
     return this.dirty;
   }
 
+  getBuild(): Casl2xResult {
+    return this.build;
+  }
+
+  isBuildStale(): boolean {
+    return this.assembleTimer !== undefined;
+  }
+
   newFile(): void {
     this.replace(UNTITLED_FILE_NAME, "");
   }
@@ -87,7 +114,18 @@ export class EditorController implements EditorView, EditorActions {
     if (source === this.source) return;
     this.source = source;
     this.dirty = true;
+    this.cancelAssemble();
+    this.assembleTimer = setTimeout(() => {
+      this.assembleTimer = undefined;
+      this.build = this.assemble();
+      this.notify();
+    }, ASSEMBLE_DELAY_MS);
     this.notify();
+  }
+
+  /** 待っているアセンブルをやめる。画面を閉じるとき（App のアンマウント）に呼ぶ。 */
+  dispose(): void {
+    this.cancelAssemble();
   }
 
   /** 保存していない変更があれば確かめてから、名前と中身を置き換える。 */
@@ -96,7 +134,21 @@ export class EditorController implements EditorView, EditorActions {
     this.fileName = fileName;
     this.source = source;
     this.dirty = false;
+    this.cancelAssemble();
+    this.build = this.assemble();
     this.notify();
+  }
+
+  /** 今の名前と中身でアセンブルする。 */
+  private assemble(): Casl2xResult {
+    return Casl2x.build([{ name: this.fileName, text: this.source }]);
+  }
+
+  private cancelAssemble(): void {
+    if (this.assembleTimer !== undefined) {
+      clearTimeout(this.assembleTimer);
+      this.assembleTimer = undefined;
+    }
   }
 
   private notify(): void {

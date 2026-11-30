@@ -1,12 +1,16 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { EditorContext } from "../../hooks/useEditor";
 import { SimContext } from "../../hooks/useSim";
+import { type FakeEditorState, fakeEditor } from "../../stories/fakeEditor";
+import { TICK_BUILD, TICK_FILE_NAME } from "../../stories/tickProgram";
 import { type FakeState, fakeSim } from "../../stories/fakeSim";
 import { ImagePanel } from "./ImagePanel";
 
 // 画面のデザインの段階 3 の「イメージ（$readmemh）」。見出しの下にファイルの欄がある（docs/design/frontend.md 4.5 節）。
 // 作り物の SimView で描く（frontend.md 7.2 節）。
 // 行の番地はコアの WebTools.imageLineAddresses で決まる。PR の命令の長さは、作り物のメモリの PR のワードで決まる。
-type Args = { state: FakeState };
+// 「エディタから読み込む」を押せるかは、作り物の EditorView のアセンブルの結果で決まる（5.4 節）。
+type Args = { state: FakeState; editor?: FakeEditorState };
 
 /** 番地と値の並びから、作り物のメモリを作る。 */
 function memoryOf(start: number, words: readonly number[]): Map<number, number> {
@@ -44,11 +48,13 @@ const LONG = Array.from({ length: 100 }, (_, i) => [0x1210, i]).flat();
 const meta = {
   title: "Image/ImagePanel",
   args: { state: {} },
-  render: ({ state }) => (
+  render: ({ state, editor }) => (
     <SimContext value={fakeSim(state)}>
-      <div className="max-w-140">
-        <ImagePanel />
-      </div>
+      <EditorContext value={fakeEditor(editor)}>
+        <div className="max-w-140">
+          <ImagePanel />
+        </div>
+      </EditorContext>
     </SimContext>
   ),
 } satisfies Meta<Args>;
@@ -130,4 +136,14 @@ export const FileInvalid: Story = {
 // 長いファイルの名前: パネルの幅に収まらない分は … で省略する
 export const LongFileName: Story = {
   args: { state: { fileName: "interrupt-timer-and-display-test.mem", imageText: ADD_TEXT, PR: 0x0018, memory: memoryOf(0x0010, ADD) } },
+};
+
+// エディタのソースがアセンブル済み: 「エディタから読み込む」を押せる（押すと tick.hex として開く）
+export const EditorAssembled: Story = {
+  args: { editor: { fileName: TICK_FILE_NAME, build: TICK_BUILD } },
+};
+
+// エディタのソースを書き換えた後、まだアセンブルし直していない: 押せない（ホバーで「ソースにエラーがあります」）
+export const EditorStale: Story = {
+  args: { editor: { fileName: TICK_FILE_NAME, build: TICK_BUILD, buildStale: true } },
 };

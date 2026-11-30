@@ -318,7 +318,7 @@ simulator.md 2 章と同じく、外側の層との受け渡しはプレーン�
 ```ts
 Casl2x.build(sources: {name: string, text: string}[]): {
 	image: string | null;   // エラーがあれば null（CASL II/X 仕様 1.9 節、2.5 節）
-	labels: {program: string, name: string, address: number}[];
+	labels: {program: string, name: string, address: number, file: string, line: number}[];
 	lines: {address: number, file: string, line: number}[];
 	errors: {file: string, line: number, column: number, message: string}[];
 }
@@ -332,6 +332,7 @@ Casl2x.build(sources: {name: string, text: string}[]): {
 ### 4.2 ラベルの表（決定）
 
 - CASL II/X 仕様 2.4 節の「全ラベルとその番地の表」。`program` は、そのラベルを定義したプログラムの入口名。ラベルの有効範囲はプログラムの中なので（CASL II/X 仕様 1.8 節）、違うプログラムに同じ名前があってよい。
+- `file` と `line` は、そのラベルを定義した行（`START` のラベルなら `START` の行）。Web のインタフェースのラベルの表で、定義の行へ移るため（frontend.md 5.5 節）。
 - `START` のラベル（入口名）も入れる。番地は実行開始番地。
 - 並びは番地の順。
 

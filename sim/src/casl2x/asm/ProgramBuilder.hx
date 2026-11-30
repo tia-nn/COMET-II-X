@@ -241,7 +241,8 @@ class ProgramBuilder {
 				for (label in labelOrder)
 					{
 						name: label,
-						at: atOf(label)
+						at: atOf(label),
+						line: lineOf(label)
 					}
 			]
 		};
@@ -302,6 +303,11 @@ class ProgramBuilder {
 	function atOf(label:String):Int {
 		final def = labels.get(label);
 		return def != null ? def.at : 0;
+	}
+
+	function lineOf(label:String):Int {
+		final def = labels.get(label);
+		return def != null ? def.line : 0;
 	}
 
 	/** 占めた番地の一番後ろ + 1。何も占めていなければ 0。 **/

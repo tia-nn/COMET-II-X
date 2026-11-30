@@ -5,6 +5,7 @@ import { EditorContext } from "./hooks/useEditor";
 import { SimContext } from "./hooks/useSim";
 import { type FakeEditorState, fakeEditor } from "./stories/fakeEditor";
 import { type FakeState, fakeSim } from "./stories/fakeSim";
+import { TICK_BUILD, TICK_BUILD_WITH_ERRORS, TICK_FILE_NAME, TICK_SOURCE, TICK_SOURCE_WITH_ERRORS } from "./stories/tickProgram";
 
 // 画面全体。App は SimController（コア）を作るので、story ではその中身の Screen を、
 // 作り物の SimView と SimActions で描く（docs/design/frontend.md 2.1 節）。
@@ -49,7 +50,12 @@ export const PowerOff: Story = {
   args: { state: { fileName: "add.mem", haltReason: 1, exitCode: 0, instructionCount: 8 } },
 };
 
-// エディタの画面（中身はまだなく、ヘッダーだけ）
+// エディタの画面（デザインの段階 4a のエラーあり）。今はソースのパネルだけを幅いっぱいに置く
 export const Editor: Story = {
-  args: { mode: "editor" },
+  args: { mode: "editor", editor: { fileName: TICK_FILE_NAME, source: TICK_SOURCE_WITH_ERRORS, build: TICK_BUILD_WITH_ERRORS, dirty: true } },
+};
+
+// エディタの画面（デザインの段階 4a のアセンブル済み）
+export const EditorAssembled: Story = {
+  args: { mode: "editor", editor: { fileName: TICK_FILE_NAME, source: TICK_SOURCE, build: TICK_BUILD } },
 };

@@ -1,4 +1,6 @@
 import { useCallback, useLayoutEffect, useMemo, useRef } from "react";
+import { hexFileName } from "../../editor/sourceMarks";
+import { useEditor } from "../../hooks/useEditor";
 import { useSim } from "../../hooks/useSim";
 import { imageLineAddresses, imageLines, imageWordValue, lastLineOfAddress } from "../../sim/image";
 import { instructionLength } from "../../sim/instruction";
@@ -8,7 +10,9 @@ import { IMAGE_LINE_HEIGHT, ImageLine } from "./ImageLine";
 
 // イメージのパネル（画面のデザインの段階 3 の「イメージ（$readmemh）」）。
 // 見出しの下にファイルの欄を置き、開いたファイルの名前と「開く」を出す（docs/design/frontend.md 4.5 節）。
-// 「開く」の右に「エディタから読み込む」を置く（5.4 節）。自動のアセンブルはまだないので、今はいつも押せない。
+// 「開く」の右に「エディタから読み込む」を置く（5.4 節）。EditorContext の EditorView からアセンブルの結果を読み、
+// 押すとそのイメージを、ソースの名前の拡張子を .hex にした名前で SimActions.open に渡す。
+// 今のソースにエラーがあるとき、書き換えた後まだアセンブルし直していないときは押せない。
 // 開いたイメージの文字列を 1 行ずつ出し、行の左を押すとブレークポイントを置くか外す（docs/design/frontend.md 3.5 節）。
 // - 行の番地は WebTools.imageLineAddresses で決める（docs/design/simulator.md 2.1 節）。同じ番地の行が複数あれば、
 //   ブレークポイントの印と PR の強調はそのすべてに出る。
@@ -27,6 +31,8 @@ export function ImagePanel() {
   const breakpoints = view.getBreakpoints();
   const loadError = view.getLoadError();
   const scroller = useRef<HTMLDivElement>(null);
+  const editor = useEditor().view;
+  const editorImage = editor.isBuildStale() ? null : editor.getBuild().image;
 
   // 行と番地は、開いたイメージが変わったときだけ作り直す
   const lines = useMemo(() => (text === undefined ? [] : imageLines(text)), [text]);
@@ -69,10 +75,11 @@ export function ImagePanel() {
           extraButton={{
             label: "エディタから読み込む",
             icon: <LoadFromEditorIcon />,
-            // 自動のアセンブルを作るまでは押せない（docs/design/frontend.md 5.5 節）
-            onClick: () => {},
-            disabled: true,
-            title: "エディタのアセンブルはまだありません",
+            onClick: () => {
+              if (editorImage !== null) actions.open(hexFileName(editor.getFileName()), editorImage);
+            },
+            disabled: editorImage === null,
+            title: editorImage === null ? "ソースにエラーがあります" : undefined,
           }}
         />
       </div>

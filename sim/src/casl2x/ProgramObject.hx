@@ -81,4 +81,7 @@ typedef LabelAt = {
 
 	/** 相対番地。 **/
 	final at:Int;
+
+	/** 定義した行。入口名は `START` の行。 **/
+	final line:Int;
 }

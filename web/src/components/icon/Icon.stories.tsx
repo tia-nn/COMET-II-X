@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ComponentType } from "react";
 import { twMerge } from "tailwind-merge";
 import { EditorScreenIcon } from "./EditorScreenIcon";
+import { ErrorIcon } from "./ErrorIcon";
 import { FileIcon } from "./FileIcon";
 import type { IconProps } from "./Icon";
 import { Icon } from "./Icon";
@@ -39,6 +40,18 @@ const meta = {
 export default meta;
 
 type Story = StoryObj<typeof meta>;
+
+// エラーの印。塗った丸で、色は red-600 に決めてある。エディタの左の列は 14px、問題の一覧は 16px
+export const ErrorMark: Story = {
+  args: { children: null },
+  render: () => (
+    <div className="flex items-center gap-3 rounded-md border border-gray-200 bg-white p-3">
+      <ErrorIcon size={14} />
+      <ErrorIcon />
+      <span className="font-mono text-xs text-gray-500">ErrorIcon（14px、16px）</span>
+    </div>
+  ),
+};
 
 // 全部のアイコンと名前
 export const All: Story = {
