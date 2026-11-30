@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { fn } from "storybook/test";
-import { Select } from "./Select";
+import { Select } from "#/components/common/Select";
 
 // 画面のデザインの「コンポーネント集」の「入力と表示の欄」の選ぶ欄と、ヘッダーの「速さ」に合わせる。
 

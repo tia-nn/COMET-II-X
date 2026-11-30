@@ -1,4 +1,4 @@
-import { Icon, type IconProps } from "./Icon";
+import { Icon, type IconProps } from "#/components/icon/Icon";
 
 // 保存（下向きの矢印）
 export function SaveIcon(props: IconProps) {

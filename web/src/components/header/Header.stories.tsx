@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { EditorContext } from "../../hooks/useEditor";
-import { SimContext } from "../../hooks/useSim";
-import { type FakeEditorState, fakeEditor } from "../../stories/fakeEditor";
-import { type FakeState, fakeSim } from "../../stories/fakeSim";
-import { Header } from "./Header";
-import type { AppMode } from "./ScreenTabs";
+import { Header } from "#/components/header/Header";
+import type { AppMode } from "#/components/header/ScreenTabs";
+import { EditorContext } from "#/hooks/useEditor";
+import { SimContext } from "#/hooks/useSim";
+import { type FakeEditorState, fakeEditor } from "#/stories/fakeEditor";
+import { type FakeState, fakeSim } from "#/stories/fakeSim";
 
 // 画面のデザインの段階 3 のヘッダー（実行の画面）と段階 4a のヘッダー（エディタの画面）。
 // 実行の画面の状態は「状態表示のバリエーション」の段階 1 の状態。ファイルの欄はイメージのパネルにある（frontend.md 4.5 節）。

@@ -32,6 +32,9 @@
   "tailwindCSS.classFunctions": [
     "twMerge"
   ],
+  // web/ の自動 import を、相対パスではなく #/...（package.json の imports、tsconfig.json の paths）で入れる。
+  // 既定の shortest では、同じディレクトリのファイルが ./... になる
+  "typescript.preferences.importModuleSpecifier": "non-relative",
   "cSpell.words": [
     "CASL",
     "comet2x",

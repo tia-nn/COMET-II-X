@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { fn } from "storybook/test";
-import { Checkbox } from "./Checkbox";
+import { Checkbox } from "#/components/common/Checkbox";
 
 // 画面のデザインの「コンポーネント集」の「入力と表示の欄」のチェックと、
 // 段階 3 のディスプレイの見出しの「桁と行の目盛りを出す」に合わせる。

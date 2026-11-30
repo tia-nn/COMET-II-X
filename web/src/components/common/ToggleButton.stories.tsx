@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
-import { ToggleButton } from "./ToggleButton";
+import { ToggleButton } from "#/components/common/ToggleButton";
 
 // 画面のデザインの「コンポーネント集」の小さいボタンの段に合わせて並べる。
 // ホバーと押したときは、マウスを載せて確かめる。
@@ -44,7 +44,9 @@ export const MemoryJump: Story = {
         <ToggleButton pressed>SP へ</ToggleButton>
       </div>
       <div className="flex items-center gap-1.5">
-        <ToggleButton pressed disabled>PR へ</ToggleButton>
+        <ToggleButton pressed disabled>
+          PR へ
+        </ToggleButton>
         <ToggleButton disabled>SP へ</ToggleButton>
       </div>
     </div>

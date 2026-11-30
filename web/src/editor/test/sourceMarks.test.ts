@@ -11,7 +11,7 @@ import {
   lineErrorMessage,
   offsetToColumn,
   termEnd,
-} from "../sourceMarks";
+} from "#/editor/sourceMarks";
 
 describe("columnToOffset（符号位置の桁から UTF-16 の位置へ）", () => {
   it("ASCII だけの行では、桁 - 1", () => {

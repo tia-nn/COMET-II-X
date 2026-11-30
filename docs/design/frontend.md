@@ -100,7 +100,7 @@ web/
   src/
     main.tsx, App.tsx
     core/        コアの入口（再輸出）
-    sim/         実行の制御（SimController など）と、表示のための TS（トレースの解析、値の形、命令、イメージの行）
+    sim/         実行の制御（SimController など）と、表示のための TS（トレースの解析とトレースの表の行、値の形、番地の計算、メモリのダンプの強調、命令、イメージの行）
     editor/      エディタのソース（EditorController。5.3 節）、CASL II/X の色分けとエラーの位置の計算（5.5 節）
     hooks/       React とのつなぎ（useSim、useEditor）
     components/  画面の部品。下の分け方で、パネルごとか役割ごとのディレクトリに置く
@@ -118,7 +118,7 @@ web/
 - パネルごとに `header/`、`image/`、`memory/`、`register/`、`trace/` を置き、役割ごとに `common/`（共通の部品）と `icon/`（アイコン）を置く。
 - 1 つのファイルに 1 つのコンポーネントを置き、ファイルの名前をコンポーネントの名前にする（例: `Button.tsx` に `Button`、`ToggleButton.tsx` に `ToggleButton`）。story も、コンポーネントごとに 1 つのファイルにする。
 - `header/`、`memory/`、`register/` は、外側の部品（`Header`、`MemoryPanel`、`RegisterPanel`）が `useSim` で `SimView` と `SimActions` につなぎ、中の部品は表示するものと操作を props で受け取る（4.1 節、4.2 節、4.3 節）。
-- `common/` には、どのパネルからも使う部品を置く。特定のパネルやコアの状態を知らず、見た目だけを受け持つもの（ボタン、入力欄など）。`common/` は、`components/` のうち `icon/` だけを import してよい。story の title は `Common/…` にする。
+- `common/` には、どのパネルからも使う部品を置く。特定のパネルやコアの状態を知らず、見た目だけを受け持つもの（ボタン、入力欄など）。パネルの外枠と見出しの行（`Panel`。題、説明、操作を並べる）もここに置き、どのパネルもこれで囲む。`common/` は、`components/` のうち `icon/` だけを import してよい。story の title は `Common/…` にする。
 - `image/` には、イメージのパネルとその中の部品を置く。ファイルの欄（`FileInput`。4.5 節）はイメージのパネルでしか使わないので、`common/` ではなくここに置く。story の title は `Image/…` にする。
 - `memory/` には、メモリのパネルとその中の部品を置く。story の title は `Memory/…` にする。
 - `editor/` には、エディタの画面のソースのパネルとその中の部品を置く（5.5 節）。story の title は `Editor/…` にする。
@@ -478,7 +478,7 @@ web/
 
 - `sim/` の層（トレースの解析、ブレークポイント、リセットとメモリの読み直しの動き）と `editor/` の層のテストは、Claude が書く。
 - 道具は Vitest。Vite と設定を共有できる。Vitest は `web/package.json` に入れる。
-- テストは `web/src/sim/test/` と `web/src/editor/test/` に `*.test.ts` として置く（`TraceBuffer`、`RunLoop`、`SimController`、`trace`、`EditorController`）。`requestAnimationFrame` と `performance.now()` は差し替えて（`frames.ts`）、フレームを手で進める。コアは `sim/dist/` の本物の `Machine` を使う。
+- テストは `web/src/sim/test/` と `web/src/editor/test/` に `*.test.ts` として置く（`TraceBuffer`、`RunLoop`、`SimController`、`trace`、`traceRows`、`memoryMarks`、`address`、`instruction`、`EditorController` など）。`requestAnimationFrame` と `performance.now()` は差し替えて（`frames.ts`）、フレームを手で進める。コアは `sim/dist/` の本物の `Machine` を使う。
 - 入口はルートの `npm test`（`task test`）にまとめる。`task test` は、Haxe のテスト（utest）と `web:test` を並べて呼ぶ。`web:test` は、先にコアのビルド（`task build`）を走らせる。テストが `sim/dist/` の出力を import するため。
 - CI は `npm test` を呼ぶ。その前に、`web/` の依存も入れる（`npm ci --prefix web`）。
 

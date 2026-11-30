@@ -1,53 +1,12 @@
 import { twMerge } from "tailwind-merge";
-import { hex, hexWord } from "../../sim/format";
-import type { Mode } from "../../sim/trace";
+import { hex, hexWord } from "#/sim/format";
+import type { Mode } from "#/sim/trace";
+import type { TraceRow, TraceTrapRow } from "#/sim/traceRows";
 
 // トレースの表（画面のデザインの段階 3 の「トレース」の表）。
 // 列は #、モード、PR、IW、命令、更新、FR、MW。新しい行が下で、最新の行は地を orange-50 にする。
 // トラップの行は、#、PR、IW を空にし、「命令」欄に「トラップ 4（SVC）」の形で原因を出す。見た目は命令の行と同じ。
-// 列の見出しはスクロールしても上に残す。どの行を並べ、何を出すかは、使う側（TracePanel）が決めて rows で渡す。
-
-/** 表の命令の行。 */
-export type TraceInstructionRow = {
-  kind: "inst";
-  /** React の key。 */
-  key: string;
-  /** 通し番号。 */
-  n: number;
-  /** その命令を実行したときのモード。分からなければ undefined で、欄を空にする。 */
-  mode: Mode | undefined;
-  pr: number;
-  iw: readonly number[];
-  /** 逆アセンブルした命令。 */
-  asm: string;
-  /** 「更新」欄（「GR1 ← 0005」など）。比べる前の行がなければ undefined で、欄を空にする。 */
-  updates: readonly string[] | undefined;
-  fr: number;
-  mw: { address: number; value: number } | undefined;
-  /** 最新の行か。 */
-  latest: boolean;
-};
-
-/** 表のトラップの行（段階 2 から）。 */
-export type TraceTrapRow = {
-  kind: "trap";
-  /** React の key。 */
-  key: string;
-  /** 進入した後のモード。 */
-  mode: Mode;
-  vector: number;
-  /** ベクタ番号の原因（「SVC」など）。 */
-  cause: string;
-  /** 「更新」欄。比べる前の行がなければ undefined で、欄を空にする。 */
-  updates: readonly string[] | undefined;
-  fr: number;
-  /** トラップフレームに積んだ 4 ワード。積んだ順（番地の大きい方から）。 */
-  mw: readonly { address: number; value: number }[];
-  /** 最新の行か。 */
-  latest: boolean;
-};
-
-export type TraceRow = TraceInstructionRow | TraceTrapRow;
+// 列の見出しはスクロールしても上に残す。どの行を並べ、何を出すかは、使う側（TracePanel）が決めて rows で渡す（行は sim/traceRows.ts で作る）。
 
 export type TraceTableProps = {
   rows: readonly TraceRow[];

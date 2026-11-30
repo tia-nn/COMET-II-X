@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { SimContext } from "../../hooks/useSim";
-import { type FakeState, fakeSim } from "../../stories/fakeSim";
-import { type FocusedRegister, RegisterPanel } from "./RegisterPanel";
+import { type FocusedRegister, RegisterPanel } from "#/components/register/RegisterPanel";
+import { SimContext } from "#/hooks/useSim";
+import { type FakeState, fakeSim } from "#/stories/fakeSim";
 
 // 画面のデザインの段階 3 の「レジスタ」と、コンポーネント集の「レジスタ」の状態。
 // 作り物の SimView で描く（docs/design/frontend.md 7.2 節）。
@@ -92,10 +92,7 @@ export const SPChanged: Story = {
     state: {
       PR: 0x0014,
       SP: 0xdfff,
-      trace: [
-        `#1 PR=0010 IW=1200,0000 GR=${GR0} SP=E000 FR=00 MW=-`,
-        `#2 PR=0012 IW=7000,0000 GR=${GR0} SP=DFFF FR=00 MW=DFFF:0000`,
-      ],
+      trace: [`#1 PR=0010 IW=1200,0000 GR=${GR0} SP=E000 FR=00 MW=-`, `#2 PR=0012 IW=7000,0000 GR=${GR0} SP=DFFF FR=00 MW=DFFF:0000`],
     },
   },
 };
@@ -218,10 +215,7 @@ export const AfterIret: Story = {
       PR: 0x0100,
       SP: 0xe000,
       FR: 0x10,
-      trace: [
-        `#7 PR=001B IW=7000,0000 GR=${GR0} SP=DFFC FR=00 MW=DFFC:0000`,
-        `#8 PR=001D IW=A000 GR=${GR0} SP=E000 FR=10 MW=-`,
-      ],
+      trace: [`#7 PR=001B IW=7000,0000 GR=${GR0} SP=DFFC FR=00 MW=DFFC:0000`, `#8 PR=001D IW=A000 GR=${GR0} SP=E000 FR=10 MW=-`],
     },
   },
 };

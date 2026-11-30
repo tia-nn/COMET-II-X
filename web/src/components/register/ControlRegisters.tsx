@@ -1,5 +1,5 @@
 import { twMerge } from "tailwind-merge";
-import { hexWord } from "../../sim/format";
+import { hexWord } from "#/sim/format";
 
 // 制御レジスタ（VTB、KSP、DSP。CPU 仕様 3.3 節）を、名前、16 進、説明の順に 1 行ずつ並べる（画面のデザインの段階 3）。
 // 最新のステップで変わった値をアクセントカラーにする。

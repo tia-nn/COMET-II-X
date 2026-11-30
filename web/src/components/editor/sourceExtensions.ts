@@ -12,8 +12,8 @@ import {
   type DecorationSet,
   drawSelection,
   EditorView,
-  gutter,
   GutterMarker,
+  gutter,
   gutterLineClass,
   keymap,
   layer,
@@ -22,10 +22,11 @@ import {
   RectangleMarker,
   WidgetType,
 } from "@codemirror/view";
-import type { Casl2xResult } from "../../core";
-import { casl2xLanguage } from "../../editor/casl2xLanguage";
-import { columnToOffset, errorsByLine, lineAddresses, lineErrorMessage, termEnd } from "../../editor/sourceMarks";
-import { createErrorIconElement } from "../icon/ErrorIcon";
+import { createErrorIconElement } from "#/components/icon/ErrorIcon";
+import type { Casl2xResult } from "#/core/index";
+import { casl2xLanguage } from "#/editor/casl2xLanguage";
+import { columnToOffset, errorsByLine, lineAddresses, lineErrorMessage, termEnd } from "#/editor/sourceMarks";
+import { hexWord } from "#/sim/format";
 
 // ---- アセンブルの結果の印 ----
 
@@ -38,7 +39,7 @@ class AddressMarker extends GutterMarker {
     return other.address === this.address;
   }
   toDOM(): Node {
-    return document.createTextNode(this.address.toString(16).toUpperCase().padStart(4, "0"));
+    return document.createTextNode(hexWord(this.address));
   }
 }
 

@@ -2,7 +2,7 @@
 // 開いたとき、「新規」「開く」の後はすぐに、書き換えたら 300ms 空いてからアセンブルし直す。前に成功した結果は残さない。
 // アセンブラは sim/dist/ の本物の Casl2x を使い、タイマーは Vitest の作り物で進める。
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ASSEMBLE_DELAY_MS, EditorController } from "../EditorController";
+import { ASSEMBLE_DELAY_MS, EditorController } from "#/editor/EditorController";
 
 // エラーのないソース（docs/spec/casl2x/1-assembler.md）。最初のプログラムの実行開始番地は 0010 にする（2.1 節）
 const VALID = ["MAIN    START BEGIN", "        DS    16", "BEGIN   LAD   GR1,1", "        LAD   GR2,2", "        END", ""].join("\n");

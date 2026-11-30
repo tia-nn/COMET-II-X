@@ -1,8 +1,8 @@
 // SimController（docs/design/frontend.md 2.1 節、2.3 節、3 章 実行の制御、3.5 節 ブレークポイント）。
 // コアは本物の Machine（sim/dist/ の出力）を使い、requestAnimationFrame だけを差し替えてフレームを手で進める。
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { SimController } from "../SimController";
-import { type Frames, installFrames } from "./frames";
+import { SimController } from "#/sim/SimController";
+import { type Frames, installFrames } from "#/sim/test/frames";
 
 // ---- テストのプログラム（$readmemh。リセット時の PR は #0010、SP は #E000。CPU 仕様 5.7 節） ----
 

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { ControlRegisters } from "./ControlRegisters";
+import { ControlRegisters } from "#/components/register/ControlRegisters";
 
 // 制御レジスタ（VTB、KSP、DSP）。説明は画面のデザインの段階 3 のまま。
 const registers = (vtb: number, ksp: number, dsp: number, changed: readonly string[] = []) => [

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { InstructionCount } from "./InstructionCount";
+import { InstructionCount } from "#/components/header/InstructionCount";
 
 const meta = {
   title: "Header/InstructionCount",

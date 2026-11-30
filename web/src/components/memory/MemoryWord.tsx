@@ -1,5 +1,5 @@
 import { twMerge } from "tailwind-merge";
-import { hexWord } from "../../sim/format";
+import { hexWord } from "#/sim/format";
 
 // メモリの 1 ワードの値（画面のデザインの「コンポーネント集」の「メモリのセル」）。
 // メモリのダンプとスタックで使う。強調は枠と地の 2 つに分ける（docs/design/frontend.md 4.3 節）。
@@ -44,9 +44,7 @@ export function MemoryWord({ value, register = false, focused = false, written =
     >
       {label !== undefined && (
         // 枠の線に重ねる（地を白にして線を切る）。text-xs を 3/4 に縮めて小さくする
-        <span className="absolute -top-1.5 left-0.5 origin-top-left scale-75 bg-white px-0.5 text-xs leading-none font-semibold text-blue-600">
-          {label}
-        </span>
+        <span className="absolute -top-1.5 left-0.5 origin-top-left scale-75 bg-white px-0.5 text-xs leading-none font-semibold text-blue-600">{label}</span>
       )}
       {hexWord(value)}
     </span>

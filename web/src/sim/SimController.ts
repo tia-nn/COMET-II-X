@@ -2,12 +2,12 @@
 // Machine、開いたイメージの文字列、ブレークポイント、トレースのリングバッファ、実行の状態を持ち、
 // 画面には SimView（読むもの）と SimActions（操作）として見せる。
 
-import { type ImageFormatError, Machine } from "../core";
-import { type FrameBudget, RunLoop, type Speed } from "./RunLoop";
-import { TraceBuffer, type TraceView } from "./TraceBuffer";
+import { type ImageFormatError, Machine } from "#/core/index";
+import { type FrameBudget, RunLoop, type Speed } from "#/sim/RunLoop";
+import { TraceBuffer, type TraceView } from "#/sim/TraceBuffer";
 
-export type { Speed } from "./RunLoop";
-export type { TraceView } from "./TraceBuffer";
+export type { Speed } from "#/sim/RunLoop";
+export type { TraceView } from "#/sim/TraceBuffer";
 
 /** 制御の状態（3.3 節）。コアの停止（電源オフ、不正命令）とは別に持つ。 */
 export type ControlState = "paused" | "running" | "breakpoint";

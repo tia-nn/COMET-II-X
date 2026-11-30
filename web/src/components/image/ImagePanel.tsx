@@ -1,12 +1,14 @@
 import { useCallback, useLayoutEffect, useMemo, useRef } from "react";
-import { hexFileName } from "../../editor/sourceMarks";
-import { useEditor } from "../../hooks/useEditor";
-import { useSim } from "../../hooks/useSim";
-import { imageLineAddresses, imageLines, imageWordValue, lastLineOfAddress } from "../../sim/image";
-import { instructionLength } from "../../sim/instruction";
-import { FileInput } from "./FileInput";
-import { LoadFromEditorIcon } from "../icon/LoadFromEditorIcon";
-import { IMAGE_LINE_HEIGHT, ImageLine } from "./ImageLine";
+import { Panel } from "#/components/common/Panel";
+import { LoadFromEditorIcon } from "#/components/icon/LoadFromEditorIcon";
+import { FileInput } from "#/components/image/FileInput";
+import { IMAGE_LINE_HEIGHT, ImageLine } from "#/components/image/ImageLine";
+import { hexFileName } from "#/editor/sourceMarks";
+import { useEditor } from "#/hooks/useEditor";
+import { useSim } from "#/hooks/useSim";
+import { inRange } from "#/sim/address";
+import { imageLineAddresses, imageLines, imageWordValue, lastLineOfAddress } from "#/sim/image";
+import { instructionWords } from "#/sim/instruction";
 
 // イメージのパネル（画面のデザインの段階 3 の「イメージ（$readmemh）」）。
 // 見出しの下にファイルの欄を置き、開いたファイルの名前と「開く」を出す（docs/design/frontend.md 4.5 節）。
@@ -27,7 +29,7 @@ export function ImagePanel() {
   const { view, actions } = useSim();
   const text = view.getImageText();
   const PR = view.machine.getPR();
-  const prLength = Math.max(1, instructionLength(view.machine.peekMemory(PR)));
+  const prLength = instructionWords(view.machine.peekMemory(PR));
   const breakpoints = view.getBreakpoints();
   const loadError = view.getLoadError();
   const scroller = useRef<HTMLDivElement>(null);
@@ -55,13 +57,7 @@ export function ImagePanel() {
   }, [prLine]);
 
   return (
-    <section aria-labelledby="image-heading" className="rounded-lg border border-gray-200 bg-white">
-      <div className="flex items-center justify-between border-b border-gray-200 px-3.5 py-2.5">
-        <h2 id="image-heading" className="m-0 text-sm font-semibold text-gray-900">
-          イメージ（$readmemh）
-        </h2>
-        <span className="text-xs text-gray-500">行の左をクリックでブレークポイント</span>
-      </div>
+    <Panel title="イメージ（$readmemh）" note="行の左をクリックでブレークポイント" headerClassName="flex-nowrap justify-between">
       <div className="border-b border-gray-200 px-3.5 py-2.5">
         <FileInput
           fileName={loadError?.fileName ?? view.getFileName()}
@@ -91,7 +87,7 @@ export function ImagePanel() {
           <div className="w-max min-w-full">
             {lines.map((line, i) => {
               const address = addresses[i] ?? -1;
-              const pr = address >= 0 && ((address - PR) & 0xffff) < prLength;
+              const pr = address >= 0 && inRange(address, PR, prLength);
               const overwritten = address >= 0 && lastLine.get(address) !== i;
               const memory = address >= 0 && !overwritten ? view.machine.peekMemory(address) : undefined;
               const current = memory !== undefined && memory !== values[i] ? memory : undefined;
@@ -113,6 +109,6 @@ export function ImagePanel() {
           </div>
         </div>
       )}
-    </section>
+    </Panel>
   );
 }

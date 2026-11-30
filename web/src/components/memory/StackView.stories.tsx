@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { StackView, type StackWord } from "./StackView";
+import { StackView, type StackWord } from "#/components/memory/StackView";
 
 // 画面のデザインの「値の一覧（スタック、装置レジスタ）」のスタック。SP から 8 ワード（docs/design/frontend.md 4.4 節）。
 // 強調は使う側が決めるので、ここでは決めた値を渡す。

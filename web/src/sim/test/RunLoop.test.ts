@@ -1,8 +1,8 @@
 // RunLoop（docs/design/frontend.md 3.2 節）: requestAnimationFrame で 1 フレームごとに進める。
 // 速さを指定したときは「前のフレームからの経過時間 × 速さ」を持ち越しの値に足し、その整数の分だけ実行する。
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { type FrameBudget, RunLoop, type Speed } from "../RunLoop";
-import { type Frames, installFrames } from "./frames";
+import { type FrameBudget, RunLoop, type Speed } from "#/sim/RunLoop";
+import { type Frames, installFrames } from "#/sim/test/frames";
 
 let frames: Frames;
 

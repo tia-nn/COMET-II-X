@@ -1,20 +1,20 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ComponentType } from "react";
 import { twMerge } from "tailwind-merge";
-import { EditorScreenIcon } from "./EditorScreenIcon";
-import { ErrorIcon } from "./ErrorIcon";
-import { FileIcon } from "./FileIcon";
-import type { IconProps } from "./Icon";
-import { Icon } from "./Icon";
-import { LoadFromEditorIcon } from "./LoadFromEditorIcon";
-import { NewFileIcon } from "./NewFileIcon";
-import { OpenIcon } from "./OpenIcon";
-import { PauseIcon } from "./PauseIcon";
-import { ResetIcon } from "./ResetIcon";
-import { RunIcon } from "./RunIcon";
-import { RunScreenIcon } from "./RunScreenIcon";
-import { SaveIcon } from "./SaveIcon";
-import { StepIcon } from "./StepIcon";
+import { EditorScreenIcon } from "#/components/icon/EditorScreenIcon";
+import { ErrorIcon } from "#/components/icon/ErrorIcon";
+import { FileIcon } from "#/components/icon/FileIcon";
+import type { IconProps } from "#/components/icon/Icon";
+import { Icon } from "#/components/icon/Icon";
+import { LoadFromEditorIcon } from "#/components/icon/LoadFromEditorIcon";
+import { NewFileIcon } from "#/components/icon/NewFileIcon";
+import { OpenIcon } from "#/components/icon/OpenIcon";
+import { PauseIcon } from "#/components/icon/PauseIcon";
+import { ResetIcon } from "#/components/icon/ResetIcon";
+import { RunIcon } from "#/components/icon/RunIcon";
+import { RunScreenIcon } from "#/components/icon/RunScreenIcon";
+import { SaveIcon } from "#/components/icon/SaveIcon";
+import { StepIcon } from "#/components/icon/StepIcon";
 
 // icon/ のアイコンを全部並べる。アイコンを足したら、ここの icons にも足す。
 
@@ -81,7 +81,9 @@ export const Colors: Story = {
       ].map(({ label, className }) => (
         <div key={label} className="flex items-center gap-3">
           <div className={twMerge("flex gap-3 rounded-md border border-gray-200 px-3 py-2", className)}>
-            {icons.map(({ name, Component }) => <Component key={name} />)}
+            {icons.map(({ name, Component }) => (
+              <Component key={name} />
+            ))}
           </div>
           <span className="text-xs text-gray-500">{label}</span>
         </div>

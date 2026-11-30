@@ -1,7 +1,7 @@
 import { type ReactNode, useRef } from "react";
 import { twMerge } from "tailwind-merge";
-import { FileIcon } from "../icon/FileIcon";
-import { OpenIcon } from "../icon/OpenIcon";
+import { FileIcon } from "#/components/icon/FileIcon";
+import { OpenIcon } from "#/components/icon/OpenIcon";
 
 // ファイルの欄（画面のデザインの「コンポーネント集」の「入力と表示の欄」のファイル）。高さ 40px。
 // 左に開いているファイルの名前、右に「開く」ボタンを 1 つの枠にまとめる。
@@ -58,14 +58,7 @@ function buttonClassName(invalid: boolean): string {
   );
 }
 
-export function FileInput({
-  fileName,
-  onSelect,
-  invalid = false,
-  accept,
-  "aria-label": label = "イメージのファイル",
-  extraButton,
-}: FileInputProps) {
+export function FileInput({ fileName, onSelect, invalid = false, accept, "aria-label": label = "イメージのファイル", extraButton }: FileInputProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
   return (
@@ -77,26 +70,18 @@ export function FileInput({
       {/* 名前の部分は残りの幅を使い、収まらない名前は ... で省略する。省略した名前はホバーで全部見られる */}
       <div className={twMerge("flex min-w-0 flex-1 items-center gap-2 px-3 bg-gray-50 text-sm", invalid && "bg-orange-50")} title={fileName}>
         <FileIcon className="shrink-0 text-gray-500" />
-        {fileName === undefined
-          ? <span className="truncate font-sans text-gray-400">ファイル未選択</span>
-          : <span className="truncate font-mono text-gray-900">{fileName}</span>}
+        {fileName === undefined ? (
+          <span className="truncate font-sans text-gray-400">ファイル未選択</span>
+        ) : (
+          <span className="truncate font-mono text-gray-900">{fileName}</span>
+        )}
       </div>
-      <button
-        type="button"
-        onClick={() => inputRef.current?.click()}
-        className={buttonClassName(invalid)}
-      >
+      <button type="button" onClick={() => inputRef.current?.click()} className={buttonClassName(invalid)}>
         <OpenIcon />
         開く
       </button>
       {extraButton !== undefined && (
-        <button
-          type="button"
-          onClick={extraButton.onClick}
-          disabled={extraButton.disabled}
-          title={extraButton.title}
-          className={buttonClassName(invalid)}
-        >
+        <button type="button" onClick={extraButton.onClick} disabled={extraButton.disabled} title={extraButton.title} className={buttonClassName(invalid)}>
           {extraButton.icon}
           {extraButton.label}
         </button>

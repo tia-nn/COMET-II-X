@@ -1,5 +1,5 @@
 import { twMerge } from "tailwind-merge";
-import { hex } from "../../sim/format";
+import { hex } from "#/sim/format";
 
 // FR と、そのビット（PL、OF、SF、ZF）。FR は 16 進 2 桁で出し、ビットは 4 つの枠に並べる。
 // 最新のステップで変わったビットの枠と値をアクセントカラーにし、どれかが変わったら FR の値もアクセントカラーにする。

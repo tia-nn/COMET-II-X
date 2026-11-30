@@ -1,5 +1,5 @@
-import { hexWord, signedDecimal } from "../../sim/format";
-import { MemoryWord } from "./MemoryWord";
+import { MemoryWord } from "#/components/memory/MemoryWord";
+import { hexWord, signedDecimal } from "#/sim/format";
 
 // スタック（画面のデザインの「値の一覧（スタック、装置レジスタ）」のスタック）。
 // SP から 8 ワードを、オフセット、番地、値、値の符号付き 10 進の 4 列で並べる。空かどうか、底、フレームは出さない（docs/design/frontend.md 4.4 節）。

@@ -14,7 +14,13 @@
     "skipLibCheck": true,
     "noEmit": true,
     // vite.config.ts の @core の alias と同じ先（docs/design/frontend.md 4.2 節）
-    "paths": { "@core/*": ["../sim/dist/*"] }
+    // Node の subpath imports は外のパッケージに使えないのでこちらで対応する。
+    // #/* は package.json の imports と同じ先。解決は imports で足りるが、TypeScript の自動 import は
+    // キーが #/ で始まる imports を候補にしないので、paths にも書いて #/... の形で入るようにする
+    "paths": {
+      "#/*": ["./src/*"],
+      "@core/*": ["../sim/dist/*"]
+    }
   },
   "include": ["src", ".storybook"]
 }

@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { fn } from "storybook/test";
-import { LoadFromEditorIcon } from "../icon/LoadFromEditorIcon";
-import { FileInput } from "./FileInput";
+import { LoadFromEditorIcon } from "#/components/icon/LoadFromEditorIcon";
+import { FileInput } from "#/components/image/FileInput";
 
 // 画面のデザインの「コンポーネント集」の「入力と表示の欄」のファイルに合わせる。
 // 置いた場所の幅いっぱいに伸びるので、デザインの見本と同じ幅 400px の箱に入れて描く。

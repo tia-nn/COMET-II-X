@@ -2,8 +2,8 @@
 // コアを動かさずに、決まった状態を描くためのもの。本筋のコードからは import しない。
 
 import { fn } from "storybook/test";
-import type { Sim } from "../hooks/useSim";
-import type { ControlRegisters, ControlState, LoadError, MachineView, SimActions, SimView, Speed, TraceView } from "../sim/SimController";
+import type { Sim } from "#/hooks/useSim";
+import type { ControlRegisters, ControlState, LoadError, MachineView, SimActions, SimView, Speed, TraceView } from "#/sim/SimController";
 
 /** 作り物の SimView に入れる状態。省略したものはリセット直後の値（CPU 仕様 5.7 節）。 */
 export type FakeState = {
@@ -55,7 +55,7 @@ export function fakeView(state: FakeState = {}): SimView {
   const trace: TraceView = { length: lines.length, at: (i) => lines[i] };
   const breakpoints = new Set(state.breakpoints ?? []);
   return {
-    subscribe: () => () => { },
+    subscribe: () => () => {},
     getVersion: () => 0,
     machine,
     getControlState: () => state.controlState ?? "paused",

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
-import { SourceFileField } from "./SourceFileField";
+import { SourceFileField } from "#/components/header/SourceFileField";
 
 // ソースのファイルの欄（画面のデザインの「コンポーネント集: エディタの画面」の 3 つの状態）。
 

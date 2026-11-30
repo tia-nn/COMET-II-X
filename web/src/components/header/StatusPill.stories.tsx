@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { StatusPill } from "./StatusPill";
+import { StatusPill } from "#/components/header/StatusPill";
 
 // 画面のデザインの「状態表示のバリエーション」のうち、段階 1 に出るもの。
 

@@ -1,5 +1,5 @@
-import { hexWord, jisX0201Char } from "../../sim/format";
-import { MemoryWord, type WordMarks } from "./MemoryWord";
+import { MemoryWord, type WordMarks } from "#/components/memory/MemoryWord";
+import { hexWord, jisX0201Char } from "#/sim/format";
 
 // メモリのダンプの表（画面のデザインの段階 3 の「メモリ」の表）。
 // 行ごとに、先頭の番地、8 ワードの値、文字の列（下位 8 ビットを JIS X 0201 として。docs/design/frontend.md 4.3 節）。

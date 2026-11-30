@@ -1,12 +1,12 @@
-import { useEditor } from "../../hooks/useEditor";
-import { useSim } from "../../hooks/useSim";
-import type { EditorActions } from "../../editor/EditorController";
-import type { SimView } from "../../sim/SimController";
-import { InstructionCount } from "./InstructionCount";
-import { type AppMode, ScreenTabs } from "./ScreenTabs";
-import { SourceFileField } from "./SourceFileField";
-import { type Status, StatusPill } from "./StatusPill";
-import { Toolbar } from "./Toolbar";
+import { InstructionCount } from "#/components/header/InstructionCount";
+import { type AppMode, ScreenTabs } from "#/components/header/ScreenTabs";
+import { SourceFileField } from "#/components/header/SourceFileField";
+import { type Status, StatusPill } from "#/components/header/StatusPill";
+import { Toolbar } from "#/components/header/Toolbar";
+import type { EditorActions } from "#/editor/EditorController";
+import { useEditor } from "#/hooks/useEditor";
+import { useSim } from "#/hooks/useSim";
+import type { SimView } from "#/sim/SimController";
 
 // 画面の上のヘッダー。どちらの画面でも、左に名前と画面の切り替えを置く。
 // 実行の画面（画面のデザインの段階 3 のヘッダー）: 真ん中に実行の操作、右に状態表示と実行した命令の数。

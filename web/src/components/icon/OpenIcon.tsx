@@ -1,4 +1,4 @@
-import { Icon, type IconProps } from "./Icon";
+import { Icon, type IconProps } from "#/components/icon/Icon";
 
 // 開く（上向きの矢印）
 export function OpenIcon(props: IconProps) {

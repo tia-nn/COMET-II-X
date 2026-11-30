@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { EditorContext } from "../../hooks/useEditor";
-import { SimContext } from "../../hooks/useSim";
-import { type FakeEditorState, fakeEditor } from "../../stories/fakeEditor";
-import { TICK_BUILD, TICK_FILE_NAME } from "../../stories/tickProgram";
-import { type FakeState, fakeSim } from "../../stories/fakeSim";
-import { ImagePanel } from "./ImagePanel";
+import { ImagePanel } from "#/components/image/ImagePanel";
+import { EditorContext } from "#/hooks/useEditor";
+import { SimContext } from "#/hooks/useSim";
+import { type FakeEditorState, fakeEditor } from "#/stories/fakeEditor";
+import { type FakeState, fakeSim } from "#/stories/fakeSim";
+import { TICK_BUILD, TICK_FILE_NAME } from "#/stories/tickProgram";
 
 // 画面のデザインの段階 3 の「イメージ（$readmemh）」。見出しの下にファイルの欄がある（docs/design/frontend.md 4.5 節）。
 // 作り物の SimView で描く（frontend.md 7.2 節）。
@@ -42,7 +42,16 @@ FF01
 const ADD = [0x1210, 0x0005, 0x1220, 0x0003, 0x2412, 0x1230, 0x0008, 0x4413, 0x6300, 0x001e, 0x1200, 0x0001, 0x6400, 0x0020, 0x1200, 0x0000, 0x1100, 0xff01];
 
 // 長いイメージ: 0010 から 100 個の LAD と、最後に電源オフ
-const LONG_TEXT = ["// long.hex: 長いイメージ", "@0010", ...Array.from({ length: 100 }, (_, i) => `1210 // ${(0x10 + i * 2).toString(16).toUpperCase().padStart(4, "0")}: LAD GR1,${i}\n${i.toString(16).toUpperCase().padStart(4, "0")}`), "1100\nFF01", ""].join("\n");
+const LONG_TEXT = [
+  "// long.hex: 長いイメージ",
+  "@0010",
+  ...Array.from(
+    { length: 100 },
+    (_, i) => `1210 // ${(0x10 + i * 2).toString(16).toUpperCase().padStart(4, "0")}: LAD GR1,${i}\n${i.toString(16).toUpperCase().padStart(4, "0")}`,
+  ),
+  "1100\nFF01",
+  "",
+].join("\n");
 const LONG = Array.from({ length: 100 }, (_, i) => [0x1210, i]).flat();
 
 const meta = {
@@ -115,7 +124,10 @@ export const SelfModified: Story = {
       fileName: "add.mem",
       imageText: ADD_TEXT,
       PR: 0x0018,
-      memory: memoryOf(0x0010, ADD.map((w, i) => (i === 1 ? 0x0007 : i === 8 ? 0x6400 : w))),
+      memory: memoryOf(
+        0x0010,
+        ADD.map((w, i) => (i === 1 ? 0x0007 : i === 8 ? 0x6400 : w)),
+      ),
     },
   },
 };

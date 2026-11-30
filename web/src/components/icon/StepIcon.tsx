@@ -1,4 +1,4 @@
-import { Icon, type IconProps } from "./Icon";
+import { Icon, type IconProps } from "#/components/icon/Icon";
 
 // ステップ（縦の線と右向きの三角）
 export function StepIcon(props: IconProps) {

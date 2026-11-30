@@ -1,9 +1,9 @@
 import { Compartment, EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
-import type { Casl2xResult } from "../../core";
-import { columnToOffset, offsetToColumn } from "../../editor/sourceMarks";
-import { addressGutter, buildMarks, setBuildMarks, sourceExtensions } from "./sourceExtensions";
+import { addressGutter, buildMarks, setBuildMarks, sourceExtensions } from "#/components/editor/sourceExtensions";
+import type { Casl2xResult } from "#/core/index";
+import { columnToOffset, offsetToColumn } from "#/editor/sourceMarks";
 
 // ソースの編集の部分（docs/design/frontend.md 5.5 節）。CodeMirror 6 を包む。
 // - CodeMirror の EditorView は、最初の描画のあとに 1 つ作り、アンマウントで壊す。
@@ -76,10 +76,7 @@ export function SourceEditor({ source, fileName, build, buildStale, showAddress,
   /** 今の中身に合わせて、shownBuild の印を作り直す。 */
   const applyBuild = (view: EditorView) => {
     view.dispatch({
-      effects: [
-        setBuildMarks.of(buildMarks(view.state.doc, shownBuild.current, latest.current.fileName)),
-        addressCompartment.reconfigure(addressExtension()),
-      ],
+      effects: [setBuildMarks.of(buildMarks(view.state.doc, shownBuild.current, latest.current.fileName)), addressCompartment.reconfigure(addressExtension())],
     });
   };
 

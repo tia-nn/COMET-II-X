@@ -1,6 +1,7 @@
 // トレースの行の解析（docs/design/frontend.md 3.6 節、シミュレータ仕様 2 章）。React に依存しない。
 
-import type { TraceView } from "./TraceBuffer";
+import { hex, hexWord } from "#/sim/format";
+import type { TraceView } from "#/sim/TraceBuffer";
 
 /** 命令の行（シミュレータ仕様 2.1 節）。 */
 export type InstructionLine = {
@@ -144,14 +145,6 @@ export function stateBeforeLatest(trace: TraceView): TraceState | undefined {
 /** リセット時の GR、SP、FR（CPU 仕様 5.7 節）。通し番号 1 の行の「更新」欄はこれと比べる。 */
 const RESET = { gr: [0, 0, 0, 0, 0, 0, 0, 0], sp: 0xe000, fr: 0 } as const;
 
-function hex4(value: number): string {
-  return value.toString(16).toUpperCase().padStart(4, "0");
-}
-
-function hex2(value: number): string {
-  return value.toString(16).toUpperCase().padStart(2, "0");
-}
-
 /** FR の PL のビット（CPU 仕様 3 章）。1 ならユーザーモード。 */
 const PL = 0x10;
 
@@ -185,14 +178,14 @@ export function instructionUpdates(previous: TraceState | undefined, line: Instr
   const updates: string[] = [];
   line.gr.forEach((value, i) => {
     if (value !== gr[i]) {
-      updates.push(`GR${i} ← ${hex4(value)}`);
+      updates.push(`GR${i} ← ${hexWord(value)}`);
     }
   });
   if (line.sp !== before.sp) {
-    updates.push(`SP ← ${hex4(line.sp)}`);
+    updates.push(`SP ← ${hexWord(line.sp)}`);
   }
   if (line.fr !== before.fr) {
-    updates.push(`FR ← ${hex2(line.fr)}`);
+    updates.push(`FR ← ${hex(line.fr, 2)}`);
   }
   return updates;
 }
@@ -207,10 +200,10 @@ export function trapUpdates(previous: TraceState | undefined, line: TrapLine): s
   }
   const updates: string[] = [];
   if (line.sp !== previous.sp) {
-    updates.push(`SP ← ${hex4(line.sp)}`);
+    updates.push(`SP ← ${hexWord(line.sp)}`);
   }
   if (line.fr !== previous.fr) {
-    updates.push(`FR ← ${hex2(line.fr)}`);
+    updates.push(`FR ← ${hex(line.fr, 2)}`);
   }
   return updates;
 }

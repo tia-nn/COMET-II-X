@@ -1,4 +1,4 @@
-import { Icon, type IconProps } from "./Icon";
+import { Icon, type IconProps } from "#/components/icon/Icon";
 
 // エディタの画面（長さの違う 3 本の行。ヘッダーの画面の切り替え）
 export function EditorScreenIcon(props: IconProps) {

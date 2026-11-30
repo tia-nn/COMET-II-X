@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { fn } from "storybook/test";
-import { type Speed, SpeedSelect } from "./SpeedSelect";
+import { type Speed, SpeedSelect } from "#/components/header/SpeedSelect";
 
 const meta = {
   title: "Header/SpeedSelect",

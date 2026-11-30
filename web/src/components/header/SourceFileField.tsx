@@ -1,8 +1,8 @@
 import { useRef } from "react";
-import { FileIcon } from "../icon/FileIcon";
-import { NewFileIcon } from "../icon/NewFileIcon";
-import { OpenIcon } from "../icon/OpenIcon";
-import { SaveIcon } from "../icon/SaveIcon";
+import { FileIcon } from "#/components/icon/FileIcon";
+import { NewFileIcon } from "#/components/icon/NewFileIcon";
+import { OpenIcon } from "#/components/icon/OpenIcon";
+import { SaveIcon } from "#/components/icon/SaveIcon";
 
 // ソースのファイルの欄（画面のデザインの「コンポーネント集: エディタの画面」）。高さ 44px。
 // 左に名前（幅 208px）と未保存の印、右に「新規」「開く」「保存」を 1 つの枠にまとめる。
@@ -46,9 +46,11 @@ export function SourceFileField({ fileName, dirty = false, onNew, onOpen, onSave
       {/* 省略した名前はホバーで全部見られる */}
       <div className="grow flex w-52 items-center gap-2 bg-gray-50 px-3 text-sm" title={fileName}>
         <FileIcon className="shrink-0 text-gray-500" />
-        {fileName === undefined
-          ? <span className="truncate font-sans text-gray-400">ファイル未選択</span>
-          : <span className="truncate font-mono text-gray-900">{fileName}</span>}
+        {fileName === undefined ? (
+          <span className="truncate font-sans text-gray-400">ファイル未選択</span>
+        ) : (
+          <span className="truncate font-mono text-gray-900">{fileName}</span>
+        )}
         {dirty && (
           <span title="保存していない変更があります" className="ml-auto flex shrink-0 items-center gap-1 font-sans text-xs text-orange-800">
             <span aria-hidden="true" className="size-2 rounded-full bg-orange-700" />

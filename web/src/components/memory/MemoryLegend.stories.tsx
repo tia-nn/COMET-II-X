@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { MemoryLegend } from "./MemoryLegend";
+import { MemoryLegend } from "#/components/memory/MemoryLegend";
 
 // メモリのパネルの右上の、強調の凡例。
 const meta = {

@@ -2,7 +2,7 @@
 // EditorView と EditorActions を Context で配り、版の番号を useSyncExternalStore で購読させる。
 
 import { createContext, useContext, useSyncExternalStore } from "react";
-import type { EditorActions, EditorView } from "../editor/EditorController";
+import type { EditorActions, EditorView } from "#/editor/EditorController";
 
 export type Editor = { view: EditorView; actions: EditorActions };
 

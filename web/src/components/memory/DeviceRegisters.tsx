@@ -1,4 +1,4 @@
-import { hexWord } from "../../sim/format";
+import { hexWord } from "#/sim/format";
 
 // 装置レジスタ（画面のデザインの「値の一覧（スタック、装置レジスタ）」の装置レジスタ）。
 // 番地、読んだ値、説明を 1 行ずつ並べる。段階 1 は電源（0xFF01）だけ。

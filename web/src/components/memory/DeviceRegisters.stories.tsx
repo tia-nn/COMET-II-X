@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { DeviceRegisters } from "./DeviceRegisters";
+import { DeviceRegisters } from "#/components/memory/DeviceRegisters";
 
 // 画面のデザインの「値の一覧（スタック、装置レジスタ）」の装置レジスタ。
 const meta = {

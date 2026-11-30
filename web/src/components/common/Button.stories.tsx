@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
-import { OpenIcon } from "../icon/OpenIcon";
-import { RunIcon } from "../icon/RunIcon";
-import { StepIcon } from "../icon/StepIcon";
-import { Button } from "./Button";
+import { Button } from "#/components/common/Button";
+import { OpenIcon } from "#/components/icon/OpenIcon";
+import { RunIcon } from "#/components/icon/RunIcon";
+import { StepIcon } from "#/components/icon/StepIcon";
 
 // 画面のデザインの「コンポーネント集」のボタンの段に合わせて並べる。
 // ホバーと押したときは、マウスを載せて確かめる。
@@ -53,7 +53,9 @@ export const Toolbar: Story = {
     <div className="flex items-center gap-2">
       <Button icon={openIcon}>開く</Button>
       <Button>リセット</Button>
-      <Button variant="primary" icon={stepIcon}>ステップ</Button>
+      <Button variant="primary" icon={stepIcon}>
+        ステップ
+      </Button>
       <Button icon={runIcon}>実行</Button>
     </div>
   ),
@@ -65,8 +67,12 @@ export const ToolbarHalted: Story = {
     <div className="flex items-center gap-2">
       <Button icon={openIcon}>開く</Button>
       <Button>リセット</Button>
-      <Button variant="primary" icon={stepIcon} disabled>ステップ</Button>
-      <Button icon={runIcon} disabled>実行</Button>
+      <Button variant="primary" icon={stepIcon} disabled>
+        ステップ
+      </Button>
+      <Button icon={runIcon} disabled>
+        実行
+      </Button>
     </div>
   ),
 };

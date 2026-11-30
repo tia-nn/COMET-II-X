@@ -1,7 +1,7 @@
 // EditorController（docs/design/frontend.md 5.3 節）: エディタのソース、ファイルの名前、保存していない変更。
 // 確認の窓とダウンロードは作り物に差し替える。
 import { describe, expect, it, vi } from "vitest";
-import { EditorController, UNTITLED_FILE_NAME } from "../EditorController";
+import { EditorController, UNTITLED_FILE_NAME } from "#/editor/EditorController";
 
 function make(confirmAnswer = true) {
   const confirmDiscard = vi.fn(() => confirmAnswer);

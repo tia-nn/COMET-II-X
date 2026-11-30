@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
-import { Toolbar } from "./Toolbar";
+import { Toolbar } from "#/components/header/Toolbar";
 
 // どのボタンを押せるかは、docs/design/frontend.md 3.3 節の状態に合わせて渡す。
 

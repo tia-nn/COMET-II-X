@@ -1,6 +1,6 @@
 // $readmemh のイメージの行（docs/design/simulator.md 2.1 節、docs/design/frontend.md 4.5 節）。React に依存しない。
 
-import { WebTools } from "../core";
+import { WebTools } from "#/core/index";
 
 /** イメージの 1 行の種類。 */
 export type ImageLineKind = "word" | "directive" | "comment" | "blank";

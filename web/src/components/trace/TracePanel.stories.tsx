@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { SimContext } from "../../hooks/useSim";
-import { type FakeState, fakeSim } from "../../stories/fakeSim";
-import { TracePanel } from "./TracePanel";
+import { TracePanel } from "#/components/trace/TracePanel";
+import { SimContext } from "#/hooks/useSim";
+import { type FakeState, fakeSim } from "#/stories/fakeSim";
 
 // 画面のデザインの段階 3 の「トレース」。作り物の SimView のトレースで描く（docs/design/frontend.md 7.2 節）。
 // 「命令」欄はコアの WebTools.disassemble で、「更新」欄は 1 つ前の命令の行と比べて作る。
@@ -104,7 +104,10 @@ export const TrapLatest: Story = {
 export const TrapWithoutGR: Story = {
   args: {
     state: {
-      trace: ["TRAP V=04 PR=0040 SP=CFFC FR=00 MW=CFFF:E000,CFFE:0010,CFFD:0104,CFFC:0001", `#11 PR=0040 IW=1220,0007 GR=0000,0041,0007,0000,0000,0000,0000,0000 SP=CFFC FR=00 MW=-`],
+      trace: [
+        "TRAP V=04 PR=0040 SP=CFFC FR=00 MW=CFFF:E000,CFFE:0010,CFFD:0104,CFFC:0001",
+        `#11 PR=0040 IW=1220,0007 GR=0000,0041,0007,0000,0000,0000,0000,0000 SP=CFFC FR=00 MW=-`,
+      ],
     },
   },
 };

@@ -1,4 +1,4 @@
-import { Icon, type IconProps } from "./Icon";
+import { Icon, type IconProps } from "#/components/icon/Icon";
 
 // ファイル（ファイルの欄の名前の左）
 export function FileIcon(props: IconProps) {

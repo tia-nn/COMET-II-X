@@ -1,9 +1,10 @@
-import { useSim } from "../../hooks/useSim";
-import type { MachineView } from "../../sim/SimController";
-import { stateBeforeLatest } from "../../sim/trace";
-import { type ControlRegister, ControlRegisters } from "./ControlRegisters";
-import { FlagRegister } from "./FlagRegister";
-import { RegisterRow } from "./RegisterRow";
+import { Panel } from "#/components/common/Panel";
+import { type ControlRegister, ControlRegisters } from "#/components/register/ControlRegisters";
+import { FlagRegister } from "#/components/register/FlagRegister";
+import { RegisterRow } from "#/components/register/RegisterRow";
+import { useSim } from "#/hooks/useSim";
+import type { MachineView } from "#/sim/SimController";
+import { stateBeforeLatest } from "#/sim/trace";
 
 // レジスタのパネル（画面のデザインの段階 3 の「レジスタ」）。
 // 上から PR、SP、GR0〜7（RegisterRow）、FR とそのビット（FlagRegister）、制御レジスタ（ControlRegisters）を並べる。
@@ -45,13 +46,7 @@ export function RegisterPanel({ focused }: RegisterPanelProps) {
   });
 
   return (
-    <section aria-labelledby="registers-heading" className="rounded-lg border border-gray-200 bg-white">
-      <div className="flex items-center justify-between border-b border-gray-200 px-3.5 py-2.5">
-        <h2 id="registers-heading" className="m-0 text-sm font-semibold text-gray-900">
-          レジスタ
-        </h2>
-        <span className="text-xs text-gray-500">16 進 / 符号付き 10 進</span>
-      </div>
+    <Panel title="レジスタ" note="16 進 / 符号付き 10 進" headerClassName="flex-nowrap justify-between">
       <div className="px-1.5 pt-2 pb-3">
         {/* PR、SP と GR の間を少し空ける */}
         <div className="mb-1.5">
@@ -70,6 +65,6 @@ export function RegisterPanel({ focused }: RegisterPanelProps) {
           <ControlRegisters registers={controlRegisters} />
         </div>
       </div>
-    </section>
+    </Panel>
   );
 }

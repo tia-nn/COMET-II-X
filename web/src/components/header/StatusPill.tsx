@@ -5,11 +5,7 @@ import { twMerge } from "tailwind-merge";
 // 説明の行（PR=0018 など）は、今は出さない。
 
 /** 段階 1 の状態。 */
-export type Status =
-  | { kind: "paused" }
-  | { kind: "running" }
-  | { kind: "breakpoint" }
-  | { kind: "powerOff"; exitCode: number }
+export type Status = { kind: "paused" } | { kind: "running" } | { kind: "breakpoint" } | { kind: "powerOff"; exitCode: number };
 
 export type StatusPillProps = {
   status: Status;

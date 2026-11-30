@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { FlagRegister } from "./FlagRegister";
+import { FlagRegister } from "#/components/register/FlagRegister";
 
 // FR とそのビット（PL、OF、SF、ZF）。changedBits は前の FR と今の FR の排他的論理和。
 const meta = {

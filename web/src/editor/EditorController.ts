@@ -5,7 +5,7 @@
 // アセンブルは自動で行う（5.4 節）。開いたとき、「新規」「開く」の後はすぐに、書き換えたら少し間が空いてから
 // 今のソースを Casl2x.build でアセンブルし直し、結果を持つ。前に成功した結果は残さない。
 
-import { Casl2x, type Casl2xResult } from "../core";
+import { Casl2x, type Casl2xResult } from "#/core/index";
 
 /** 「新規」のあとのファイルの名前。開いたときも、この名前の空のソースから始める。 */
 export const UNTITLED_FILE_NAME = "untitled.cas";

@@ -1,4 +1,4 @@
-import { Icon, type IconProps } from "./Icon";
+import { Icon, type IconProps } from "#/components/icon/Icon";
 
 // 一時停止（縦の 2 本の線）
 export function PauseIcon(props: IconProps) {

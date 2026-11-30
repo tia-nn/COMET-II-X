@@ -1,6 +1,6 @@
 // トレースの行の解析（docs/design/frontend.md 3.6 節、シミュレータ仕様 2 章）。
 import { describe, expect, it } from "vitest";
-import { TraceBuffer } from "../TraceBuffer";
+import { TraceBuffer } from "#/sim/TraceBuffer";
 import {
   type InstructionLine,
   instructionMode,
@@ -14,7 +14,7 @@ import {
   trapMode,
   trapUpdates,
   vectorName,
-} from "../trace";
+} from "#/sim/trace";
 
 const GR = "0001,0002,0003,0004,0005,0006,0007,0008";
 

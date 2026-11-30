@@ -3,7 +3,7 @@
 // 結果は、デザインの番地と、行の表の決まり（docs/design/casl2x.md 4.3 節）に合わせて手で作る。アセンブラは動かさない。
 // 本筋のコードからは import しない。
 
-import type { Casl2xResult } from "../core";
+import type { Casl2xResult } from "#/core/index";
 
 export const TICK_FILE_NAME = "tick.cas";
 
@@ -56,7 +56,9 @@ const hex4 = (n: number) => n.toString(16).toUpperCase().padStart(4, "0");
 
 /** ソースの文字列。最後の行も改行で終える。 */
 function sourceOf(withErrors: boolean): string {
-  return defs(withErrors).map((d) => format(d.parts) + "\n").join("");
+  return defs(withErrors)
+    .map((d) => format(d.parts) + "\n")
+    .join("");
 }
 
 /** エラーのあるソース（8 行 19 桁の #A と、22 行 9 桁の ld）。 */

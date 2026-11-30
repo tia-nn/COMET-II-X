@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { SimContext } from "../../hooks/useSim";
-import { type FakeState, fakeSim } from "../../stories/fakeSim";
-import { MemoryPanel } from "./MemoryPanel";
-import type { FocusedRegister } from "../register/RegisterPanel";
+import { MemoryPanel } from "#/components/memory/MemoryPanel";
+import type { FocusedRegister } from "#/components/register/RegisterPanel";
+import { SimContext } from "#/hooks/useSim";
+import { type FakeState, fakeSim } from "#/stories/fakeSim";
 
 // 画面のデザインの段階 3 の「メモリ」と、コンポーネント集の「メモリのセル」「値の一覧（スタック、装置レジスタ）」の状態。
 // 作り物の SimView で描く（docs/design/frontend.md 7.2 節）。
@@ -237,7 +237,11 @@ export const VectorTableOverlap: Story = {
       PR: 0x0010,
       SP: 0x001e,
       VTB: 0x0010,
-      memory: memoryOf([0x0010, [0x1210, 0x0005, 0x0030, 0x0034, 0x0007, 0x0040, 0x0000, 0x0000]], [0x0018, [0x0050, 0, 0, 0, 0, 0, 0x0001, 0x0002]], [0x0020, [0x1234]]),
+      memory: memoryOf(
+        [0x0010, [0x1210, 0x0005, 0x0030, 0x0034, 0x0007, 0x0040, 0x0000, 0x0000]],
+        [0x0018, [0x0050, 0, 0, 0, 0, 0, 0x0001, 0x0002]],
+        [0x0020, [0x1234]],
+      ),
       trace: [`#3 PR=0030 IW=1100,0014 GR=0007,0000,0000,0000,0000,0000,0000,0000 SP=001E FR=00 MW=0014:0007`],
     },
   },

@@ -1,18 +1,19 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
-import { type AppMode, Screen } from "./App";
-import { EditorContext } from "./hooks/useEditor";
-import { SimContext } from "./hooks/useSim";
-import { type FakeEditorState, fakeEditor } from "./stories/fakeEditor";
-import { type FakeState, fakeSim } from "./stories/fakeSim";
-import { TICK_BUILD, TICK_BUILD_WITH_ERRORS, TICK_FILE_NAME, TICK_SOURCE, TICK_SOURCE_WITH_ERRORS } from "./stories/tickProgram";
+import { type AppMode } from "#/App";
+import { EditorContext } from "#/hooks/useEditor";
+import { SimContext } from "#/hooks/useSim";
+import { type FakeEditorState, fakeEditor } from "#/stories/fakeEditor";
+import { type FakeState, fakeSim } from "#/stories/fakeSim";
+import { TICK_BUILD, TICK_BUILD_WITH_ERRORS, TICK_FILE_NAME, TICK_SOURCE, TICK_SOURCE_WITH_ERRORS } from "#/stories/tickProgram";
+import { Screen } from "#/components/Screen";
 
 // 画面全体。App は SimController（コア）を作るので、story ではその中身の Screen を、
 // 作り物の SimView と SimActions で描く（docs/design/frontend.md 2.1 節）。
 type Args = { state: FakeState; mode: AppMode; onModeChange: (mode: AppMode) => void; editor: FakeEditorState };
 
 const meta = {
-  title: "App",
+  title: "Screen",
   parameters: { layout: "fullscreen" },
   args: {
     state: {},

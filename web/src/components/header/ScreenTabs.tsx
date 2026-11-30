@@ -1,7 +1,7 @@
 import { type KeyboardEvent, type ReactNode, useRef } from "react";
 import { twMerge } from "tailwind-merge";
-import { EditorScreenIcon } from "../icon/EditorScreenIcon";
-import { RunScreenIcon } from "../icon/RunScreenIcon";
+import { EditorScreenIcon } from "#/components/icon/EditorScreenIcon";
+import { RunScreenIcon } from "#/components/icon/RunScreenIcon";
 
 // 画面の切り替え（画面のデザインの「コンポーネント集: エディタの画面」のヘッダー）。高さ 44px。
 // 実行とエディタの 2 つのタブを gray-100 の地にまとめ、選んでいるタブは白い地に影を付ける。
@@ -75,10 +75,10 @@ export function ScreenTabs({ mode, onChange }: ScreenTabsProps) {
               // 見た目
               "rounded-md cursor-pointer",
               selected
-                // 選んでいる: 白い地に薄い影
-                ? "bg-white font-semibold text-gray-900 shadow-[0_1px_2px_--theme(--color-gray-900/12%)]"
-                // 選んでいない: 地なし。ホバーで文字を濃くする
-                : "bg-transparent font-medium text-gray-500 hover:text-gray-900",
+                ? // 選んでいる: 白い地に薄い影
+                  "bg-white font-semibold text-gray-900 shadow-[0_1px_2px_--theme(--color-gray-900/12%)]"
+                : // 選んでいない: 地なし。ホバーで文字を濃くする
+                  "bg-transparent font-medium text-gray-500 hover:text-gray-900",
               // フォーカス
               "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600",
             )}

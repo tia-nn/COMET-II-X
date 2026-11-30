@@ -5,7 +5,7 @@
 // - 問題の一覧の右端に出す、その行の命令の語
 // - アセンブル済みのワード数と、実行の画面に読み込むときの名前
 
-import { type Casl2xError, type Casl2xLine, WebTools } from "../core";
+import { type Casl2xError, type Casl2xLine, WebTools } from "#/core/index";
 
 /**
  * アセンブラの桁（符号位置で 1 から）を、行の文字列の UTF-16 の位置（0 から）に直す。

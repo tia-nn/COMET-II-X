@@ -1,4 +1,4 @@
-import { Select } from "../common/Select";
+import { Select } from "#/components/common/Select";
 
 // ヘッダーの「速さ」（docs/design/frontend.md 3.2 節）。10 命令/秒、1,000 命令/秒、最大の 3 つから選ぶ。
 

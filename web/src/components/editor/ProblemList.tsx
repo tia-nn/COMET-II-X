@@ -1,6 +1,6 @@
 import { twMerge } from "tailwind-merge";
-import type { Casl2xError } from "../../core";
-import { ErrorIcon } from "../icon/ErrorIcon";
+import { ErrorIcon } from "#/components/icon/ErrorIcon";
+import type { Casl2xError } from "#/core/index";
 
 // 問題の一覧（画面のデザインの段階 4a の「問題」と、「コンポーネント集: エディタの画面」の「問題の一覧」）。
 // ソースのパネルの下に置く（docs/design/frontend.md 5.5 節）。

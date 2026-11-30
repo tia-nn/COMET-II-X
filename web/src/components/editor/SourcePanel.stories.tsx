@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useRef } from "react";
-import { EditorContext } from "../../hooks/useEditor";
-import { type FakeEditorState, fakeEditor } from "../../stories/fakeEditor";
-import { TICK_BUILD, TICK_BUILD_WITH_ERRORS, TICK_FILE_NAME, TICK_SOURCE, TICK_SOURCE_WITH_ERRORS } from "../../stories/tickProgram";
-import type { SourceEditorHandle } from "./SourceEditor";
-import { SourcePanel } from "./SourcePanel";
+import type { SourceEditorHandle } from "#/components/editor/SourceEditor";
+import { SourcePanel } from "#/components/editor/SourcePanel";
+import { EditorContext } from "#/hooks/useEditor";
+import { type FakeEditorState, fakeEditor } from "#/stories/fakeEditor";
+import { TICK_BUILD, TICK_BUILD_WITH_ERRORS, TICK_FILE_NAME, TICK_SOURCE, TICK_SOURCE_WITH_ERRORS } from "#/stories/tickProgram";
 
 // 画面のデザインの段階 4a の「ソース」（エラーあり、アセンブル済み）。docs/design/frontend.md 5.5 節。
 // 作り物の EditorView で描く（7.2 節）。書き換えは記録するだけなので、アセンブルし直さない（印は前の結果のものを写す）。

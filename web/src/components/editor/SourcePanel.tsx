@@ -1,12 +1,13 @@
 import { type RefObject, useMemo, useState } from "react";
-import { useEditor } from "../../hooks/useEditor";
-import { imageWordCount, instructionWord } from "../../editor/sourceMarks";
-import { Checkbox } from "../common/Checkbox";
-import { Select } from "../common/Select";
-import { type AssembleStatus, AssembleBadge } from "./AssembleBadge";
-import { ProblemList } from "./ProblemList";
-import { type SourceCursor, SourceEditor, type SourceEditorHandle } from "./SourceEditor";
-import { SourceStatusBar } from "./SourceStatusBar";
+import { Checkbox } from "#/components/common/Checkbox";
+import { Panel } from "#/components/common/Panel";
+import { Select } from "#/components/common/Select";
+import { AssembleBadge, type AssembleStatus } from "#/components/editor/AssembleBadge";
+import { ProblemList } from "#/components/editor/ProblemList";
+import { type SourceCursor, SourceEditor, type SourceEditorHandle } from "#/components/editor/SourceEditor";
+import { SourceStatusBar } from "#/components/editor/SourceStatusBar";
+import { imageWordCount, instructionWord } from "#/editor/sourceMarks";
+import { useEditor } from "#/hooks/useEditor";
 
 // ソースのパネル（画面のデザインの段階 4a の「ソース」。docs/design/frontend.md 5.5 節）。
 // 見出しの行（アセンブルの結果の印、タブの幅、番地を出す）、ソースの編集、状態の行、問題の一覧を縦に並べる。
@@ -44,17 +45,19 @@ export function SourcePanel({ editorRef }: SourcePanelProps) {
   const sourceLines = useMemo(() => source.split("\n"), [source]);
 
   return (
-    <section aria-labelledby="source-heading" className="flex h-full min-h-0 flex-col overflow-hidden rounded-lg border border-gray-200 bg-white">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-gray-200 px-3.5 py-2.5">
-        <h2 id="source-heading" className="m-0 text-sm font-semibold text-gray-900">
-          ソース
-        </h2>
-        <AssembleBadge status={status} />
-        <div className="ml-auto flex items-center gap-4">
-          <Select size="sm" label="タブの幅" options={TAB_SIZES} value={tabSize} onChange={setTabSize} />
-          <Checkbox label="番地を出す" checked={showAddress} onChange={setShowAddress} />
-        </div>
-      </div>
+    <Panel
+      title="ソース"
+      className="flex h-full min-h-0 flex-col overflow-hidden"
+      actions={
+        <>
+          <AssembleBadge status={status} />
+          <div className="ml-auto flex items-center gap-4">
+            <Select size="sm" label="タブの幅" options={TAB_SIZES} value={tabSize} onChange={setTabSize} />
+            <Checkbox label="番地を出す" checked={showAddress} onChange={setShowAddress} />
+          </div>
+        </>
+      }
+    >
       <div className="min-h-40 flex-1">
         <SourceEditor
           ref={editorRef}
@@ -76,6 +79,6 @@ export function SourcePanel({ editorRef }: SourcePanelProps) {
         instructionAt={(line) => instructionWord(sourceLines[line - 1] ?? "")}
         onGoTo={(line, column) => editorRef.current?.goTo(line, column)}
       />
-    </section>
+    </Panel>
   );
 }

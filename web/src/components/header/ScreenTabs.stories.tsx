@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
-import { ScreenTabs } from "./ScreenTabs";
+import { ScreenTabs } from "#/components/header/ScreenTabs";
 
 // 画面の切り替え（画面のデザインの「コンポーネント集: エディタの画面」のヘッダー）。
 
