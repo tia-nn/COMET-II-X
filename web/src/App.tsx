@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import type { AppMode } from "#/components/header/ScreenTabs";
+import { Screen } from "#/components/Screen";
 import { confirmDiscardInBrowser, downloadInBrowser, EditorController } from "#/editor/EditorController";
 import { type Editor, EditorContext } from "#/hooks/useEditor";
 import { type Sim, SimContext } from "#/hooks/useSim";
 import { SimController } from "#/sim/SimController";
-import { Screen } from "#/components/Screen";
 
 // 画面の土台。SimController を 1 つ作り、SimView と SimActions として Context で配る（docs/design/frontend.md 2.3 節）。
 // エディタのソースも同じく、EditorController を 1 つ作って EditorView と EditorActions として配る（5.3 節）。
@@ -22,12 +21,10 @@ export function App() {
   useEffect(() => () => editorController.dispose(), [editorController]);
   const editor = useMemo<Editor>(() => ({ view: editorController, actions: editorController }), [editorController]);
 
-  // 実行モードとエディタモードのどちらの画面を出すか。開いたときは実行モード
-  const [mode, setMode] = useState<AppMode>("run");
   return (
     <SimContext value={sim}>
       <EditorContext value={editor}>
-        <Screen mode={mode} onModeChange={setMode} />
+        <Screen />
       </EditorContext>
     </SimContext>
   );
@@ -39,5 +36,3 @@ function alertRunError(e: unknown) {
   const message = e instanceof Error ? e.message : String(e);
   alert(`実行中に想定外の誤りが起きたので、一時停止しました。\n\n${message}`);
 }
-
-export type { AppMode };

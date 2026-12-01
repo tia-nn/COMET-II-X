@@ -1,11 +1,12 @@
 import { InstructionCount } from "#/components/header/InstructionCount";
-import { type AppMode, ScreenTabs } from "#/components/header/ScreenTabs";
+import { ScreenTabs } from "#/components/header/ScreenTabs";
 import { SourceFileField } from "#/components/header/SourceFileField";
 import { type Status, StatusPill } from "#/components/header/StatusPill";
 import { Toolbar } from "#/components/header/Toolbar";
 import type { EditorActions } from "#/editor/EditorController";
 import { useEditor } from "#/hooks/useEditor";
 import { useSim } from "#/hooks/useSim";
+import type { AppMode } from "#/model";
 import type { SimView } from "#/sim/SimController";
 
 // 画面の上のヘッダー。どちらの画面でも、左に名前と画面の切り替えを置く。

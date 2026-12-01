@@ -47,7 +47,7 @@ export function SourcePanel({ editorRef }: SourcePanelProps) {
   return (
     <Panel
       title="ソース"
-      className="flex h-full min-h-0 flex-col overflow-hidden"
+      className="flex-1 flex h-full min-h-0 min-w-80 flex-col overflow-hidden"
       actions={
         <>
           <AssembleBadge status={status} />

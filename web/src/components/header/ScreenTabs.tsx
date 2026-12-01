@@ -2,13 +2,11 @@ import { type KeyboardEvent, type ReactNode, useRef } from "react";
 import { twMerge } from "tailwind-merge";
 import { EditorScreenIcon } from "#/components/icon/EditorScreenIcon";
 import { RunScreenIcon } from "#/components/icon/RunScreenIcon";
+import type { AppMode } from "#/model";
 
 // 画面の切り替え（画面のデザインの「コンポーネント集: エディタの画面」のヘッダー）。高さ 44px。
 // 実行とエディタの 2 つのタブを gray-100 の地にまとめ、選んでいるタブは白い地に影を付ける。
 // ヘッダーの名前の右に、どちらの画面でも置く。
-
-/** 画面のモード。`run` は実行の画面、`editor` はエディタの画面。 */
-export type AppMode = "run" | "editor";
 
 const tabs: readonly { mode: AppMode; label: string; icon: ReactNode }[] = [
   { mode: "run", label: "実行", icon: <RunScreenIcon /> },

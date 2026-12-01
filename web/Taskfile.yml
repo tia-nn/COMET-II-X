@@ -36,7 +36,7 @@ tasks:
     cmds:
       - npm test
 
-  # Biome（設定は web/biome.jsonc）。フォーマットの検査・リンター・import の並べ替えの検査をまとめて行う。
+  # Biome（設定は web/biome.jsonc。扱うファイルの範囲はルートの biome.jsonc）。フォーマットの検査・リンター・import の並べ替えの検査をまとめて行う。
   # コアの出力は読まないので、コアのビルドは要らない
   lint:
     desc: Check formatting and run the Biome linter on the frontend

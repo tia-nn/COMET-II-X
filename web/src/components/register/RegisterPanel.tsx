@@ -34,15 +34,22 @@ export function RegisterPanel({ focused }: RegisterPanelProps) {
   const { view } = useSim();
   const { machine } = view;
   const SP = machine.getSP();
-  const GR = Array.from({ length: 8 }, (_, i) => machine.getGR(i));
+  const GR = Array.from({ length: 8 }, (_, i) => ({ name: `GR${i}`, value: machine.getGR(i) }));
   const FR = machine.getFR();
+
   // 最新のステップを実行する前の値。なければ何も強調しない。GR が分からなければ GR だけ強調しない
   const previous = stateBeforeLatest(view.getTrace());
   const previousGR = previous?.gr;
   const previousControl = view.getControlRegistersBeforeLatest();
+
   const controlRegisters: ControlRegister[] = CONTROL_REGISTERS.map((register) => {
     const value = register.read(machine);
-    return { name: register.name, value, note: register.note, changed: previousControl !== undefined && previousControl[register.key] !== value };
+    return {
+      name: register.name,
+      value,
+      note: register.note,
+      changed: previousControl !== undefined && previousControl[register.key] !== value,
+    };
   });
 
   return (
@@ -53,8 +60,9 @@ export function RegisterPanel({ focused }: RegisterPanelProps) {
           <RegisterRow name="PR" value={machine.getPR()} focused={focused === "PR"} />
           <RegisterRow name="SP" value={SP} focused={focused === "SP"} changed={previous !== undefined && previous.sp !== SP} />
         </div>
-        {GR.map((value, i) => (
-          <RegisterRow key={i} name={`GR${i}`} value={value} showDecimal changed={previousGR !== undefined && previousGR[i] !== value} />
+
+        {GR.map(({ name, value }, i) => (
+          <RegisterRow key={name} name={name} value={value} showDecimal changed={previousGR !== undefined && previousGR[i] !== value} />
         ))}
 
         <div className="mx-2 mt-2.5 border-t border-gray-200 pt-3">

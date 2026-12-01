@@ -32,6 +32,18 @@
   "tailwindCSS.classFunctions": [
     "twMerge"
   ],
+  // web/ の Biome（拡張 biomejs.biome）。Biome はルートではなく web/ に入れているので、実行ファイルの場所を明示する
+  // （拡張はワークスペースのルートの node_modules しか探さない）。設定はルートの biome.jsonc と web/biome.jsonc を Biome が自分で見つける
+  "biome.lsp.bin": "web/node_modules/.bin/biome",
+  // 保存時に Biome で整形し、import を並べ替える（npm run lint の検査と同じ内容）。エラー表示は入力中に出る。
+  // Biome が扱うのは web/ の下だけ（ルートの biome.jsonc）なので、ほかの場所のファイルは保存しても変わらない
+  "[javascript][javascriptreact][typescript][typescriptreact][json][jsonc][css]": {
+    "editor.defaultFormatter": "biomejs.biome",
+    "editor.formatOnSave": true,
+    "editor.codeActionsOnSave": {
+      "source.organizeImports.biome": "explicit"
+    }
+  },
   // web/ の自動 import を、相対パスではなく #/...（package.json の imports、tsconfig.json の paths）で入れる。
   // 既定の shortest では、同じディレクトリのファイルが ./... になる
   "typescript.preferences.importModuleSpecifier": "non-relative",

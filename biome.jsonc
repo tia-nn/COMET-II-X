@@ -1,0 +1,26 @@
+{
+  // Biome のプロジェクトのルートの設定。Biome は web/ にだけ入れていて、整形やリンターの設定は web/biome.jsonc に書く。
+  // ここに置くのは、エディタ（ルートを開いた VS Code の Biome 拡張）が設定を見つけられるようにするため。
+  // ここでは、Biome が扱うファイルの範囲、無視するファイルの決め方、整形の設定だけを決める
+  "$schema": "./web/node_modules/@biomejs/biome/configuration_schema.json",
+  "root": true,
+  // 無視するファイルはルートの .gitignore に従う（node_modules/、dist/ など）
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+  // 扱うのは web/ の下だけ。ルートの JSON や sim/ の .d.ts（Haxe の側のファイル）には触れない。
+  // web/ の下のファイルには web/biome.jsonc の files.includes が使われる
+  "files": {
+    "includes": ["web/**"]
+  },
+  // 整形の設定は、この設定ファイル自身にも使われるのでここに置く。
+  // 今のコードの書き方に合わせる（スペース 2 つのインデント）。1 行の長さは Haxe の側（haxe-formatter の既定）と同じ 160 文字
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 160
+  }
+}

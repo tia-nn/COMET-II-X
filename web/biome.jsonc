@@ -1,22 +1,11 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
-  // 無視するファイルはルートの .gitignore に従う（node_modules/、dist/ など）
-  "vcs": {
-    "enabled": true,
-    "clientKind": "git",
-    "useIgnoreFile": true,
-    "root": ".."
-  },
+  // ルートの biome.jsonc を引き継ぐ（.gitignore に従うこと、整形の設定）。web/ で biome を動かしても、ルートの設定が使われる
+  "root": false,
+  "extends": "//",
+  // 引き継いだ files.includes は、この設定のディレクトリ（web/）からの相対で読まれるので、ここで書き直す
   "files": {
     "includes": ["**", "!!**/dist"]
-  },
-  // 今のコードの書き方に合わせる（スペース 2 つのインデント、ダブルクォート）。
-  // 1 行の長さは Haxe の側（haxe-formatter の既定）と同じ 160 文字
-  "formatter": {
-    "enabled": true,
-    "indentStyle": "space",
-    "indentWidth": 2,
-    "lineWidth": 160
   },
   "linter": {
     "enabled": true,
