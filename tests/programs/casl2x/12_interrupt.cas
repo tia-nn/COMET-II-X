@@ -87,7 +87,7 @@ C3B     NOP
         CPL   GR7,HITS
         JNZ   FAIL
 
-; check 5: 要求が出ているときの EI → HLT は、HLT と同じステップで割り込みへ進入する。積む PR は HLT の次
+; check 5: 要求が出ているときの EI → HLT は、HLT で止まった後に割り込みへ進入する（EI の直後の HLT の間は受け付けない）。積む PR は HLT の次
         LAD   GR0,5
         CALL  REQUEST
         EI

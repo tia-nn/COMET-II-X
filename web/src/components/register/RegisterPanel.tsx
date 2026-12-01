@@ -4,16 +4,14 @@ import { FlagRegister } from "#/components/register/FlagRegister";
 import { RegisterRow } from "#/components/register/RegisterRow";
 import { useSim } from "#/hooks/useSim";
 import type { MachineView } from "#/sim/SimController";
-import { stateBeforeLatest } from "#/sim/trace";
 
 // レジスタのパネル（画面のデザインの段階 3 の「レジスタ」）。
 // 上から PR、SP、GR0〜7（RegisterRow）、FR とそのビット（FlagRegister）、制御レジスタ（ControlRegisters）を並べる。
 // このパネルが useSim で SimView につなぎ、値と強調を決めて、中の部品に props で渡す。
 // focused のレジスタ（メモリのダンプが PR へ、SP へで追っているもの）の行だけ、メインカラーにする。
 // フォーカスはメモリのパネルと分け合うので、上（Screen）で持ち、props で受け取る。
-// 変わった値（SP、GR、FR のビット）は、最新のステップを実行する前の状態と比べてアクセントカラーにする（docs/design/frontend.md 4.2 節）。
-// 前の状態は、トレースの最新の命令の行かトラップの行の、1 つ前の行から取る。トラップの行は GR を出さないので、GR はその前の命令の行から取る。
-// 制御レジスタも、最新のステップを実行する前の値（SimView の getControlRegistersBeforeLatest）と比べる。
+// 変わった値（SP、GR、FR のビット、制御レジスタ）は、最新のステップを実行する前の値
+// （SimView の getRegistersBeforeLatest。docs/design/frontend.md 3.8 節）と比べてアクセントカラーにする（4.2 節）。
 
 /** 制御レジスタ（CPU 仕様 3.3 節）。説明は画面のデザインの段階 3 のまま。 */
 const CONTROL_REGISTERS = [
@@ -37,10 +35,8 @@ export function RegisterPanel({ focused }: RegisterPanelProps) {
   const GR = Array.from({ length: 8 }, (_, i) => ({ name: `GR${i}`, value: machine.getGR(i) }));
   const FR = machine.getFR();
 
-  // 最新のステップを実行する前の値。なければ何も強調しない。GR が分からなければ GR だけ強調しない
-  const previous = stateBeforeLatest(view.getTrace());
-  const previousGR = previous?.gr;
-  const previousControl = view.getControlRegistersBeforeLatest();
+  // 最新のステップを実行する前の値。なければ何も強調しない
+  const previous = view.getRegistersBeforeLatest();
 
   const controlRegisters: ControlRegister[] = CONTROL_REGISTERS.map((register) => {
     const value = register.read(machine);
@@ -48,7 +44,7 @@ export function RegisterPanel({ focused }: RegisterPanelProps) {
       name: register.name,
       value,
       note: register.note,
-      changed: previousControl !== undefined && previousControl[register.key] !== value,
+      changed: previous !== undefined && previous[register.key] !== value,
     };
   });
 
@@ -62,7 +58,7 @@ export function RegisterPanel({ focused }: RegisterPanelProps) {
         </div>
 
         {GR.map(({ name, value }, i) => (
-          <RegisterRow key={name} name={name} value={value} showDecimal changed={previousGR !== undefined && previousGR[i] !== value} />
+          <RegisterRow key={name} name={name} value={value} showDecimal changed={previous !== undefined && previous.gr[i] !== value} />
         ))}
 
         <div className="mx-2 mt-2.5 border-t border-gray-200 pt-3">

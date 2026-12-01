@@ -11,7 +11,6 @@ import {
   nextState,
   parseTraceLine,
   stateBefore,
-  stateBeforeLatest,
   type TrapLine,
   trapMode,
   trapUpdates,
@@ -314,51 +313,8 @@ describe("vectorName", () => {
   });
 });
 
-// 最新のステップを実行する前の状態（レジスタのパネルの強調。docs/design/frontend.md 4.2 節）
-describe("stateBeforeLatest", () => {
-  const G1 = "0001,0000,0000,0000,0000,0000,0000,0000";
-  const G2 = "0002,0000,0000,0000,0000,0000,0000,0000";
-  const g = (first: number) => [first, 0, 0, 0, 0, 0, 0, 0];
-  const svc = `#10 PR=0102 IW=F000,0001 GR=${G1} SP=E000 FR=10 MW=-`;
-  const entry = "TRAP V=04 PR=0040 SP=CFFC FR=00 MW=CFFF:E000,CFFE:0010,CFFD:0104,CFFC:0001";
-
-  it("空のトレース、命令の行が 1 つだけなら undefined", () => {
-    expect(stateBeforeLatest(bufferOf([]))).toBeUndefined();
-    expect(stateBeforeLatest(bufferOf([svc]))).toBeUndefined();
-  });
-
-  it("最新が命令の行なら、1 つ前の命令の行", () => {
-    const lines = [`#1 PR=0010 IW=0000 GR=${G1} SP=E000 FR=00 MW=-`, `#2 PR=0011 IW=0000 GR=${G2} SP=DFFF FR=01 MW=-`];
-    expect(stateBeforeLatest(bufferOf(lines))).toEqual({ gr: g(1), sp: 0xe000, fr: 0x00 });
-  });
-
-  it("最新がトラップの行なら、その前の命令の行（SVC の行）", () => {
-    expect(stateBeforeLatest(bufferOf([svc, entry]))).toEqual({ gr: g(1), sp: 0xe000, fr: 0x10 });
-  });
-
-  it("最新がトラップの後の命令の行なら、SP と FR はトラップの行から、GR はその前の命令の行から", () => {
-    const handler = `#11 PR=0040 IW=1200,0002 GR=${G2} SP=CFFC FR=00 MW=-`;
-    expect(stateBeforeLatest(bufferOf([svc, entry, handler]))).toEqual({ gr: g(1), sp: 0xcffc, fr: 0x00 });
-  });
-
-  it("トラップの行が続いたら（フォールトの繰り返し）、1 つ前のトラップの行。GR は前の命令の行から", () => {
-    const again = "TRAP V=00 PR=0040 SP=CFF8 FR=00 MW=CFFB:CFFC,CFFA:0000,CFF9:0040,CFF8:FF00";
-    expect(stateBeforeLatest(bufferOf([svc, entry, again]))).toEqual({ gr: g(1), sp: 0xcffc, fr: 0x00 });
-  });
-
-  it("前にトラップの行しか残っていなければ、GR は undefined", () => {
-    const handler = `#11 PR=0040 IW=1200,0002 GR=${G2} SP=CFFC FR=00 MW=-`;
-    expect(stateBeforeLatest(bufferOf([entry, handler]))).toEqual({ gr: undefined, sp: 0xcffc, fr: 0x00 });
-  });
-
-  it("停止の行は飛ばす（電源オフの後は、電源に書いた命令の行の 1 つ前）", () => {
-    const lines = [`#1 PR=0010 IW=0000 GR=${G1} SP=E000 FR=00 MW=-`, `#2 PR=0011 IW=1100,FF01 GR=${G1} SP=E000 FR=00 MW=FF01:0001`, "HALT POWEROFF"];
-    expect(stateBeforeLatest(bufferOf(lines))).toEqual({ gr: g(1), sp: 0xe000, fr: 0x00 });
-  });
-
-  it("トラップの行の後に電源オフ（トラップフレームで電源に書いた）なら、トラップの前の行", () => {
-    expect(stateBeforeLatest(bufferOf([svc, entry, "HALT POWEROFF"]))).toEqual({ gr: g(1), sp: 0xe000, fr: 0x10 });
-  });
+describe("stateBefore", () => {
+  const svc = "#10 PR=0102 IW=F000,0001 GR=0001,0000,0000,0000,0000,0000,0000,0000 SP=E000 FR=10 MW=-";
 
   it("stateBefore の index 0 は undefined", () => {
     expect(stateBefore(bufferOf([svc]), 0)).toBeUndefined();

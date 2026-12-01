@@ -127,21 +127,6 @@ export function stateBefore(trace: TraceView, index: number): TraceState | undef
   return state;
 }
 
-/**
- * 最新のステップを実行する前の状態（レジスタのパネルの強調。docs/design/frontend.md 4.2 節）。
- * 最新の命令の行かトラップの行の、1 つ前の行（命令の行かトラップの行）までの状態。停止の行と、解析できない行は飛ばす。
- * 最新の行も、その前の行もなければ undefined。
- */
-export function stateBeforeLatest(trace: TraceView): TraceState | undefined {
-  for (let i = trace.length - 1; i >= 0; i--) {
-    const kind = parseTraceLine(trace.at(i) ?? "")?.kind;
-    if (kind === "inst" || kind === "trap") {
-      return stateBefore(trace, i);
-    }
-  }
-  return undefined;
-}
-
 /** リセット時の GR、SP、FR（CPU 仕様 5.7 節）。通し番号 1 の行の「更新」欄はこれと比べる。 */
 const RESET = { gr: [0, 0, 0, 0, 0, 0, 0, 0], sp: 0xe000, fr: 0 } as const;
 

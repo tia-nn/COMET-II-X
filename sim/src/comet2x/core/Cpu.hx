@@ -114,15 +114,22 @@ class Cpu {
 	}
 
 	/**
-		1 ステップ進める（docs/design/simulator.md 3.5 節）。命令を 1 つ実行して変更をまとめて反映するか、フォールトでトラップへ進入するか、
-		`HLT` で待っている間の 1 回分を進める。
-		`SVC` は命令を完了させてから進入する（3.7 節）。命令の後や待っている間に割り込みを受け付けられれば、続けて割り込みへ進入する。
+		1 ステップ進める（docs/design/simulator.md 3.5 節）。割り込みへ進入するか、命令を 1 つ実行して変更をまとめて反映するか、
+		フォールトでトラップへ進入するか、`HLT` で待っている間の 1 回分を進める。
+		割り込みはステップの頭で判定し、受け付けたらそのステップは進入だけにする（tick しない）。
+		`SVC` は命令を完了させてから、同じステップで進入する（3.7 節）。
 	**/
 	public function step():StepResult {
+		// 割り込みは命令と命令の間（ステップの頭）で受け付ける。進入だけのステップは命令ではないので tick しない（CPU 仕様 2.7 節、5.4 節）
+		final interrupt = acceptInterrupt();
+		if (interrupt != null) {
+			return {instruction: null, trap: interrupt};
+		}
+
 		if (isWaiting) {
-			// 待っている間: 命令を読まずに tick し、受け付けられれば進入する。PR は HLT の次の番地のまま
+			// 待っている間: 命令を読まずに tick する。要求が出ても、進入は次のステップの頭。PR は HLT の次の番地のまま
 			signals.tick();
-			return {instruction: null, trap: acceptInterrupt()};
+			return {instruction: null, trap: null};
 		}
 
 		// initialize
@@ -160,11 +167,9 @@ class Cpu {
 		// シャドウは EI で立て、次の命令の完了で消す。EI → EI では延長しない（CPU 仕様 2.10 節）
 		shadow = inst.match(Ei) && !shadow;
 
-		// 同期トラップ（SVC）が先。進入で IF が 0 になるので、出ている割り込みの要求は保留される（CPU 仕様 2.7 節）
-		if (request != null) {
-			return {instruction: record, trap: enterTrap(request)};
-		}
-		return {instruction: record, trap: acceptInterrupt()};
+		// 完了型（SVC）は同じステップで進入する。進入で IF が 0 になるので、出ている割り込みの要求は保留される（CPU 仕様 2.7 節）
+		// 割り込みは、次のステップの頭で判定する
+		return {instruction: record, trap: request == null ? null : enterTrap(request)};
 	}
 
 	/** `effects` を状態に反映する。PR、SP、FR、GR、制御レジスタ、メモリの順（docs/design/simulator.md 3.5 節）。 **/
@@ -188,7 +193,7 @@ class Cpu {
 	}
 
 	/**
-		命令と命令の間で、割り込みを受け付けられれば進入する（CPU 仕様 2.7 節）。
+		命令と命令の間（ステップの頭）で、割り込みを受け付けられれば進入する（CPU 仕様 2.7 節）。
 		IF が 1 で、シャドウがなく、要求が出ていれば、最も小さいベクタ番号で進入し、待っている状態を解く。
 		付随情報は 0。受領通知は、トラップフレームの書き込みとベクタ表の読み出しの後に出す（CPU 仕様 2.5 節）。
 		@return 進入したときのトラップの記録。受け付けなければ null

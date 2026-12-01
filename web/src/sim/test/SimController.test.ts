@@ -938,52 +938,212 @@ D000
 FF01
 `;
 
-describe("最新のステップの前の制御レジスタ（frontend.md 4.2 節）", () => {
+/** LAD のあと SVC でトラップ 4 へ。ハンドラ（#0040）は GR2 に書いてから、終了コード 0 で電源オフ。 */
+const SNAP = `
+@0004
+0040 // 0004: ベクタ 4（SVC）
+@0010
+1210 // 0010: LAD  GR1,#0005
+0005
+F000 // 0012: SVC  #0001
+0001
+@0040
+1220 // 0040: LAD  GR2,#0007
+0007
+1100 // 0042: ST   GR0,#FF01
+FF01
+`;
+
+/** EI のあとタイマーに 3 を書き、LAD を続ける。どれかの LAD の後でタイマーの割り込み（ベクタ 8）を受け付ける。 */
+const INTR = `
+@0008
+0050 // 0008: ベクタ 8（タイマー）
+@0010
+A100 // 0010: EI
+1210 // 0011: LAD  GR1,#0003
+0003
+1110 // 0013: ST   GR1,#FF00
+FF00
+1220 // 0015: LAD  GR2,#0001
+0001
+1230 // 0017: LAD  GR3,#0002
+0002
+1240 // 0019: LAD  GR4,#0003
+0003
+1250 // 001B: LAD  GR5,#0004
+0004
+1260 // 001D: LAD  GR6,#0005
+0005
+@0050
+1100 // 0050: ST   GR0,#FF01
+FF01
+`;
+
+const gr = (g1: number, g2 = 0) => [0, g1, g2, 0, 0, 0, 0, 0];
+
+describe("最新のステップの前のレジスタの値（frontend.md 3.8 節）", () => {
   it("リセットの直後と、最初のステップの後は、比べる行がないので undefined", () => {
     sim.open("stc.hex", STC);
-    expect(sim.getControlRegistersBeforeLatest()).toBeUndefined();
+    expect(sim.getRegistersBeforeLatest()).toBeUndefined();
     sim.step();
-    expect(sim.getControlRegistersBeforeLatest()).toBeUndefined();
+    expect(sim.getRegistersBeforeLatest()).toBeUndefined();
   });
 
-  it("ステップごとに、その 1 つ前の行の時点の値になる", () => {
+  it("ステップごとに、その命令を実行する直前の値になる（制御レジスタ）", () => {
     sim.open("stc.hex", STC);
     sim.step(); // LAD
     sim.step(); // STC GR1,KSP
-    expect(sim.getControlRegistersBeforeLatest()).toEqual({ vtb: 0, ksp: 0, dsp: 0 });
+    expect(sim.getRegistersBeforeLatest()).toEqual({ gr: gr(0xd000), sp: 0xe000, fr: 0, vtb: 0, ksp: 0, dsp: 0 });
     expect(sim.machine.getKSP()).toBe(0xd000);
     sim.step(); // LAD
-    expect(sim.getControlRegistersBeforeLatest()).toEqual({ vtb: 0, ksp: 0xd000, dsp: 0 });
+    expect(sim.getRegistersBeforeLatest()).toMatchObject({ gr: gr(0xd000), vtb: 0, ksp: 0xd000, dsp: 0 });
     sim.step(); // STC GR1,VTB
-    expect(sim.getControlRegistersBeforeLatest()).toEqual({ vtb: 0, ksp: 0xd000, dsp: 0 });
+    expect(sim.getRegistersBeforeLatest()).toMatchObject({ gr: gr(0x0105), vtb: 0, ksp: 0xd000, dsp: 0 });
     expect(sim.machine.getVTB()).toBe(0x0100);
   });
 
+  it("完了型（SVC）は命令の行とトラップの行で 1 つのステップ。前の値は SVC を実行する前（進入の後と比べる）", () => {
+    sim.open("snap.hex", SNAP);
+    sim.step(); // LAD GR1,#0005
+    sim.step(); // SVC と、トラップ 4 への進入
+    expect(
+      traceLines()
+        .slice(-2)
+        .map((line) => line.slice(0, 7)),
+    ).toEqual(["#2 PR=0", "TRAP V="]);
+    expect(sim.machine.getSP()).toBe(0xdffc);
+    expect(sim.getRegistersBeforeLatest()).toEqual({ gr: gr(5), sp: 0xe000, fr: 0, vtb: 0, ksp: 0, dsp: 0 });
+  });
+
+  it("リセットの直後に SVC を 1 ステップ実行しただけなら、1 つのステップなので undefined", () => {
+    sim.open("svc.hex", SVC);
+    sim.step();
+    expect(traceLines()).toHaveLength(2);
+    expect(sim.getRegistersBeforeLatest()).toBeUndefined();
+  });
+
+  it("実行（run）で SVC の直後に止めても、SVC を実行する前の値", () => {
+    sim.open("snap.hex", SNAP);
+    sim.toggleBreakpoint(0x0040);
+    startRun("max");
+    advance(16);
+    expect(sim.getControlState()).toBe("breakpoint");
+    expect(sim.getRegistersBeforeLatest()).toEqual({ gr: gr(5), sp: 0xe000, fr: 0, vtb: 0, ksp: 0, dsp: 0 });
+  });
+
+  it("割り込みへの進入は、それだけで 1 つのステップ。前の値は進入の直前（前の命令を実行した後）の値", () => {
+    sim.open("intr.hex", INTR);
+    for (let i = 0; i < 12 && !(traceLines().at(-1) ?? "").startsWith("TRAP V=08 "); i++) {
+      sim.step();
+    }
+    const lines = traceLines();
+    expect(lines.at(-1)).toMatch(/^TRAP V=08 /);
+    // 命令の行の後に出た（HLT で待っていたのではない）
+    expect(lines.at(-2)).toMatch(/^#\d+ PR=001[0-9A-F] IW=12[0-9A-F]0,/);
+    expect(sim.machine.getSP()).toBe(0xdffc);
+    const current = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => sim.machine.getGR(i));
+    // EI で IF（FR の 0x08）が 1。進入で IF は 0 になり、SP は E000 から 4 ワード積む
+    expect(sim.machine.getFR()).toBe(0);
+    expect(sim.getRegistersBeforeLatest()).toEqual({ gr: current, sp: 0xe000, fr: 0x08, vtb: 0, ksp: 0, dsp: 0 });
+  });
+
+  it("割り込みの要求を出した命令のステップでは、まだ進入しておらず、前の値はその命令の前", () => {
+    sim.open("intr.hex", INTR);
+    let before: string[] = [];
+    for (let i = 0; i < 12 && !(traceLines().at(-1) ?? "").startsWith("TRAP V=08 "); i++) {
+      before = traceLines();
+      sim.step();
+    }
+    // 進入の 1 つ前のステップに戻って確かめる: 最後が命令の行で、SP は進入前のまま
+    sim.open("intr.hex", INTR);
+    for (let i = 0; i < before.length; i++) {
+      sim.step();
+    }
+    expect(traceLines()).toEqual(before);
+    expect(before.at(-1)).toMatch(/^#\d+ /);
+    expect(sim.machine.getSP()).toBe(0xe000);
+    const g = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => sim.machine.getGR(i));
+    const changed = g.findIndex((v, i) => v !== (sim.getRegistersBeforeLatest()?.gr[i] ?? v));
+    // 最後の命令は LAD GRn,…。その GR だけが前の値と違う
+    expect(changed).toBeGreaterThan(0);
+    expect(sim.getRegistersBeforeLatest()).toMatchObject({ sp: 0xe000, fr: 0x08 });
+  });
+
+  it("実行（run）で割り込みのハンドラの頭で止めても、前の値は進入の直前の値", () => {
+    sim.open("intr.hex", INTR);
+    sim.toggleBreakpoint(0x0050);
+    startRun("max");
+    advance(16);
+    expect(sim.getControlState()).toBe("breakpoint");
+    expect(traceLines().at(-1)).toMatch(/^TRAP V=08 /);
+    expect(sim.getRegistersBeforeLatest()).toMatchObject({ sp: 0xe000, fr: 0x08 });
+  });
+
+  it("トラップの後の命令では、トラップの後の値（GR もトラップの直前から持ち越す）", () => {
+    sim.open("snap.hex", SNAP);
+    sim.step();
+    sim.step();
+    sim.step(); // LAD GR2,#0007
+    expect(sim.machine.getGR(2)).toBe(7);
+    expect(sim.getRegistersBeforeLatest()).toEqual({ gr: gr(5), sp: 0xdffc, fr: 0, vtb: 0, ksp: 0, dsp: 0 });
+  });
+
+  it("不正命令（トラップの行だけ）が 1 ステップでも、その直前の値", () => {
+    sim.open("illegal.hex", ILLEGAL);
+    sim.step(); // トラップ 0 への進入。行は 1 つ
+    expect(sim.getRegistersBeforeLatest()).toBeUndefined();
+    sim.step(); // LAD GR0,#0007
+    expect(sim.getRegistersBeforeLatest()).toEqual({ gr: [0, 0, 0, 0, 0, 0, 0, 0], sp: 0xdffc, fr: 0, vtb: 0, ksp: 0, dsp: 0 });
+  });
+
   it("停止の行は飛ばす", () => {
-    sim.open("stc.hex", STC);
-    for (let i = 0; i < 5; i++) {
+    sim.open("snap.hex", SNAP);
+    for (let i = 0; i < 4; i++) {
       sim.step();
     }
     expect(sim.machine.isHalted()).toBe(true);
-    expect(traceLines().at(-1)).toMatch(/^HALT /);
-    // 最新の命令の行は ST の行。その 1 つ前（STC GR1,VTB）の時点の値
-    expect(sim.getControlRegistersBeforeLatest()).toEqual({ vtb: 0x0100, ksp: 0xd000, dsp: 0 });
+    expect(traceLines().at(-1)).toBe("HALT POWEROFF");
+    // 最新の命令の行は ST の行。その直前（LAD GR2 の後）の値
+    expect(sim.getRegistersBeforeLatest()).toEqual({ gr: gr(5, 7), sp: 0xdffc, fr: 0, vtb: 0, ksp: 0, dsp: 0 });
   });
 
-  it("実行（run）でも 1 命令ごとに控える", () => {
-    sim.open("stc.hex", STC);
+  it("実行（run）で 1 フレームに何命令も進んでも、最後の 1 命令の直前の値", () => {
+    sim.open("snap.hex", SNAP);
     startRun("max");
     advance(16);
     expect(sim.machine.isHalted()).toBe(true);
-    expect(sim.getControlRegistersBeforeLatest()).toEqual({ vtb: 0x0100, ksp: 0xd000, dsp: 0 });
+    expect(sim.getRegistersBeforeLatest()).toEqual({ gr: gr(5, 7), sp: 0xdffc, fr: 0, vtb: 0, ksp: 0, dsp: 0 });
   });
 
-  it("リセットで控えを消す", () => {
-    sim.open("stc.hex", STC);
+  it("実行（run）の途中で一時停止しても、最後の 1 命令の直前の値", () => {
+    sim.open("counter.hex", COUNTER);
+    startRun("1000");
+    advance(5);
+    sim.pause();
+    const count = sim.machine.getInstructionCount();
+    expect(count).toBeGreaterThan(2);
+    // COUNTER は LAD GR1,1,GR1 と JUMP を交互に実行する。最後が LAD なら直前の GR1 は 1 小さく、JUMP なら同じ
+    const g1 = sim.machine.getGR(1);
+    const lastIsLad = sim.machine.getPR() === 0x0012;
+    expect(sim.getRegistersBeforeLatest()?.gr[1]).toBe(lastIsLad ? g1 - 1 : g1);
+  });
+
+  it("リセットで控えを消す。次の最初のステップの後も undefined", () => {
+    sim.open("snap.hex", SNAP);
     sim.step();
     sim.step();
     sim.reset();
-    expect(sim.getControlRegistersBeforeLatest()).toBeUndefined();
+    expect(sim.getRegistersBeforeLatest()).toBeUndefined();
+    sim.step();
+    expect(sim.getRegistersBeforeLatest()).toBeUndefined();
+  });
+
+  it("別のイメージを開いても控えを消す", () => {
+    sim.open("snap.hex", SNAP);
+    sim.step();
+    sim.step();
+    sim.open("stc.hex", STC);
+    expect(sim.getRegistersBeforeLatest()).toBeUndefined();
   });
 });
 
@@ -1044,7 +1204,10 @@ describe("段階 3: HLT で待っている間のブレークポイント（front
     expect(sim.machine.isWaiting()).toBe(true);
     expect(sim.getTrace().length).toBe(lines);
     sim.step(); // 2 → 1
-    sim.step(); // 1 → 0。割り込みへ進入する
+    sim.step(); // 1 → 0。要求が出るが、進入は次のステップの頭（simulator.md 3.5 節）
+    expect(sim.machine.isWaiting()).toBe(true);
+    expect(sim.getTrace().length).toBe(lines);
+    sim.step(); // 割り込みへ進入する
     expect(sim.machine.isWaiting()).toBe(false);
     expect(sim.machine.getPR()).toBe(0x0050);
     expect(traceLines().at(-1)).toMatch(/^TRAP V=08 /);

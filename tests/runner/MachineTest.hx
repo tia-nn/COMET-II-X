@@ -283,7 +283,8 @@ class MachineTest extends Test {
 
 	/**
 		`HLT` で待っている間もタイマーは 1 ステップごとに 1 減り、満了したら目覚めて割り込みへ進入する（CPU 仕様 5.4 節）。
-		そのステップでは命令の行を出さず、トラップの行だけを出す。積む PR は `HLT` の次。
+		進入は満了したステップではなく、次のステップの頭（docs/design/simulator.md 3.5 節）。
+		進入のステップでは命令の行を出さず、トラップの行だけを出す。積む PR は `HLT` の次。
 	**/
 	function testTimerWakesHlt() {
 		final m = new Machine();
@@ -301,9 +302,13 @@ class MachineTest extends Test {
 		Assert.equals(hex(2), hex(m.peekMemory(0xFF00)));
 		Assert.equals(4, lines.length);
 
-		// 待っている間の 1 ステップ目で 1、2 ステップ目で 0 になり、そのステップで進入する
+		// 待っている間の 1 ステップ目で 1、2 ステップ目で 0 になる。進入は 3 ステップ目の頭
 		Assert.isTrue(m.step());
 		Assert.equals(hex(1), hex(m.peekMemory(0xFF00)));
+		Assert.isTrue(m.isWaiting());
+		Assert.equals(4, lines.length);
+		Assert.isTrue(m.step());
+		Assert.equals(hex(0), hex(m.peekMemory(0xFF00)));
 		Assert.isTrue(m.isWaiting());
 		Assert.equals(4, lines.length);
 		Assert.isTrue(m.step());
@@ -315,8 +320,8 @@ class MachineTest extends Test {
 		Assert.equals(0, m.getIrqRequests());
 	}
 
-	/** 割り込みを受け付けると、命令の行の後にトラップの行が出る。どちらも同じステップ。 **/
-	function testInterruptAfterInstructionIsOneStep() {
+	/** 割り込みを受け付けると、命令の行の後にトラップの行が出る。進入は、要求が出た命令の次のステップ（docs/design/simulator.md 3.5 節）。 **/
+	function testInterruptIsItsOwnStep() {
 		final m = new Machine();
 		final lines = record(m);
 		setVector(m, 8, 0x0400);
@@ -326,9 +331,14 @@ class MachineTest extends Test {
 			[inst(0x12, 1, 0), 0x0002], // LAD GR1,2
 			[inst(0x11, 1, 0), 0xFF00], // ST  GR1,#FF00
 			[NOP], // 1
-			[NOP], // 0 → 進入
+			[NOP], // 0 → 要求
+			[NOP], // 進入した後のハンドラで実行されない
 		]);
 		Assert.equals(6, m.run(6));
+		Assert.equals(6, m.getInstructionCount());
+		Assert.equals(6, lines.length);
+		Assert.equals(hex(0x0018), hex(m.getPR()));
+		Assert.equals(1, m.run(1));
 		Assert.equals(6, m.getInstructionCount());
 		Assert.equals(7, lines.length);
 		Assert.isTrue(StringTools.startsWith(lines[5], "#6 PR=0017 "), lines[5]);

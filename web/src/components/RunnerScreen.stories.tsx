@@ -45,7 +45,7 @@ export const PowerOff: Story = {
 };
 
 // 段階 3: タイマーの割り込みへ進入した直後（デザインの段階 3 に近い状態）。
-// FR の IF が 1 → 0、ディスプレイに HELLO、トレースの最新の行は「割り込み 8（タイマー）」
+// FR の IF が 1 → 0、SP が E000 → DFFC、ディスプレイに HELLO、トレースの最新の行は「割り込み 8（タイマー）」
 const TICK_GR = "0000,000A,0005,0000,0000,0000,0000,0000";
 export const Interrupt: Story = {
   args: {
@@ -56,6 +56,7 @@ export const Interrupt: Story = {
       FR: 0x00,
       GR: [0, 0x000a, 0x0005, 0, 0, 0, 0, 0],
       instructionCount: 58,
+      before: { sp: 0xe000, fr: 0x08 },
       speed: "1000",
       memory: new Map<number, number>([
         [0x0008, 0x0050],

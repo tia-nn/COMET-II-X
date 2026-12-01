@@ -31,8 +31,19 @@ export type MachineView = Pick<
   | "getInstructionCount"
 >;
 
-/** 制御レジスタ（CPU 仕様 3.3 節）の値。 */
-export type ControlRegisters = { vtb: number; ksp: number; dsp: number };
+/**
+ * 最新のステップを実行する前のレジスタの値（frontend.md 3.8 節）。比べて強調するレジスタだけを入れる。
+ * PR は命令ごとに変わり比べないので入れない。メモリも入れない（直前の書き込みはトレースの MW 欄から取る）。
+ */
+export type RegisterSnapshot = {
+  /** GR0〜7。 */
+  gr: readonly number[];
+  sp: number;
+  fr: number;
+  vtb: number;
+  ksp: number;
+  dsp: number;
+};
 
 /** 開けなかったファイル（形式の誤り）。 */
 export type LoadError = {
@@ -61,11 +72,12 @@ export interface SimView {
   getBreakpoints(): ReadonlySet<number>;
   getTrace(): TraceView;
   /**
-   * 最新のステップ（トレースの最新の命令の行かトラップの行）を実行する前の制御レジスタ（レジスタのパネルの強調）。
-   * トレースの行に制御レジスタは出ないので、命令の行かトラップの行を受けるたびに控えておく。
-   * リセットの後、その行がまだ 2 つなければ undefined（SP や GR の強調と同じく、比べる行がなければ強調しない）。
+   * 最新のステップ（トレースの最新の命令の行かトラップの行）を実行する直前のレジスタの値（3.8 節）。
+   * 実行中も、最後の 1 命令（かトラップ）の前の値。停止の行は飛ばす。
+   * 完了型（SVC）は命令の行とトラップの行で 1 つのステップとし、命令を実行する前の値と進入の後の値を比べる。
+   * CPU のリセットの後、命令の行かトラップの行をまだ 2 つ受けていなければ undefined（パネルは強調しない）。
    */
-  getControlRegistersBeforeLatest(): ControlRegisters | undefined;
+  getRegistersBeforeLatest(): RegisterSnapshot | undefined;
 }
 
 /** 画面からの操作（2.1 節）。 */
@@ -87,6 +99,8 @@ export interface SimActions {
 const TRACE_CAPACITY = 10_000;
 /** 1 回の run() か、ブレークポイントを見ながらの step() の繰り返しで進める命令の数の上限。 */
 const CHUNK = 10_000;
+/** SVC（ベクタ 4。CPU 仕様 2.4 節）のトラップの行の頭。完了型で、命令の行の後に同じステップでこの行が来る。 */
+const SVC_TRAP = "TRAP V=04 ";
 /** 速さの初期値。 */
 const INITIAL_SPEED: Speed = "10";
 
@@ -111,9 +125,9 @@ export class SimController implements SimView, SimActions {
   /** 実行を始めた最初の 1 命令はブレークポイントを見ない（3.5 節）。 */
   private skipBreakpoint = false;
   private active = false;
-  /** 最新の命令の行かトラップの行を出した時点と、その 1 つ前の行を出した時点の制御レジスタ。 */
-  private controlAtLatest: ControlRegisters | undefined;
-  private controlBeforeLatest: ControlRegisters | undefined;
+  /** 最新の命令の行かトラップの行を出した時点と、その 1 つ前の行を出した時点のレジスタの値（3.8 節）。 */
+  private registersAtLatest: RegisterSnapshot | undefined;
+  private registersBeforeLatest: RegisterSnapshot | undefined;
 
   /** @param onRunError 実行中の例外を知らせる。画面では alert を出す。省略すると console.error に出すだけ。 */
   constructor(private readonly onRunError: RunErrorHandler = (e) => console.error(e)) {
@@ -131,7 +145,7 @@ export class SimController implements SimView, SimActions {
     this.active = true;
     this.machine.setTraceListener((line) => {
       this.trace.push(line);
-      this.recordControlRegisters(line);
+      this.recordRegisters(line);
     });
   }
 
@@ -185,8 +199,8 @@ export class SimController implements SimView, SimActions {
     return this.trace;
   }
 
-  getControlRegistersBeforeLatest(): ControlRegisters | undefined {
-    return this.controlBeforeLatest;
+  getRegistersBeforeLatest(): RegisterSnapshot | undefined {
+    return this.registersBeforeLatest;
   }
 
   // ---- SimActions ----
@@ -275,17 +289,36 @@ export class SimController implements SimView, SimActions {
   private resetCpu(): void {
     this.machine.reset();
     this.trace.clear();
-    this.controlAtLatest = undefined;
-    this.controlBeforeLatest = undefined;
+    this.registersAtLatest = undefined;
+    this.registersBeforeLatest = undefined;
   }
 
-  /** 命令の行かトラップの行なら、制御レジスタを控える。停止の行は飛ばす（stateBeforeLatest と同じ）。 */
-  private recordControlRegisters(line: string): void {
+  /**
+   * 命令の行かトラップの行を受けたら、控えていた「最新の行の後の値」を「前の値」に移し、今の値を控える（3.8 節）。
+   * run(n) はまとめて実行するので、実行の前には読めないため。停止の行は飛ばす。
+   * 完了型（SVC）のトラップの行は、その命令の行と 1 つのステップなので、前の値は命令を実行する前のまま動かさない。
+   * ほかのトラップの行（フォールト、割り込み）は、それだけで 1 つのステップになる（割り込みはステップの頭で判定する。simulator.md 3.5 節）。
+   */
+  private recordRegisters(line: string): void {
     if (!line.startsWith("#") && !line.startsWith("TRAP ")) {
       return;
     }
-    this.controlBeforeLatest = this.controlAtLatest;
-    this.controlAtLatest = { vtb: this.machine.getVTB(), ksp: this.machine.getKSP(), dsp: this.machine.getDSP() };
+    if (!line.startsWith(SVC_TRAP)) {
+      this.registersBeforeLatest = this.registersAtLatest;
+    }
+    this.registersAtLatest = this.readRegisters();
+  }
+
+  private readRegisters(): RegisterSnapshot {
+    const m = this.machine;
+    return {
+      gr: [m.getGR(0), m.getGR(1), m.getGR(2), m.getGR(3), m.getGR(4), m.getGR(5), m.getGR(6), m.getGR(7)],
+      sp: m.getSP(),
+      fr: m.getFR(),
+      vtb: m.getVTB(),
+      ksp: m.getKSP(),
+      dsp: m.getDSP(),
+    };
   }
 
   /** メモリの読み直し（3.4 節）。開いていなければ何もしない。 */

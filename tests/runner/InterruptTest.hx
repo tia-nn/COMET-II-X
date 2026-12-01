@@ -11,8 +11,9 @@ import utest.Test;
 	期待値の基準:
 	- 1 ステップの流れ: docs/design/simulator.md 3.5 節（段階 3 の `Cpu.step()`）。
 	  命令を実行したら、反映より先に `tick` する。フォールトでは `tick` しない。`SVC` は `tick` の後に進入する。
-	  IF が 1 で、シャドウがなく、要求が出ていれば、命令の後に割り込みへ進入する。
-	  `HLT` で待っている間のステップは、`tick` して、受け付けられれば進入する。結果は、待っている間は `{null, null}`、受け付けたら `{null, trap}`。
+	  割り込みはステップの頭で判定する。IF が 1 で、シャドウがなく、要求が出ていれば、命令を読まずに進入し、そのステップは進入だけ（`{null, trap}`）で `tick` しない。
+	  命令の後に要求が出ても、そのステップでは進入せず、次のステップの頭で進入する。
+	  `HLT` で待っている間のステップは、`tick` するだけで `{null, null}`。tick で要求が出ても、進入は次のステップの頭。
 	- 進入: CPU 仕様 2.5 節（積む順、SP の切り替え、IF ← 0・PL ← 0）。割り込みの付随情報は 0（2.4 節）。
 	  受領通知は、トラップフレームの書き込みとベクタ表の読み出しの後（2.5 節の受領通知の順序、simulator.md 3.7 節）。
 	- 受け付けの条件と同期トラップの優先: CPU 仕様 2.7 節。
@@ -146,13 +147,23 @@ class InterruptTest extends Test {
 
 	// --- 受け付け ---
 
-	/** IF が 1 で要求が出ていれば、命令の後に割り込みへ進入する。付随情報は 0、積む PR は次の命令。 **/
+	/**
+		命令の後に要求が出たら、そのステップでは進入せず、次のステップの頭で進入する。進入のステップは `{null, trap}` で tick しない。
+		付随情報は 0、積む PR は次の命令。
+	**/
 	function testInterruptAfterInstruction() {
 		final s = new FakeSignals();
-		s.requests = [8];
 		final r = rig(s, IF | OF | ZF);
-		r.load(CpuRig.ORIGIN, [NOP]);
-		Assert.isTrue(r.step());
+		r.load(CpuRig.ORIGIN, [NOP, inst(0x12, 1, 0), 0x0001]);
+		s.onTick = () -> s.requests = [8];
+		Assert.isTrue(r.step(), "NOP");
+		Assert.isNull(r.last?.trap, "NOP: not in the same step");
+		Assert.equals(1, s.tickCount());
+		s.onTick = null;
+		Assert.isFalse(r.step(), "entry");
+		Assert.isNull(r.last?.instruction, "entry only");
+		Assert.equals(1, s.tickCount(), "entry does not tick");
+		Assert.equals(hex(0), hex(r.gr(1)), "next instruction not executed");
 		expectInterrupt(r, 8, {
 			base: STACK,
 			SP: STACK,
@@ -163,17 +174,36 @@ class InterruptTest extends Test {
 		Assert.same([], s.requests);
 	}
 
+	/** 要求が出ていれば、ステップの頭で命令を読まずに進入する。積む PR はまだ実行していない命令。 **/
+	function testInterruptAtStepHead() {
+		final s = new FakeSignals();
+		s.requests = [8];
+		final r = rig(s, IF);
+		r.load(CpuRig.ORIGIN, [inst(0x12, 1, 0), 0x0001]);
+		Assert.isFalse(r.step());
+		Assert.isNull(r.last?.instruction);
+		Assert.equals(0, s.tickCount());
+		Assert.equals(hex(0), hex(r.gr(1)));
+		expectInterrupt(r, 8, {
+			base: STACK,
+			SP: STACK,
+			FR: IF,
+			PR: CpuRig.ORIGIN
+		});
+	}
+
 	/** 割り込みへ進入した後は IF が 0 なので、続けて要求が出ても受け付けない。 **/
 	function testNoNestedInterrupt() {
 		final s = new FakeSignals();
 		s.requests = [8];
 		final r = rig(s, IF);
 		r.load(CpuRig.ORIGIN, [NOP]);
-		r.step();
+		r.step(); // 進入
 		s.requests = [9];
 		Assert.isTrue(r.step());
 		Assert.isNull(r.last?.trap);
 		Assert.equals(hex(handler(8) + 1), hex(r.pr()));
+		Assert.same([9], s.requests);
 	}
 
 	/** `irqRequest()` の返したベクタで進入し、そのベクタの受領通知を出す。 **/
@@ -188,7 +218,7 @@ class InterruptTest extends Test {
 				base: STACK,
 				SP: STACK,
 				FR: IF,
-				PR: CpuRig.ORIGIN + 1
+				PR: CpuRig.ORIGIN
 			}, 'vector $v');
 			Assert.same(['ack $v'], s.acks(), 'vector $v');
 		}
@@ -231,19 +261,20 @@ class InterruptTest extends Test {
 		r.load(CpuRig.ORIGIN, [NOP]);
 		var frameAtAck:Array<Int> = [];
 		s.onAck = _ -> frameAtAck = [for (i in 1...5) r.mem(STACK - i)];
-		r.step();
-		Assert.same(["tick", "read FFF8", "ack 8"], log);
-		Assert.same([STACK, IF, CpuRig.ORIGIN + 1, 0].map(hex), frameAtAck.map(hex));
+		r.step(); // 進入だけ。tick しない
+		Assert.same(["read FFF8", "ack 8"], log);
+		Assert.same([STACK, IF, CpuRig.ORIGIN, 0].map(hex), frameAtAck.map(hex));
 		Assert.equals(hex(handler(8)), hex(r.pr()));
 	}
 
-	/** 同期トラップが先: `SVC` と同時に要求が出ていても、`SVC` へ進入し、割り込みは保留される。 **/
+	/** 同期トラップが先: `SVC` の終わりで要求が出ていても（`SVC` の tick で出た）、`SVC` へ進入し、割り込みは保留される。 **/
 	function testSvcBeforeInterrupt() {
 		final s = new FakeSignals();
-		s.requests = [8];
 		final r = rig(s, IF);
 		r.load(CpuRig.ORIGIN, [inst(0xF0, 0, 0), 0x0001]);
+		s.onTick = () -> s.requests = [8];
 		Assert.isTrue(r.step());
+		s.onTick = null;
 		Assert.equals(4, r.last?.trap?.vector);
 		Assert.same([], s.acks());
 		Assert.same([8], s.requests);
@@ -252,15 +283,18 @@ class InterruptTest extends Test {
 		Assert.isNull(r.last?.trap);
 	}
 
-	/** フォールトと同時に要求が出ていても、フォールトへ進入し、割り込みは保留される。 **/
+	/** フォールトした命令の終わりで要求が出ていても（`EI` のシャドウで待たされていた）、フォールトへ進入し、割り込みは保留される。 **/
 	function testFaultBeforeInterrupt() {
 		final s = new FakeSignals();
 		s.requests = [8];
-		final r = rig(s, IF);
-		r.load(CpuRig.ORIGIN, [ILLEGAL]);
+		final r = rig(s, 0);
+		r.load(CpuRig.ORIGIN, [EI, ILLEGAL]);
+		Assert.isTrue(r.step(), "EI");
+		Assert.isNull(r.last?.trap, "EI");
 		Assert.isFalse(r.step());
 		Assert.equals(0, r.last?.trap?.vector);
 		Assert.same([], s.acks());
+		Assert.same([8], s.requests);
 	}
 
 	/** ユーザーモードからの割り込みは `KSP` に切り替えて積む。進入した後は特権モード。 **/
@@ -275,22 +309,24 @@ class InterruptTest extends Test {
 			base: 0xD000,
 			SP: STACK,
 			FR: PL | IF,
-			PR: CpuRig.ORIGIN + 1
+			PR: CpuRig.ORIGIN
 		});
 	}
 
 	// --- シャドウ（CPU 仕様 2.10 節） ---
 
-	/** `EI` の直後の 1 命令の間は受け付けず、その命令の後に受け付ける。積む FR の IF は 1。 **/
+	/** `EI` の直後の 1 命令の間は受け付けず、その命令の後（次のステップの頭）に受け付ける。積む FR の IF は 1。 **/
 	function testEiShadow() {
 		final s = new FakeSignals();
 		s.requests = [8];
 		final r = rig(s, 0);
-		r.load(CpuRig.ORIGIN, [EI, NOP]);
+		r.load(CpuRig.ORIGIN, [EI, NOP, NOP]);
 		Assert.isTrue(r.step());
 		Assert.isNull(r.last?.trap, "EI");
 		Assert.equals(hex(IF), hex(r.fr()), "EI sets IF");
-		Assert.isTrue(r.step());
+		Assert.isTrue(r.step(), "the next instruction runs");
+		Assert.isNull(r.last?.trap, "shadow");
+		Assert.isFalse(r.step());
 		expectInterrupt(r, 8, {
 			base: STACK,
 			SP: STACK,
@@ -306,6 +342,8 @@ class InterruptTest extends Test {
 		final r = rig(s, 0);
 		r.load(CpuRig.ORIGIN, [EI, EI, NOP]);
 		r.step();
+		Assert.isNull(r.last?.trap);
+		Assert.isTrue(r.step(), "the second EI runs");
 		Assert.isNull(r.last?.trap);
 		r.step();
 		expectInterrupt(r, 8, {
@@ -340,7 +378,7 @@ class InterruptTest extends Test {
 		Assert.equals(hex(OF | ZF), hex(r.fr()));
 	}
 
-	/** `IRET` で IF が 1 に戻るときはシャドウを付けない。`IRET` の直後に受け付ける。 **/
+	/** `IRET` で IF が 1 に戻るときはシャドウを付けない。`IRET` の次のステップの頭で受け付ける。 **/
 	function testIretHasNoShadow() {
 		final s = new FakeSignals();
 		s.requests = [8];
@@ -350,6 +388,8 @@ class InterruptTest extends Test {
 		r.load(sp, [0x0000, 0x0300, IF, STACK]); // 付随情報、PR、FR、SP
 		r.load(CpuRig.ORIGIN, [IRET]);
 		Assert.isTrue(r.step());
+		Assert.isNull(r.last?.trap);
+		Assert.isFalse(r.step());
 		expectInterrupt(r, 8, {
 			base: STACK,
 			SP: STACK,
@@ -376,6 +416,8 @@ class InterruptTest extends Test {
 			Assert.equals(hex(IF), hex(r.mem(STACK - 2)), label);
 			r.step(); // ハンドラの EI: シャドウが消えていれば、新しいシャドウが立つ
 			Assert.isNull(r.last?.trap, '$label: handler EI');
+			r.step(); // NOP（シャドウの間）
+			Assert.isNull(r.last?.trap, '$label: NOP');
 			r.step(); // NOP の後に受け付ける
 			Assert.equals(8, r.last?.trap?.vector, '$label: after NOP');
 		}
@@ -383,8 +425,8 @@ class InterruptTest extends Test {
 
 	// --- HLT ---
 
-	/** `EI` → `HLT` では、`HLT` と同じステップで割り込みへ進入する。積む PR は `HLT` の次。 **/
-	function testEiHltWakesInSameStep() {
+	/** `EI` → `HLT` では、`HLT` のステップでは進入せず、次のステップの頭で進入する。積む PR は `HLT` の次。 **/
+	function testEiHltWakesNextStep() {
 		final s = new FakeSignals();
 		s.requests = [8];
 		final r = rig(s, 0);
@@ -392,6 +434,12 @@ class InterruptTest extends Test {
 		r.step();
 		Assert.isNull(r.last?.trap);
 		Assert.isTrue(r.step(), "HLT completes");
+		Assert.isNull(r.last?.trap, "HLT");
+		Assert.isTrue(r.cpu.isWaiting);
+		Assert.equals(2, s.tickCount());
+		Assert.isFalse(r.step());
+		Assert.isNull(r.last?.instruction);
+		Assert.equals(2, s.tickCount(), "entry does not tick");
 		expectInterrupt(r, 8, {
 			base: STACK,
 			SP: STACK,
@@ -402,7 +450,7 @@ class InterruptTest extends Test {
 
 	/**
 		`HLT` は完了し、その後は待っている。待っている間のステップは tick するだけで、結果は `{null, null}`、PR は `HLT` の次のまま。
-		要求が出たら、そのステップで進入する（`{null, trap}`）。積む PR は `HLT` の次。その後はハンドラを実行する。
+		要求が出ていたら、ステップの頭で進入する（`{null, trap}`。tick しない）。積む PR は `HLT` の次。その後はハンドラを実行する。
 	**/
 	function testHltWaitsThenWakes() {
 		final s = new FakeSignals();
@@ -431,7 +479,7 @@ class InterruptTest extends Test {
 			FR: IF,
 			PR: CpuRig.ORIGIN + 1
 		}, "wake");
-		Assert.equals(5, s.tickCount(), "wake: tick");
+		Assert.equals(4, s.tickCount(), "wake: no tick");
 		Assert.same(["ack 8"], s.acks());
 
 		// 目覚めた後は、ハンドラの命令を実行する
@@ -439,15 +487,20 @@ class InterruptTest extends Test {
 		Assert.equals(hex(handler(8) + 1), hex(r.pr()));
 	}
 
-	/** 待っている間の tick は、受け付ける前に呼ばれる（tick で出た要求でも、そのステップで目覚める）。 **/
-	function testWaitingStepTicksBeforeAccepting() {
+	/** 待っている間の tick で要求が出ても、そのステップでは進入せず、次のステップの頭で進入する。 **/
+	function testWaitingTickRequestWakesNextStep() {
 		final s = new FakeSignals();
 		final r = rig(s, IF);
 		r.load(CpuRig.ORIGIN, [HLT]);
 		r.step();
 		s.onTick = () -> s.requests = [8];
 		Assert.isFalse(r.step());
+		Assert.isNull(r.last?.trap, "the tick step");
+		Assert.equals(2, s.tickCount());
+		s.onTick = null;
+		Assert.isFalse(r.step());
 		Assert.equals(8, r.last?.trap?.vector);
+		Assert.equals(2, s.tickCount(), "entry does not tick");
 	}
 
 	/** IF が 0 のまま `HLT` すると、要求が出ても目覚めない。待っている間も tick は続く。 **/
@@ -499,7 +552,7 @@ class InterruptTest extends Test {
 			base: STACK,
 			SP: STACK,
 			FR: IF,
-			PR: CpuRig.ORIGIN + 1
+			PR: CpuRig.ORIGIN
 		});
 	}
 
