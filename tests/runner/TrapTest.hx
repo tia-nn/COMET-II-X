@@ -256,8 +256,10 @@ class TrapTest extends Test {
 			inst(0x90, 1, 0), // LDC GR1,SP（追加命令としてデコードできる）
 			inst(0x91, 1, 1), // STC GR1,VTB
 			inst(0xA0, 0, 0), // IRET
-			inst(0xA1, 0, 0), // EI（段階 2 ではデコードできない）
+			inst(0xA1, 0, 0), // EI
+			inst(0xA2, 0, 0), // DI
 			inst(0xA3, 0, 0), // HLT
+			inst(0xA4, 0, 0), // 表にない（段階 3 でもデコードできない）
 			inst(0x90, 8, 4), // GR と制御レジスタの番号がどちらも不正
 			inst(0x92, 0, 0), // 表にない
 			inst(0xBF, 0xF, 0xF),

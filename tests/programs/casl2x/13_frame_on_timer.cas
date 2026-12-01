@@ -1,0 +1,96 @@
+; 13_frame_on_timer: トラップフレームがタイマーのカウンタに当たったとき（CPU 仕様 2.5 節、5.4 節）
+;
+; SP を #FF01 にしてトラップへ進入すると、最初に積む「進入前の SP」（#FF01）が #FF00（カウンタ）に書かれる。
+; 残りの 3 ワードは予約の番地（#FEFF〜#FEFD）に書かれ、捨てられる。ハンドラはフレームを読めないので、IRET では戻らない。
+; - 割り込みでは、受領通知はトラップフレームの書き込みより後に出る。#FF01 は 0 以外なので、書き込みでは要求は下りず、受領通知で下りる。
+; - SVC では、tick が先で、トラップフレームの書き込みが後。カウンタが 1 のときの SVC は、tick で要求を出し、その後に #FF01 が書かれる。
+;   SVC は割り込みではないので受領通知は出ず、要求は残る。
+; ハンドラに入って最初の命令でカウンタを読むと、まだ tick していないので #FF01 が読める。
+;
+; ベクタ表の 4 番と 8 番は、検査ごとに書き換える。
+;
+; 終了コード: 0 は成功。それ以外は、失敗した検査の番号（下の「check n」）。
+; GR0 に検査の番号を置き、失敗したら FAIL で GR0 を電源（#FF01）に書く。GR5〜GR7 は検査の道具が使う。
+; 思わぬトラップに入ったら、#80 + 検査の番号で電源オフにする。
+
+
+TEST    START
+        ORG   #0010
+        LAD   GR5,VECTORS
+        STC   GR5,VTB
+        EI
+        NOP
+
+; check 1: 割り込みのフレームがカウンタに当たると、カウンタは #FF01 になり、要求は受領通知で下りる
+        LAD   GR0,1
+        LAD   GR1,C1H
+        ST    GR1,8,GR5         ; ベクタ 8 番 → C1H
+        LAD   GR2,3
+        ST    GR2,#FF00         ; 3
+        LAD   GR1,#FF01         ; 2
+        STC   GR1,SP            ; 1
+        NOP                     ; 0 → 割り込み。SP = #FF01 から積む
+        JUMP  FAIL              ; 戻ってこない
+C1H     LD    GR2,#FF00         ; 進入してから命令は完了していないので #FF01
+        LAD   GR1,#E000
+        STC   GR1,SP            ; SP を戻す
+        LAD   GR7,#FF01
+        CPL   GR2,GR7
+        JNZ   FAIL
+        LAD   GR1,BADTRAP
+        ST    GR1,8,GR5         ; 要求が残っていたら、次の EI の後で BADTRAP に入る
+        EI
+        NOP
+        NOP
+        NOP
+        LAD   GR1,0
+        ST    GR1,#FF00         ; 止める
+
+; check 2: カウンタが 1 のときの SVC は、tick で要求を出した後にフレームを積む。カウンタは #FF01 になり、要求は残る
+        LAD   GR0,2
+        LAD   GR1,C2H
+        ST    GR1,4,GR5         ; ベクタ 4 番 → C2H
+        LAD   GR1,C2T
+        ST    GR1,8,GR5         ; ベクタ 8 番 → C2T
+        LAD   GR2,3
+        ST    GR2,#FF00         ; 3
+        LAD   GR1,#FF01         ; 2
+        STC   GR1,SP            ; 1
+        SVC   0                 ; 0 → 要求。SP = #FF01 から積む（IF は 0 になる）
+        JUMP  FAIL              ; 戻ってこない
+C2H     LD    GR2,#FF00         ; #FF01
+        LAD   GR1,#E000
+        STC   GR1,SP
+        LAD   GR7,#FF01
+        CPL   GR2,GR7
+        JNZ   FAIL
+        EI                      ; 要求が残っているので、次の命令の後に C2T へ
+        NOP
+C2BACK  NOP
+        LD    GR7,C2HIT
+        JZE   FAIL
+
+; すべての検査に通った。終了コード 0 で電源オフ
+        LAD   GR0,#0000
+        ST    GR0,#FF01
+
+; 失敗。GR0（検査の番号）を終了コードにして電源オフ
+FAIL    ST    GR0,#FF01
+
+; check 2 のタイマーの割り込み。カウンタを止め、C2HIT を立てて戻る
+C2T     LAD   GR7,0
+        ST    GR7,#FF00
+        LAD   GR7,1
+        ST    GR7,C2HIT
+        IRET
+
+; 思わぬトラップ
+BADTRAP LAD   GR7,#0080
+        OR    GR0,GR7           ; 検査の番号は #80 より小さい
+        ST    GR0,#FF01
+
+        ORG   #0400
+VECTORS DC    BADTRAP,BADTRAP,BADTRAP,BADTRAP,BADTRAP,BADTRAP,BADTRAP,BADTRAP
+        DC    BADTRAP,BADTRAP,BADTRAP,BADTRAP,BADTRAP,BADTRAP,BADTRAP,BADTRAP
+C2HIT   DC    0
+        END

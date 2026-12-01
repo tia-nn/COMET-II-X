@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { StatusPill } from "#/components/header/StatusPill";
 
-// 画面のデザインの「状態表示のバリエーション」のうち、段階 1 に出るもの。
+// 画面のデザインの「状態表示のバリエーション」のうち、段階 3 までに出るもの（frontend.md 4.1 節）。
 
 const meta = {
   title: "Header/StatusPill",
@@ -31,4 +31,14 @@ export const PowerOffSuccess: Story = {
 // 0 以外の終了コード（テストなら 3 番の検査が失敗）
 export const PowerOffFailure: Story = {
   args: { status: { kind: "powerOff", exitCode: 3 } },
+};
+
+// 段階 3: HLT で割り込みを待っている。点は実行中と同じ輪付き
+export const Waiting: Story = {
+  args: { status: { kind: "waiting" } },
+};
+
+// 段階 3: IF が 0 のまま HLT した
+export const Deadlock: Story = {
+  args: { status: { kind: "deadlock" } },
 };

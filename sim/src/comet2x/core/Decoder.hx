@@ -97,10 +97,10 @@ class Decoder {
 				case 0x90: Complete(Ldc(gr(r1), controlRegister(r2)));
 				case 0x91: Complete(Stc(gr(r1), controlRegister(r2)));
 				case 0xA0: Complete(Iret);
-				// 段階 2 では不正にする（割り込みがないので、HLT すると二度と目覚めない。CPU 仕様 6.2 節）
-				// case 0xA1: Complete(Ei);
-				// case 0xA2: Complete(Di);
-				// case 0xA3: Complete(Hlt);
+				// 使わないフィールドは検査しない（CPU 仕様 6.2 節）
+				case 0xA1: Complete(Ei);
+				case 0xA2: Complete(Di);
+				case 0xA3: Complete(Hlt);
 
 				case 0xF0: adrX(ea -> Svc(ea));
 

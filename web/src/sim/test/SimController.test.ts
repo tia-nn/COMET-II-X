@@ -986,3 +986,67 @@ describe("最新のステップの前の制御レジスタ（frontend.md 4.2 節
     expect(sim.getControlRegistersBeforeLatest()).toBeUndefined();
   });
 });
+
+// ---- 段階 3: 割り込み（CPU 仕様 2.7 節、5.4 節）と、待っている間のブレークポイント（frontend.md 3.5 節） ----
+
+/**
+ * タイマーに 5 を書き、EI と HLT で待つ。EI と HLT の完了で 5 → 3 になり、待っている間の 3 ステップ目で 0 になって、
+ * そのステップで割り込み 8 へ進入する。ハンドラ（#0050）は IRET だけで、HLT の次（#0016）へ戻る。
+ */
+const WAIT = `
+@0008
+0050 // 0008: ベクタ 8（タイマー）
+@0010
+1210 // 0010: LAD  GR1,#0005
+0005
+1110 // 0012: ST   GR1,#FF00
+FF00
+A100 // 0014: EI
+A300 // 0015: HLT
+1220 // 0016: LAD  GR2,#0001
+0001
+1100 // 0018: ST   GR0,#FF01
+FF01
+@0050
+A000 // 0050: IRET
+`;
+
+describe("段階 3: HLT で待っている間のブレークポイント（frontend.md 3.5 節）", () => {
+  it("待っている間は、PR（HLT の次の番地）にブレークポイントがあっても止めない。割り込みから戻って、その命令の前で止める", () => {
+    sim.open("wait.hex", WAIT);
+    sim.toggleBreakpoint(0x0016);
+    startRun("max");
+    advance(16);
+    expect(sim.getControlState()).toBe("breakpoint");
+    expect(sim.machine.isWaiting()).toBe(false);
+    expect(sim.machine.getPR()).toBe(0x0016);
+    expect(traceLines().some((line) => line.startsWith("TRAP V=08 "))).toBe(true);
+    // HLT、IRET の後で、LAD はまだ実行していない
+    expect(sim.machine.getInstructionCount()).toBe(5);
+  });
+
+  it("ブレークポイントがなければ、待っている間も進み、電源オフまで動く", () => {
+    sim.open("wait.hex", WAIT);
+    startRun("max");
+    advance(16);
+    expect(sim.machine.getHaltReason()).toBe(1);
+    expect(sim.machine.getGR(2)).toBe(1);
+  });
+
+  it("ステップは、待っている間の 1 ステップを進める", () => {
+    sim.open("wait.hex", WAIT);
+    for (let i = 0; i < 4; i++) {
+      sim.step(); // LAD、ST、EI、HLT
+    }
+    expect(sim.machine.isWaiting()).toBe(true);
+    const lines = sim.getTrace().length;
+    sim.step(); // 待っている間（3 → 2）。行は出ない
+    expect(sim.machine.isWaiting()).toBe(true);
+    expect(sim.getTrace().length).toBe(lines);
+    sim.step(); // 2 → 1
+    sim.step(); // 1 → 0。割り込みへ進入する
+    expect(sim.machine.isWaiting()).toBe(false);
+    expect(sim.machine.getPR()).toBe(0x0050);
+    expect(traceLines().at(-1)).toMatch(/^TRAP V=08 /);
+  });
+});

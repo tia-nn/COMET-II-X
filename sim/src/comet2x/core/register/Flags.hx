@@ -52,6 +52,13 @@ abstract Flags(Int) {
 	public inline function forTrapEntry():Flags
 		return new Flags(this & 0x07);
 
+	/**
+		IF だけを `enabled` にした FR（`EI`、`DI`）。ほかのビットは保つ。
+		@return 新しい FR。元の値は変えない
+	**/
+	public inline function withIF(enabled:Bool):Flags
+		return new Flags((this & ~0x08) | (enabled ? 0x08 : 0));
+
 	public inline function toWord():Word
 		return new Word(this);
 

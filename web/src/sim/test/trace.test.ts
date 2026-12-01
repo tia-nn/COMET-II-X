@@ -5,6 +5,8 @@ import {
   type InstructionLine,
   instructionMode,
   instructionUpdates,
+  isInterrupt,
+  latestInterrupt,
   latestWrites,
   nextState,
   parseTraceLine,
@@ -260,6 +262,48 @@ describe("段階 2 の「更新」欄とモードの列", () => {
 });
 
 // ベクタ番号の原因（CPU 仕様 2.4 節）
+describe("isInterrupt", () => {
+  it("ベクタ 8〜15 だけが割り込み（CPU 仕様 2.4 節）", () => {
+    for (const v of [0, 1, 2, 3, 4, 7, 16]) {
+      expect(isInterrupt(v)).toBe(false);
+    }
+    for (const v of [8, 9, 15]) {
+      expect(isInterrupt(v)).toBe(true);
+    }
+  });
+});
+
+describe("latestInterrupt（frontend.md 4.3 節）", () => {
+  const GR = "0000,0000,0000,0000,0000,0000,0000,0000";
+  const INST = `#5 PR=0016 IW=1221,0001 GR=${GR} SP=E000 FR=08 MW=-`;
+  const TIMER = "TRAP V=08 PR=0050 SP=DFFC FR=00 MW=DFFF:E000,DFFE:0008,DFFD:0018,DFFC:0000";
+  const SVC = "TRAP V=04 PR=0040 SP=DFFC FR=00 MW=DFFF:E000,DFFE:0008,DFFD:0018,DFFC:0001";
+  const buffer = (...lines: string[]) => {
+    const trace = new TraceBuffer(16);
+    for (const line of lines) {
+      trace.push(line);
+    }
+    return trace;
+  };
+
+  it("最新の行が割り込みのトラップの行なら、そのベクタ", () => {
+    expect(latestInterrupt(buffer(INST, TIMER))).toBe(8);
+    expect(latestInterrupt(buffer(TIMER))).toBe(8);
+    expect(latestInterrupt(buffer(TIMER.replace("V=08", "V=0F")))).toBe(15);
+  });
+
+  it("最新の行が命令の行か、割り込みでないトラップの行なら undefined", () => {
+    expect(latestInterrupt(buffer(TIMER, INST))).toBeUndefined();
+    expect(latestInterrupt(buffer(INST, SVC))).toBeUndefined();
+    expect(latestInterrupt(buffer())).toBeUndefined();
+  });
+
+  it("停止の行と、解析できない行は飛ばす", () => {
+    expect(latestInterrupt(buffer(TIMER, "HALT POWEROFF"))).toBe(8);
+    expect(latestInterrupt(buffer(TIMER, "zz"))).toBe(8);
+  });
+});
+
 describe("vectorName", () => {
   it("決まっている番号", () => {
     expect([0, 1, 2, 3, 4, 8].map(vectorName)).toEqual(["不正命令", "特権違反", "ダブルフォルト", "ページフォールト", "SVC", "タイマー"]);

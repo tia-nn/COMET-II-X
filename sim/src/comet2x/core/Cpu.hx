@@ -53,6 +53,18 @@ class Cpu {
 
 	final bus:Bus;
 
+	/** 装置との信号（tick、割り込みの要求、受領通知。docs/design/simulator.md 3.9 節）。 **/
+	final signals:Signals;
+
+	/**
+		`HLT` で割り込みを待っているか（docs/design/simulator.md 3.5 節）。待っている間の `step()` は、命令を読まずに tick し、割り込みを受け付けられれば進入する。
+		IF が 0 のままでも立ったままになる（`DEADLOCK` の判定は `Machine` が行う）。
+	**/
+	public var isWaiting(default, null):Bool;
+
+	/** 割り込みシャドウ（CPU 仕様 2.10 節）。`EI` の直後の 1 命令の間、割り込みを受け付けない。 **/
+	var shadow:Bool;
+
 	/** 実行中の命令が起こす変更。`step()` の最後にまとめて反映する。 **/
 	var effects:Effects;
 
@@ -60,7 +72,7 @@ class Cpu {
 	var fetched:Array<Word>;
 
 	/** リセット時の状態で作る。 **/
-	public function new(bus:Bus) {
+	public function new(bus:Bus, signals:Signals) {
 		GR = [for (_ in 0...8) new Word(0)];
 		SP = new Word(0xE000);
 		PR = new Word(0x0010);
@@ -68,10 +80,13 @@ class Cpu {
 		VTB = new Word(0);
 		KSP = new Word(0);
 		DSP = new Word(0);
+		isWaiting = false;
+		shadow = false;
 		effects = {nextPr: 0};
 		fetched = [];
 
 		this.bus = bus;
+		this.signals = signals;
 	}
 
 	/** リセット時の状態（CPU 仕様 5.7 節）にする。 **/
@@ -83,6 +98,8 @@ class Cpu {
 		VTB = new Word(0);
 		KSP = new Word(0);
 		DSP = new Word(0);
+		isWaiting = false;
+		shadow = false;
 	}
 
 	/**
@@ -97,10 +114,17 @@ class Cpu {
 	}
 
 	/**
-		1 ステップ進める。命令を 1 つ実行して変更をまとめて反映するか、フォールトでトラップへ進入する。
-		`SVC` は命令を完了させてから進入する（docs/design/simulator.md 3.7 節）。
+		1 ステップ進める（docs/design/simulator.md 3.5 節）。命令を 1 つ実行して変更をまとめて反映するか、フォールトでトラップへ進入するか、
+		`HLT` で待っている間の 1 回分を進める。
+		`SVC` は命令を完了させてから進入する（3.7 節）。命令の後や待っている間に割り込みを受け付けられれば、続けて割り込みへ進入する。
 	**/
 	public function step():StepResult {
+		if (isWaiting) {
+			// 待っている間: 命令を読まずに tick し、受け付けられれば進入する。PR は HLT の次の番地のまま
+			signals.tick();
+			return {instruction: null, trap: acceptInterrupt()};
+		}
+
 		// initialize
 		effects = {nextPr: PR};
 		fetched = [];
@@ -109,13 +133,42 @@ class Cpu {
 		final inst = switch (fetch()) {
 			case Decoded(inst): inst;
 			case Faulted(request):
-				// フォールト: 命令としては何も変えずに進入する（CPU 仕様 2.4 節）
+				// フォールト: 命令としては何も変えずに、tick せずに進入する（CPU 仕様 2.4 節、5.4 節）
 				return {instruction: null, trap: enterTrap(request)};
 		}
 
 		final request = exec(inst);
 
-		// effect
+		// tick は書き込みの反映より先（CPU 仕様 5.4 節）
+		signals.tick();
+
+		applyEffects();
+
+		final record:InstructionRecord = {
+			PR: pr,
+			iw: fetched,
+			GR: GR.copy(),
+			SP: SP,
+			FR: FR,
+			memWrite: effects.memWrite,
+		};
+
+		// HLT は停止した時点で完了する（CPU 仕様 2.10 節）
+		if (inst.match(Hlt)) {
+			isWaiting = true;
+		}
+		// シャドウは EI で立て、次の命令の完了で消す。EI → EI では延長しない（CPU 仕様 2.10 節）
+		shadow = inst.match(Ei) && !shadow;
+
+		// 同期トラップ（SVC）が先。進入で IF が 0 になるので、出ている割り込みの要求は保留される（CPU 仕様 2.7 節）
+		if (request != null) {
+			return {instruction: record, trap: enterTrap(request)};
+		}
+		return {instruction: record, trap: acceptInterrupt()};
+	}
+
+	/** `effects` を状態に反映する。PR、SP、FR、GR、制御レジスタ、メモリの順（docs/design/simulator.md 3.5 節）。 **/
+	function applyEffects() {
 		PR = effects.nextPr;
 		if (effects.SP != null) {
 			SP = effects.SP;
@@ -132,16 +185,26 @@ class Cpu {
 		if (effects.memWrite != null) {
 			bus.write(effects.memWrite.adr, effects.memWrite.value);
 		}
+	}
 
-		final record:InstructionRecord = {
-			PR: pr,
-			iw: fetched,
-			GR: GR.copy(),
-			SP: SP,
-			FR: FR,
-			memWrite: effects.memWrite,
-		};
-		return {instruction: record, trap: request == null ? null : enterTrap(request)};
+	/**
+		命令と命令の間で、割り込みを受け付けられれば進入する（CPU 仕様 2.7 節）。
+		IF が 1 で、シャドウがなく、要求が出ていれば、最も小さいベクタ番号で進入し、待っている状態を解く。
+		付随情報は 0。受領通知は、トラップフレームの書き込みとベクタ表の読み出しの後に出す（CPU 仕様 2.5 節）。
+		@return 進入したときのトラップの記録。受け付けなければ null
+	**/
+	function acceptInterrupt():Null<TrapRecord> {
+		if (!FR.IF || shadow) {
+			return null;
+		}
+		final vector = signals.irqRequest();
+		if (vector < 0) {
+			return null;
+		}
+		isWaiting = false;
+		final record = enterTrap({vector: vector, info: 0});
+		signals.ack(vector);
+		return record;
 	}
 
 	/**
@@ -186,6 +249,9 @@ class Cpu {
 		ダブルフォルト（ベクタ 2 番）は段階 6 で作る。
 	**/
 	function enterTrap(request:TrapRequest):TrapRecord {
+		// どのトラップへ進入しても、シャドウは消える（CPU 仕様 2.10 節）
+		shadow = false;
+
 		// 1. 進入前の SP、FR、PR と付随情報を控える
 		final savedSP = SP;
 		final savedFR = FR;
@@ -287,6 +353,13 @@ class Cpu {
 				effects.nextPr = pr;
 				effects.FR = Flags.fromWord(fr);
 				effects.SP = sp;
+			case Ei:
+				// IF ← 1。シャドウは step() で立てる
+				effects.FR = FR.withIF(true);
+			case Di:
+				effects.FR = FR.withIF(false);
+			case Hlt:
+				// 変更なし。反映した後、step() で待っている状態にする
 		}
 		return null;
 	}

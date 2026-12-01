@@ -1,7 +1,9 @@
 package comet2x;
 
 import comet2x.bus.Bus;
+import comet2x.bus.DeviceSignals;
 import comet2x.bus.PowerDevice;
+import comet2x.bus.TimerDevice;
 import comet2x.core.Cpu;
 import comet2x.loader.ReadMemH;
 import comet2x.trace.TraceFormat;
@@ -15,26 +17,42 @@ class Machine {
 	final cpu:Cpu;
 	final bus:Bus;
 	final power:PowerDevice;
+	final timer:TimerDevice;
+	final signals:DeviceSignals;
+
+	/**
+		IF が 0 のまま `HLT` を実行して止まったか（停止の理由の 2、`DEADLOCK`）。
+		電源オフは `PowerDevice.isOff` を見るので、ここには持たない。
+	**/
+	var deadlocked:Bool;
 
 	/** リセットから完了した命令の数。 **/
 	var instructionCount:Int;
 
 	var traceListener:Null<String->Void>;
 
-	/** 電源だけをつないだマシンを、リセット時の状態で作る。 **/
+	/** 電源とタイマーをつないだマシンを、リセット時の状態で作る。 **/
 	public function new() {
 		power = new PowerDevice();
-		bus = new Bus([power]);
-		cpu = new Cpu(bus);
+		timer = new TimerDevice();
+		bus = new Bus([power, timer]);
+		signals = new DeviceSignals(timer, power);
+		cpu = new Cpu(bus, signals);
 
+		deadlocked = false;
 		instructionCount = 0;
 		traceListener = null;
 	}
 
-	/** リセット時の状態にする（CPU 仕様 5.7 節）。メモリは消さない。 **/
+	/**
+		リセット時の状態にする（CPU 仕様 5.7 節）。メモリは消さない。
+		レジスタ、割り込みシャドウ、待っている状態、電源、タイマー、停止の状態、命令の数を戻す。
+	**/
 	public function reset():Void {
 		cpu.reset();
 		power.reset();
+		timer.reset();
+		deadlocked = false;
 		instructionCount = 0;
 	}
 
@@ -51,8 +69,9 @@ class Machine {
 	}
 
 	/**
-		1 ステップ進める（docs/design/simulator.md 3.5 節）。1 ステップは、命令を 1 つ実行する（`SVC` なら、その後のトラップへの進入まで含める）か、
-		フォールトでトラップへ 1 回進入するか。停止していたら何もしない。
+		1 ステップ進める（docs/design/simulator.md 3.5 節）。1 ステップは、命令を 1 つ実行する（`SVC` や、受け付けた割り込みなら、その後のトラップへの進入まで含める）か、
+		フォールトでトラップへ 1 回進入するか、`HLT` で待っている間の 1 回分か。停止していたら何もしない。
+		IF が 0 のまま `HLT` を実行したら、そのステップで `DEADLOCK` で停止する。
 		@return 進めたら true、停止していたら false
 	**/
 	public function step():Bool {
@@ -76,6 +95,13 @@ class Machine {
 		if (power.isOff && listener != null) {
 			listener(TraceFormat.halt(TraceFormat.POWER_OFF));
 		}
+		// 待っている間は IF が変わらないので、IF が 0 のまま HLT を実行したステップで判定できる
+		if (!power.isOff && cpu.isWaiting && !cpu.FR.IF) {
+			deadlocked = true;
+			if (listener != null) {
+				listener(TraceFormat.halt(TraceFormat.DEADLOCK));
+			}
+		}
 		return true;
 	}
 
@@ -89,18 +115,32 @@ class Machine {
 		return maxSteps;
 	}
 
-	/** 停止しているか。 **/
+	/** 停止しているか。`HLT` で割り込みを待っているだけなら停止ではない。 **/
 	public function isHalted():Bool {
-		return power.isOff;
+		return power.isOff || deadlocked;
 	}
 
 	/**
 		停止の理由。
 		- 0: 停止していない
 		- 1: 電源オフ
+		- 2: IF が 0 のままの `HLT`（トレースの `HALT DEADLOCK`）
 	**/
 	public function getHaltReason():Int {
-		return power.isOff ? 1 : 0;
+		return power.isOff ? 1 : deadlocked ? 2 : 0;
+	}
+
+	/** `HLT` で割り込みを待っているか。IF が 0 のままの `HLT` で停止したときも true のまま。 **/
+	public function isWaiting():Bool {
+		return cpu.isWaiting;
+	}
+
+	/**
+		装置が出している割り込みの要求を、ビット n がベクタ n（8〜15）になるビット列で返す。
+		電源オフの後も、装置が保っている要求をそのまま返す。
+	**/
+	public function getIrqRequests():Int {
+		return signals.getIrqRequests();
 	}
 
 	/** 電源オフのときの終了コード（0〜255）。 **/
@@ -158,7 +198,8 @@ class Machine {
 	/**
 		トレースの行（シミュレータ仕様 2 章の形の文字列）を `f` に渡す。`null` なら外し、行を組み立てない。
 		命令が完了したら命令の行、トラップへ進入したらトラップの行を渡す。`SVC` は命令の行の後にトラップの行。
-		電源オフで止まったときは、最後に `HALT POWEROFF` の行を渡す。
+		電源オフで止まったときは、最後に `HALT POWEROFF` の行を渡す。IF が 0 のままの `HLT` で止まったときは、`HLT` の命令の行の後に `HALT DEADLOCK` を渡す。
+		`HLT` で待っている間のステップでは、割り込みを受け付けるまで行を渡さない。
 		途中で設定してもよい。通し番号はリセットからの命令の数のまま。
 	**/
 	public function setTraceListener(f:Null<String->Void>):Void {

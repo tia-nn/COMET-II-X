@@ -1,0 +1,169 @@
+; 11_timer: タイマーの数え方（CPU 仕様 5.4 節）
+;
+; カウンタ（#FF00）は、割り込みまでの残りの命令数。命令が完了するときに、先に 1 減らし（tick）、その後に命令の書き込みを反映する。
+; N を書くと、その後に完了する N 個目の命令の終わりで 0 になり、ベクタ 8 番の割り込みを要求する。
+; 割り込みで積む PR は、次に実行する命令の番地。ハンドラ（TIMERH）は、積んだ PR を HITPR に控え、HITS を 1 増やして IRET する。
+; HITS は通しで数えるので、余計な割り込みが入ってもここで分かる。
+;
+; 終了コード: 0 は成功。それ以外は、失敗した検査の番号（下の「check n」）。
+; GR0 に検査の番号を置き、失敗したら FAIL で GR0 を電源（#FF01）に書く。GR5〜GR7 は検査の道具が使う（ハンドラは GR6、GR7 を壊す）。
+; 思わぬトラップに入ったら、#80 + 検査の番号で電源オフにする。
+
+
+TEST    START
+        ORG   #0010
+        LAD   GR1,VECTORS
+        STC   GR1,VTB
+        EI
+        NOP                     ; EI のシャドウ。タイマーは止まっている（リセット時は 0）ので、割り込みは入らない
+
+; check 1: 3 を書くと、その後に完了する 3 個目の命令の後に割り込む。積む PR は 4 個目の番地。満了した後のカウンタは 0
+        LAD   GR0,1
+        LAD   GR1,3
+        ST    GR1,#FF00         ; 書いた命令も tick するが、書き込みが後なので 3
+        NOP                     ; 2
+        NOP                     ; 1
+        NOP                     ; 0 → 割り込み
+C1END   NOP
+        LAD   GR7,1
+        CPL   GR7,HITS
+        JNZ   FAIL
+        LAD   GR7,C1END
+        CPL   GR7,HITPR
+        JNZ   FAIL
+        LD    GR7,#FF00
+        JNZ   FAIL
+
+; check 2: 書いた値がそのまま読め、命令が 1 つ完了するごとに 1 減る（読むのは、その命令の tick より前）
+        LAD   GR0,2
+        LAD   GR1,100
+        ST    GR1,#FF00         ; 100
+        LD    GR2,#FF00         ; 100 を読む → 99
+        LD    GR3,#FF00         ; 99 を読む → 98
+        NOP                     ; 97
+        NOP                     ; 96
+        LD    GR4,#FF00         ; 96 を読む
+        LAD   GR1,0
+        ST    GR1,#FF00         ; 止める
+        LAD   GR7,100
+        CPL   GR2,GR7
+        JNZ   FAIL
+        LAD   GR7,99
+        CPL   GR3,GR7
+        JNZ   FAIL
+        LAD   GR7,96
+        CPL   GR4,GR7
+        JNZ   FAIL
+        LD    GR7,#FF00
+        JNZ   FAIL
+        LAD   GR7,1
+        CPL   GR7,HITS
+        JNZ   FAIL
+
+; check 3: 動いている途中で書き直すと、その値で数え直す。書き直した命令の tick より書き込みが勝つ
+        LAD   GR0,3
+        LAD   GR1,5
+        ST    GR1,#FF00         ; 5
+        NOP                     ; 4
+        LAD   GR1,3             ; 3
+        ST    GR1,#FF00         ; 3 → 2 の後に 3 を書く。書き直さなければ、2 つ後の NOP の後に割り込む
+        NOP                     ; 2
+        NOP                     ; 1
+        NOP                     ; 0 → 割り込み
+C3END   NOP
+        LAD   GR7,2
+        CPL   GR7,HITS
+        JNZ   FAIL
+        LAD   GR7,C3END
+        CPL   GR7,HITPR
+        JNZ   FAIL
+
+; check 4: カウンタが 1 のときに 0 以外を書いた命令は、tick で 1 → 0 になって割り込みを要求し、要求は書き込みでは下りない
+;          その命令の直後に割り込む
+        LAD   GR0,4
+        LAD   GR1,2
+        ST    GR1,#FF00         ; 2
+        LAD   GR2,1000          ; 1
+        ST    GR2,#FF00         ; 0 → 要求。続けて 1000 を書く
+C4END   NOP
+        LAD   GR1,0
+        ST    GR1,#FF00         ; 止める
+        LAD   GR7,3
+        CPL   GR7,HITS
+        JNZ   FAIL
+        LAD   GR7,C4END
+        CPL   GR7,HITPR
+        JNZ   FAIL
+
+; check 5: カウンタが 1 のときに 0 を書いた命令は、tick で出た要求も取り下げる。割り込まない
+        LAD   GR0,5
+        LAD   GR1,2
+        ST    GR1,#FF00         ; 2
+        LAD   GR2,0             ; 1
+        ST    GR2,#FF00         ; 0 → 要求。続けて 0 を書いて取り下げる
+        NOP
+        NOP
+        NOP
+        LAD   GR7,3
+        CPL   GR7,HITS
+        JNZ   FAIL
+
+; check 6: 動いている途中で 0 を書くと止まり、満了しない
+        LAD   GR0,6
+        LAD   GR1,5
+        ST    GR1,#FF00         ; 5
+        NOP                     ; 4
+        LAD   GR1,0             ; 3
+        ST    GR1,#FF00         ; 止める
+        NOP
+        NOP
+        NOP
+        NOP
+        NOP
+        NOP
+        LD    GR7,#FF00
+        JNZ   FAIL
+        LAD   GR7,3
+        CPL   GR7,HITS
+        JNZ   FAIL
+
+; check 7: 1 を書くと、次の 1 命令の後に割り込む
+        LAD   GR0,7
+        LAD   GR1,1
+        ST    GR1,#FF00         ; 1
+        NOP                     ; 0 → 割り込み
+C7END   NOP
+        LAD   GR7,4
+        CPL   GR7,HITS
+        JNZ   FAIL
+        LAD   GR7,C7END
+        CPL   GR7,HITPR
+        JNZ   FAIL
+
+; すべての検査に通った。終了コード 0 で電源オフ
+        LAD   GR0,#0000
+        ST    GR0,#FF01
+
+; 失敗。GR0（検査の番号）を終了コードにして電源オフ
+FAIL    ST    GR0,#FF01
+
+; タイマーの割り込みのハンドラ。積んだ PR（SP + 1）を HITPR に控え、HITS を 1 増やす
+TIMERH  LDC   GR6,SP
+        LD    GR7,1,GR6
+        ST    GR7,HITPR
+        LD    GR7,HITS
+        LAD   GR7,1,GR7
+        ST    GR7,HITS
+        IRET
+
+; 思わぬトラップ
+BADTRAP LAD   GR7,#0080
+        OR    GR0,GR7           ; 検査の番号は #80 より小さい
+        ST    GR0,#FF01
+
+        ORG   #0400
+VECTORS DC    BADTRAP,BADTRAP,BADTRAP,BADTRAP,BADTRAP,BADTRAP,BADTRAP,BADTRAP
+        DC    TIMERH,BADTRAP,BADTRAP,BADTRAP,BADTRAP,BADTRAP,BADTRAP,BADTRAP
+HITS    DC    0
+HITPR   DC    0
+        END

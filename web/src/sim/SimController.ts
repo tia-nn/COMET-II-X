@@ -15,7 +15,20 @@ export type ControlState = "paused" | "running" | "breakpoint";
 /** 画面が読む、コアの状態。Machine の getter と peekMemory だけ。 */
 export type MachineView = Pick<
   Machine,
-  "isHalted" | "getHaltReason" | "getExitCode" | "getPR" | "getGR" | "getSP" | "getFR" | "getVTB" | "getKSP" | "getDSP" | "peekMemory" | "getInstructionCount"
+  | "isHalted"
+  | "getHaltReason"
+  | "isWaiting"
+  | "getIrqRequests"
+  | "getExitCode"
+  | "getPR"
+  | "getGR"
+  | "getSP"
+  | "getFR"
+  | "getVTB"
+  | "getKSP"
+  | "getDSP"
+  | "peekMemory"
+  | "getInstructionCount"
 >;
 
 /** 制御レジスタ（CPU 仕様 3.3 節）の値。 */
@@ -332,7 +345,8 @@ export class SimController implements SimView, SimActions {
         }
       } else {
         for (let i = 0; i < chunk; i++) {
-          if (!this.skipBreakpoint && this.breakpoints.has(this.machine.getPR())) {
+          // HLT で待っている間は、PR の命令を実行しないので見ない（3.5 節）
+          if (!this.skipBreakpoint && !this.machine.isWaiting() && this.breakpoints.has(this.machine.getPR())) {
             this.controlState = "breakpoint";
             return false;
           }

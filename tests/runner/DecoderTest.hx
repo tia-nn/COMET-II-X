@@ -39,7 +39,7 @@ private enum Form {
 	  `IRET`（A0）は 1 ワード長で、フィールドを使わない。
 	- 制御レジスタの番号（CPU 仕様 3.3 節）: 0 が `SP`、1 が `VTB`、2 が `KSP`、3 が `DSP`。4〜15 は割り当てがなく、不正命令。
 	- `SVC`（F0）は 2 ワード長で、x だけを使う（r は使わない。CPU 仕様 6.2 節）。
-	- `EI`、`DI`、`HLT`（A1〜A3）は、段階 2 ではフィールドの値によらず不正命令（CPU 仕様 6.2 節の「段階 2 だけ」の項）。
+	- 段階 3 の追加命令（CPU 仕様 6.1 節）: `EI`（A1）、`DI`（A2）、`HLT`（A3）は 1 ワード長で、フィールドを使わない（6.2 節）。
 	- `Decoder` はモードを知らない（docs/design/simulator.md 3.6 節）。特権違反は `Cpu` が判定するので、ここでは扱わない。
 **/
 class DecoderTest extends Test {
@@ -92,15 +92,16 @@ class DecoderTest extends Test {
 		{op: 0x90, form: RCr((r, cr) -> Ldc(r, cr))},
 		{op: 0x91, form: RCr((r, cr) -> Stc(r, cr))},
 		{op: 0xA0, form: NoOperand(Iret)},
+		// 段階 3 の追加命令
+		{op: 0xA1, form: NoOperand(Ei)},
+		{op: 0xA2, form: NoOperand(Di)},
+		{op: 0xA3, form: NoOperand(Hlt)},
 		// スーパーバイザコール
 		{op: 0xF0, form: AdrX(ea -> Svc(ea))},
 	];
 
 	/** 制御レジスタの番号と名前（CPU 仕様 3.3 節）。 **/
 	static final CONTROL_REGISTERS:Array<ControlRegister> = [Sp, Vtb, Ksp, Dsp];
-
-	/** 段階 2 では不正命令にする OP（`EI`、`DI`、`HLT`。CPU 仕様 6.2 節）。 **/
-	static final STAGE3_OPS = [0xA1, 0xA2, 0xA3];
 
 	/** 第 2 ワードの値。0、符号ビットの境目、最大、ふつうの値。 **/
 	static final ADRS = [0x0000, 0x7FFF, 0x8000, 0xFFFF, 0x1234];
@@ -167,7 +168,7 @@ class DecoderTest extends Test {
 		}
 	}
 
-	/** `NOP`、`RET`、`IRET`。r と x のフィールドは使わないので、どんな値でも無視する。 **/
+	/** `NOP`、`RET`、`IRET`、`EI`、`DI`、`HLT`。r と x のフィールドは使わないので、どんな値でも無視する。 **/
 	function testNoOperandIgnoresBothFields() {
 		for (e in TABLE) {
 			switch e.form {
@@ -241,15 +242,6 @@ class DecoderTest extends Test {
 	function testUnassignedControlRegisterIsIllegal() {
 		for (op in [0x90, 0x91]) {
 			for (p in pairs(16, 16).filter(p -> p.b >= CONTROL_REGISTERS.length)) {
-				expectIllegal(word(op, p.a, p.b));
-			}
-		}
-	}
-
-	/** 段階 2 の `EI`、`DI`、`HLT`（A1〜A3）は、r と x の値によらず不正命令（CPU 仕様 6.2 節）。 **/
-	function testStage3InstructionsAreIllegalInStage2() {
-		for (op in STAGE3_OPS) {
-			for (p in pairs(16, 16)) {
 				expectIllegal(word(op, p.a, p.b));
 			}
 		}

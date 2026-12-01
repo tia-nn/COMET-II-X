@@ -1,0 +1,211 @@
+; 16_svc: SVC での進入と、IRET での復帰（CPU 仕様 2.3 節、2.5 節、2.6 節、2.8 節）
+;
+; SVC adr,x は命令を完了してからベクタ 4 番へ進入する。付随情報は実効アドレス、積む PR は次の命令の番地。FR は変えない。
+; IRET は SP + 0〜SP + 3（付随情報、PR、FR、進入前の SP）を読んで、PR、FR、SP を戻す。FR は bit4〜0 だけが残る。
+; LDC / STC で制御レジスタ（SP、VTB、KSP、DSP）を読み書きする。FR は変えない。
+;
+; 記録の道具: トラップのハンドラ（H0、H1、H4 → REC）は、ベクタ番号と、トラップフレーム（付随情報、PR、FR、進入前の SP）と、
+; ハンドラに入ったときの SP を控え、TCOUNT を 1 増やす。積んだ PR を RESUME の値に書き換えて IRET するので、RESUME から続く。
+; EXPECT は、控えた記録を GR5 の指す 6 ワード（ベクタ、付随情報、PR、FR、進入前の SP、入ったときの SP）と比べ、
+; トラップがちょうど 1 回だったかも確かめる。違えば FAIL へ。確かめた後は、記録を消す。
+;
+; 終了コード: 0 は成功。それ以外は、失敗した検査の番号（下の「check n」）。
+; GR0 に検査の番号を置き、失敗したら FAIL で GR0 を電源（#FF01）に書く。GR5〜GR7 は検査の道具が使う。
+; 思わぬトラップ（ベクタ 0、1、4 以外）に入ったら、#80 + 検査の番号で電源オフにする。
+
+
+TEST    START
+        ORG   #0010
+        LAD   GR1,VECTORS
+        STC   GR1,VTB
+        LAD   GR1,#D000
+        STC   GR1,SP            ; 特権モードのスタック。進入すると #CFFC から積む
+
+; check 1: SVC #0007 はベクタ 4 番。付随情報は 7、積む PR は次の命令。GR も FR も変えず、IRET で戻る
+        LAD   GR0,1
+        LAD   GR7,R1
+        ST    GR7,RESUME
+        CALL  SETREG
+S1      SVC   #0007
+R1      JNZ   FAIL              ; IRET で ZF = 1 が戻っている
+        CALL  CHKREG
+        LAD   GR5,E1
+        CALL  EXPECT
+
+; check 2: 付随情報は実効アドレス。SVC #FFFF,GR2（GR2 = #2222）は #2221（回り込む）
+        LAD   GR0,2
+        LAD   GR7,R2
+        ST    GR7,RESUME
+        CALL  SETREG
+        SVC   #FFFF,GR2
+R2      CALL  CHKREG
+        LAD   GR5,E2
+        CALL  EXPECT
+
+; check 3: SVC で戻った後、SP は #D000 に戻っている
+        LAD   GR0,3
+        PUSH  #5A5A
+        LD    GR7,#CFFF
+        LAD   GR6,#5A5A
+        CPL   GR7,GR6
+        JNZ   FAIL
+        POP   GR7
+
+; check 4: IRET は、スタックに置いた 4 ワードから PR、FR、SP を戻す。FR は bit4〜0 だけ（#FFE7 → #07）
+        LAD   GR0,4
+        LAD   GR1,IFRAME
+        STC   GR1,SP
+        IRET
+        JUMP  FAIL
+R4      JOV   R4A               ; OF、SF、ZF がどれも 1
+        JUMP  FAIL
+R4A     JPL   FAIL
+        JNZ   FAIL
+        PUSH  #1234             ; SP は #C800
+        LD    GR7,#C7FF
+        LAD   GR6,#1234
+        CPL   GR7,GR6
+        JNZ   FAIL
+        LAD   GR1,#D000
+        STC   GR1,SP
+
+; check 5: LDC / STC で制御レジスタを読み書きする。FR は変えない
+        LAD   GR0,5
+        CALL  SETREG            ; FR = ZF
+        LAD   GR1,#ABCD
+        STC   GR1,KSP
+        LAD   GR1,#1357
+        STC   GR1,DSP
+        LDC   GR2,KSP
+        LDC   GR3,DSP
+        LDC   GR4,SP
+        JNZ   FAIL              ; FR は変わっていない
+        LAD   GR7,#ABCD
+        CPL   GR2,GR7
+        JNZ   FAIL
+        LAD   GR7,#1357
+        CPL   GR3,GR7
+        JNZ   FAIL
+        LAD   GR7,#D000
+        CPL   GR4,GR7
+        JNZ   FAIL
+
+; check 6: STC r,SP で SP を書き換えると、次の SVC はそこから積む
+        LAD   GR0,6
+        LAD   GR7,R6
+        ST    GR7,RESUME
+        LAD   GR1,#B000
+        STC   GR1,SP
+        CALL  NORMFR
+        SVC   #0000
+R6      LAD   GR5,E6
+        CALL  EXPECT
+        LAD   GR1,#D000
+        STC   GR1,SP
+
+; すべての検査に通った。終了コード 0 で電源オフ
+        LAD   GR0,#0000
+        ST    GR0,#FF01
+
+; GR1〜GR4 に決まった値を入れ、FR を ZF だけにする
+SETREG  LAD   GR1,#1111
+        LAD   GR2,#2222
+        LAD   GR3,#3333
+        LAD   GR4,0
+        OR    GR4,GR4           ; FR = ZF
+        RET
+
+; GR1〜GR4 が SETREG の値のままか
+CHKREG  LAD   GR7,#1111
+        CPL   GR1,GR7
+        JNZ   FAIL
+        LAD   GR7,#2222
+        CPL   GR2,GR7
+        JNZ   FAIL
+        LAD   GR7,#3333
+        CPL   GR3,GR7
+        JNZ   FAIL
+        LAD   GR7,0
+        CPL   GR4,GR7
+        JNZ   FAIL
+        RET
+
+; 失敗。GR0（検査の番号）を終了コードにして電源オフ
+FAIL    ST    GR0,#FF01
+
+; --- 検査の道具 ---
+
+; FR を、PL を除いて 0 にする（OF = SF = ZF = 0）
+NORMFR  LAD   GR7,1
+        LD    GR7,GR7
+        RET
+
+; GR5 の指す 6 ワードと、控えた記録を比べる。トラップの数が 1 でなければ FAIL
+EXPECT  LD    GR7,TCOUNT
+        LAD   GR6,1
+        CPL   GR7,GR6
+        JNZ   FAIL
+        LAD   GR6,TVEC
+EXPLP   LD    GR7,0,GR6
+        CPL   GR7,0,GR5
+        JNZ   FAIL
+        LAD   GR5,1,GR5
+        LAD   GR6,1,GR6
+        LAD   GR7,TCOUNT
+        CPL   GR6,GR7
+        JNZ   EXPLP
+        LAD   GR7,0
+        ST    GR7,TCOUNT
+        LAD   GR7,#FFFF
+        ST    GR7,TVEC
+        RET
+
+; トラップのハンドラ。GR6、GR7 だけを使う
+H0      LAD   GR7,0
+        JUMP  REC
+H1      LAD   GR7,1
+        JUMP  REC
+H4      LAD   GR7,4
+REC     ST    GR7,TVEC
+        LDC   GR6,SP
+        ST    GR6,TENTSP
+        LD    GR7,0,GR6
+        ST    GR7,TINFO
+        LD    GR7,1,GR6
+        ST    GR7,TPR
+        LD    GR7,2,GR6
+        ST    GR7,TFR
+        LD    GR7,3,GR6
+        ST    GR7,TSAVSP
+        LD    GR7,RESUME
+        ST    GR7,1,GR6
+        LD    GR7,TCOUNT
+        LAD   GR7,1,GR7
+        ST    GR7,TCOUNT
+        IRET
+
+; 思わぬトラップ
+BADTRAP LAD   GR7,#0080
+        OR    GR0,GR7           ; 検査の番号は #80 より小さい
+        ST    GR0,#FF01
+
+        ORG   #0600
+VECTORS DC    H0,H1,BADTRAP,BADTRAP,H4,BADTRAP,BADTRAP,BADTRAP
+        DC    BADTRAP,BADTRAP,BADTRAP,BADTRAP,BADTRAP,BADTRAP,BADTRAP,BADTRAP
+; 控えた記録（この順に並べる。EXPECT が続けて読む）
+TVEC    DC    #FFFF
+TINFO   DC    0
+TPR     DC    0
+TFR     DC    0
+TSAVSP  DC    0
+TENTSP  DC    0
+TCOUNT  DC    0
+RESUME  DC    FAIL
+; 期待する記録（ベクタ、付随情報、PR、FR、進入前の SP、入ったときの SP）
+E1      DC    4,#0007,R1,#0001,#D000,#CFFC
+E2      DC    4,#2221,R2,#0001,#D000,#CFFC
+; check 6 の SVC は、CALL NORMFR の RET の後（FR = 0）で、SP = #B000 から積む
+E6      DC    4,#0000,R6,#0000,#B000,#AFFC
+; check 4 の IRET で読む 4 ワード（付随情報、PR、FR、SP）
+IFRAME  DC    #9999,R4,#FFE7,#C800
+        END

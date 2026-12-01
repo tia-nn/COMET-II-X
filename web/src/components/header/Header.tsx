@@ -24,13 +24,16 @@ export type HeaderProps = {
   onModeChange: (mode: AppMode) => void;
 };
 
-/** ヘッダーの状態表示。コアの停止を、制御の状態より先に見る。 */
+/** ヘッダーの状態表示。コアの停止、割り込み待ち、制御の状態の順に見る（docs/design/frontend.md 4.1 節）。 */
 function statusOf(view: SimView): Status {
-  switch (view.machine.getHaltReason()) {
+  const { machine } = view;
+  switch (machine.getHaltReason()) {
     case 1:
-      return { kind: "powerOff", exitCode: view.machine.getExitCode() };
+      return { kind: "powerOff", exitCode: machine.getExitCode() };
+    case 2:
+      return { kind: "deadlock" };
     default:
-      return { kind: view.getControlState() };
+      return machine.isWaiting() ? { kind: "waiting" } : { kind: view.getControlState() };
   }
 }
 

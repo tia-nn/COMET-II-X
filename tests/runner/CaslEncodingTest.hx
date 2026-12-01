@@ -29,7 +29,6 @@ private typedef Case = {
 	- docs/design/casl2x.md 3.2 節（形）、3.3 節（第 2 オペランドが GR の名前なら `r1,r2`）、3.4 節（形のエラーの列）
 
 	アセンブルしたワードを、期待した値と比べ、さらに `WebTools`（`Decoder` を使う）で長さと逆アセンブルの文字列に戻して比べる。
-	段階 2 の `Decoder` は `EI`、`DI`、`HLT` を不正命令にする（CPU 仕様 6.2 節）ので、その 3 つはワードだけを比べる。
 **/
 class CaslEncodingTest extends Test {
 	static final OPS:Array<Op> = [
@@ -78,9 +77,6 @@ class CaslEncodingTest extends Test {
 		{mnemonic: "HLT", form: "none", opcode: 0xA3},
 		{mnemonic: "SVC", form: "adrX", opcode: 0xF0},
 	];
-
-	/** 段階 2 の `Decoder` が不正命令にするもの。 **/
-	static final UNDECODED = ["EI", "DI", "HLT"];
 
 	/** 制御レジスタの名前と番号（CPU 仕様 3.3 節）。 **/
 	static final CONTROL_REGISTERS = [
@@ -175,9 +171,6 @@ class CaslEncodingTest extends Test {
 		final actual = [for (i in 0...expected.length) words.exists(0x10 + i) ? words.get(0x10 + i) : -1];
 		Assert.same(expected.map(CaslRig.hex), actual.map(CaslRig.hex), source, pos);
 		Assert.isFalse(words.exists(0x10 + expected.length), '$source: too many words', pos);
-		if (UNDECODED.contains(op.mnemonic)) {
-			return;
-		}
 		final second = expected.length > 1 ? expected[1] : 0;
 		Assert.equals(expected.length, WebTools.instructionLength(expected[0]), source, pos);
 		Assert.equals(text != null ? text : source, WebTools.disassemble(actual[0], second), pos);

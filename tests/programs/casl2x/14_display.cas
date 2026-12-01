@@ -1,0 +1,81 @@
+; 14_display: ディスプレイの領域の読み書き（CPU 仕様 5.2 節、5.3 節）
+;
+; #E000〜#EFFF（32 行 × 128 ワード）の全体が、読み書きできるメモリとして振る舞う。書いた値は 16 ビットすべてそのまま読める。
+; 表示されない行（25〜31）と桁（80〜127）も同じ。データとして読み書きするだけなので、命令の読み出しの制限（5.2 節）には当たらない。
+; 値は、番地のずれ（0〜#0FFF）と定数の XOR にして、番地ごとに違う値にする。2 回目は別の定数で書き直し、どのビットも 0 と 1 の両方を通す。
+;
+; 終了コード: 0 は成功。それ以外は、失敗した検査の番号（下の「check n」）。
+; GR0 に検査の番号を置き、失敗したら FAIL で GR0 を電源（#FF01）に書く。GR5〜GR7 は検査の道具が使う。
+
+
+TEST    START
+        ORG   #0010
+        LAD   GR1,#D000
+        STC   GR1,SP            ; CALL が積む戻り番地を、目印の #DFFF から離す
+        LAD   GR3,#1000         ; 領域の大きさ（ワード）
+
+; check 1: 全体に（ずれ XOR #A5C3）を書くと、すべて読める
+        LAD   GR0,1
+        LAD   GR4,#A5C3
+        CALL  FILL
+        CALL  VERIFY
+
+; check 2: 全体に（ずれ XOR #5A3C）を書き直すと、すべて読める
+        LAD   GR0,2
+        LAD   GR4,#5A3C
+        CALL  FILL
+        CALL  VERIFY
+
+; check 3: 隣の RAM（#DFFF）は変わらない。番地の外れた書き込みがあれば、ここに現れる
+        LAD   GR0,3
+        LD    GR7,#DFFF
+        LAD   GR6,#C0DE
+        CPL   GR7,GR6
+        JNZ   FAIL
+
+; check 4: 表示される領域の端（行 24 桁 79 = #EC4F）と、表示されない領域の端（行 31 桁 127 = #EFFF）
+        LAD   GR0,4
+        LAD   GR1,#FFFF
+        ST    GR1,#EC4F
+        LAD   GR1,#8001
+        ST    GR1,#EFFF
+        LD    GR7,#EC4F
+        LAD   GR6,#FFFF
+        CPL   GR7,GR6
+        JNZ   FAIL
+        LD    GR7,#EFFF
+        LAD   GR6,#8001
+        CPL   GR7,GR6
+        JNZ   FAIL
+
+; すべての検査に通った。終了コード 0 で電源オフ
+        LAD   GR0,#0000
+        ST    GR0,#FF01
+
+; 失敗。GR0（検査の番号）を終了コードにして電源オフ
+FAIL    ST    GR0,#FF01
+
+; #E000 + ずれ に（ずれ XOR GR4）を書く。ずれは 0〜GR3 - 1。#DFFF にも目印を書いておく
+FILL    LAD   GR7,#C0DE
+        ST    GR7,#DFFF
+        LAD   GR1,0
+FILLLP  LD    GR2,GR1
+        XOR   GR2,GR4
+        ST    GR2,#E000,GR1
+        LAD   GR1,1,GR1
+        CPL   GR1,GR3
+        JNZ   FILLLP
+        RET
+
+; #E000 + ずれ が（ずれ XOR GR4）か確かめる。違えば FAIL へ
+VERIFY  LAD   GR1,0
+VERLP   LD    GR2,#E000,GR1
+        LD    GR7,GR1
+        XOR   GR7,GR4
+        CPL   GR2,GR7
+        JNZ   FAIL
+        LAD   GR1,1,GR1
+        CPL   GR1,GR3
+        JNZ   VERLP
+        RET
+        END

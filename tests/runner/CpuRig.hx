@@ -1,6 +1,8 @@
 import comet2x.bus.Bus;
+import comet2x.bus.Device;
 import comet2x.bus.PowerDevice;
 import comet2x.core.Cpu;
+import comet2x.core.Signals;
 import comet2x.core.StepResult;
 import comet2x.core.register.Flags;
 import comet2x.utils.Word;
@@ -18,11 +20,18 @@ class CpuRig {
 	public final power:PowerDevice;
 	public final bus:Bus;
 	public final cpu:Cpu;
+	public final signals:Signals;
 
-	public function new() {
+	/**
+		@param signals `Cpu` に渡す装置との信号。省略すると何もしない `NullSignals`
+		@param devices 電源のほかに、装置レジスタの領域につなぐ装置
+	**/
+	public function new(?signals:Signals, ?devices:Array<Device>) {
 		power = new PowerDevice();
-		bus = new Bus([power]);
-		cpu = new Cpu(bus);
+		final all:Array<Device> = [power];
+		bus = new Bus(all.concat(devices ?? []));
+		this.signals = signals ?? new NullSignals();
+		cpu = new Cpu(bus, this.signals);
 	}
 
 	/** 第 1 ワード（OP、r/r1、x/r2）。 **/

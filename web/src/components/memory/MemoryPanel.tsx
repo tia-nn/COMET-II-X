@@ -2,7 +2,7 @@ import { Button } from "#/components/common/Button";
 import { Panel } from "#/components/common/Panel";
 import { TextInput } from "#/components/common/TextInput";
 import { ToggleButton } from "#/components/common/ToggleButton";
-import { DeviceRegisters } from "#/components/memory/DeviceRegisters";
+import { DeviceRegisters, type InterruptRequest } from "#/components/memory/DeviceRegisters";
 import { DUMP_COLUMNS, type DumpRow, MemoryDump } from "#/components/memory/MemoryDump";
 import { MemoryLegend } from "#/components/memory/MemoryLegend";
 import { STACK_WORDS, StackView, type StackWord } from "#/components/memory/StackView";
@@ -11,7 +11,7 @@ import type { FocusedRegister } from "#/components/register/RegisterPanel";
 import { useSim } from "#/hooks/useSim";
 import { instructionWords } from "#/sim/instruction";
 import { type MemoryMarkSource, memoryMarks } from "#/sim/memoryMarks";
-import { latestWrites } from "#/sim/trace";
+import { latestInterrupt, latestWrites, vectorName } from "#/sim/trace";
 
 // メモリのパネル（画面のデザインの段階 3 の「メモリ」）。
 // 上に番地の欄、「PR へ」「SP へ」、強調の凡例。中にメモリのダンプ。下にスタックと装置レジスタ。
@@ -22,6 +22,7 @@ import { latestWrites } from "#/sim/trace";
 //   その値を含む行をいちばん上にし直す。追っている間も手でスクロールしてよい（値が変わるまでは戻さない）。
 //   同じボタンをもう一度押すか、番地を打つと追うのをやめる。
 // - 「VTB へ」（段階 2 から）は、VTB を含む行をいちばん上にするだけで、追わない。番地を打ったときと同じく、追うのをやめる。
+//   「画面へ」（E000）と「装置へ」（FF00）（段階 3 から）も同じ。
 // - PR の命令（命令の長さの分。不正命令なら 1 ワード）と SP の番地を青の枠に、追っているほうは地も青にする。
 //   PR、SP、VTB が指す番地には、枠の左上に名前を載せる。
 //   直前の書き込み（最新のトレースの命令の行の MW）はオレンジにする（見た目の重なり方は MemoryWord.tsx）。
@@ -31,8 +32,18 @@ import { latestWrites } from "#/sim/trace";
 // 中の部品（MemoryDump、StackView など）は、読んだ値と強調を props で受け取る。
 // スクロールと番地の欄は useMemoryScroll.ts、ワードごとの強調は sim/memoryMarks.ts で決める。
 
-/** 段階 1 の装置レジスタ。 */
-const DEVICES = [{ address: 0xff01, note: "電源。書くと電源オフ" }] as const;
+/** 装置レジスタ（段階 3）。説明は固定（docs/design/frontend.md 4.3 節）。 */
+const DEVICES = [
+  { address: 0xff00, note: "タイマー" },
+  { address: 0xff01, note: "電源。書くと電源オフ" },
+] as const;
+
+/** 割り込みのベクタ（CPU 仕様 2.4 節）。 */
+const INTERRUPT_VECTORS = [8, 9, 10, 11, 12, 13, 14, 15] as const;
+
+/** 「画面へ」「装置へ」で移る番地（ディスプレイの先頭とタイマー）。 */
+const DISPLAY_ADDRESS = 0xe000;
+const DEVICE_ADDRESS = 0xff00;
 
 export type MemoryPanelProps = {
   /** 追っているレジスタ。なければ番地の欄の先頭番地のまま。 */
@@ -58,9 +69,9 @@ export function MemoryPanel({ focused, onFocusChange }: MemoryPanelProps) {
     onFocusChange(register);
   };
 
-  /** VTB を含む行をいちばん上にする。追わない。 */
-  const jumpToVTB = () => {
-    scroll.scrollTo(VTB);
+  /** 番地を含む行をいちばん上にする。追わない（VTB へ、画面へ、装置へ）。 */
+  const jumpOnce = (address: number) => {
+    scroll.scrollTo(address);
     onFocusChange(undefined);
   };
 
@@ -86,7 +97,14 @@ export function MemoryPanel({ focused, onFocusChange }: MemoryPanelProps) {
     const address = (SP + i) & 0xffff;
     return { offset: i, address, value: machine.peekMemory(address), written: written.has(address) };
   });
-  const devices = DEVICES.map((device) => ({ ...device, value: machine.peekMemory(device.address) }));
+  const devices = DEVICES.map((device) => ({ ...device, value: machine.peekMemory(device.address), written: written.has(device.address) }));
+  // 割り込みの要求。出ているものと、最新のステップで受け付けたもの（薄くする）だけを並べる（4.3 節）
+  const irq = machine.getIrqRequests();
+  const accepted = latestInterrupt(view.getTrace());
+  const interrupts: InterruptRequest[] = INTERRUPT_VECTORS.flatMap((vector) => {
+    const requested = (irq & (1 << vector)) !== 0;
+    return requested || vector === accepted ? [{ vector, name: vectorName(vector), requested }] : [];
+  });
 
   return (
     <Panel
@@ -102,8 +120,14 @@ export function MemoryPanel({ focused, onFocusChange }: MemoryPanelProps) {
             <ToggleButton pressed={focused === "SP"} onClick={() => jumpTo("SP")}>
               SP へ
             </ToggleButton>
-            <Button size="small" onClick={jumpToVTB}>
+            <Button size="small" onClick={() => jumpOnce(VTB)}>
               VTB へ
+            </Button>
+            <Button size="small" onClick={() => jumpOnce(DISPLAY_ADDRESS)}>
+              画面へ
+            </Button>
+            <Button size="small" onClick={() => jumpOnce(DEVICE_ADDRESS)}>
+              装置へ
             </Button>
           </div>
           <div className="ml-auto">
@@ -124,7 +148,7 @@ export function MemoryPanel({ focused, onFocusChange }: MemoryPanelProps) {
           <StackView words={stack} />
         </div>
         <div className="min-w-0 grow basis-65">
-          <DeviceRegisters devices={devices} />
+          <DeviceRegisters devices={devices} interrupts={interrupts} />
         </div>
       </div>
     </Panel>

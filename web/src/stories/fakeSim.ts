@@ -8,7 +8,11 @@ import type { ControlRegisters, ControlState, LoadError, MachineView, SimActions
 /** 作り物の SimView に入れる状態。省略したものはリセット直後の値（CPU 仕様 5.7 節）。 */
 export type FakeState = {
   controlState?: ControlState;
-  haltReason?: 0 | 1;
+  haltReason?: 0 | 1 | 2;
+  /** HLT で割り込みを待っているか（段階 3）。 */
+  waiting?: boolean;
+  /** 割り込みの要求（ビット n がベクタ n。段階 3）。 */
+  irqRequests?: number;
   exitCode?: number;
   PR?: number;
   GR?: readonly number[];
@@ -35,6 +39,8 @@ export function fakeView(state: FakeState = {}): SimView {
   const machine: MachineView = {
     isHalted: () => haltReason !== 0,
     getHaltReason: () => haltReason,
+    isWaiting: () => state.waiting ?? false,
+    getIrqRequests: () => state.irqRequests ?? 0,
     getExitCode: () => state.exitCode ?? 0,
     getPR: () => state.PR ?? 0x0010,
     getGR: (i) => {

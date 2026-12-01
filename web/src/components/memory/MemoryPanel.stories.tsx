@@ -258,3 +258,39 @@ export const JumpToVTB: Story = {
     },
   },
 };
+
+// 段階 3: IF が 0 の間にタイマーが 0 になり、割り込みの要求が出ている。
+// 装置レジスタにタイマー（FF00）と電源（FF01）が並び、「画面へ」「装置へ」で E000、FF00 の行へ移れる
+export const InterruptRequested: Story = {
+  args: {
+    state: {
+      PR: 0x0018,
+      irqRequests: 1 << 8,
+      memory: memoryOf([0xe000, [0x48, 0x45, 0x4c, 0x4c, 0x4f]]),
+      trace: [`#4 PR=0016 IW=1221,0001 GR=${GR0} SP=E000 FR=00 MW=-`],
+    },
+  },
+};
+
+// 段階 3: 最新のステップでタイマーの割り込みを受け付けた。要求の行は薄い「なし」になる
+export const InterruptAccepted: Story = {
+  args: {
+    state: {
+      PR: 0x0050,
+      SP: 0xdffc,
+      memory: memoryOf([0xdffc, [0x0000, 0x0026, 0x0008, 0xe000]]),
+      trace: [`#58 PR=0025 IW=A300 GR=${GR0} SP=E000 FR=08 MW=-`, "TRAP V=08 PR=0050 SP=DFFC FR=00 MW=DFFF:E000,DFFE:0008,DFFD:0026,DFFC:0000"],
+    },
+  },
+};
+
+// 段階 3: ST GR1,#FF00 でタイマーに 000A を書いた直後。装置レジスタの FF00 が直前の書き込みの色になる
+export const DeviceWritten: Story = {
+  args: {
+    state: {
+      PR: 0x0024,
+      memory: memoryOf([0xff00, [0x000a]]),
+      trace: [`#2 PR=0022 IW=1110,FF00 GR=0000,000A,0000,0000,0000,0000,0000,0000 SP=E000 FR=00 MW=FF00:000A`],
+    },
+  },
+};

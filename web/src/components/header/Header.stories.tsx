@@ -8,7 +8,7 @@ import { type FakeEditorState, fakeEditor } from "#/stories/fakeEditor";
 import { type FakeState, fakeSim } from "#/stories/fakeSim";
 
 // 画面のデザインの段階 3 のヘッダー（実行の画面）と段階 4a のヘッダー（エディタの画面）。
-// 実行の画面の状態は「状態表示のバリエーション」の段階 1 の状態。ファイルの欄はイメージのパネルにある（frontend.md 4.5 節）。
+// 実行の画面の状態は「状態表示のバリエーション」の段階 3 までの状態。ファイルの欄はイメージのパネルにある（frontend.md 4.5 節）。
 // 作り物の SimView と EditorView で描く（docs/design/frontend.md 7.2 節）。押せるボタンは状態から決まる（frontend.md 3.3 節）。
 // 画面の切り替えのタブを押すと、story の中でモードが変わる。
 type Args = { state: FakeState; mode: AppMode; editor: FakeEditorState };
@@ -86,4 +86,14 @@ export const EditorLongName: Story = {
     mode: "editor",
     editor: { fileName: "interrupt-timer-and-display.cas", dirty: true },
   },
+};
+
+// 段階 3: HLT で割り込みを待っている（実行中でも割り込み待ちと出す。frontend.md 4.1 節）
+export const Waiting: Story = {
+  args: { state: { fileName: "tick.hex", controlState: "running", waiting: true, instructionCount: 58, speed: "10" } },
+};
+
+// 段階 3: IF が 0 のまま HLT して止まった。ステップと実行は押せない
+export const Deadlock: Story = {
+  args: { state: { fileName: "tick.hex", haltReason: 2, waiting: true, instructionCount: 4, speed: "1000" } },
 };

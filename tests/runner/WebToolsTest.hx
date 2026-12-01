@@ -33,11 +33,10 @@ class WebToolsTest extends Test {
 		}
 	}
 
-	/** 未定義の OP、GR の番号が 8 以上、割り当てのない制御レジスタ、段階 2 の `EI`・`DI`・`HLT` は 0。 **/
+	/** 未定義の OP、GR の番号が 8 以上、割り当てのない制御レジスタは 0。 **/
 	function testLengthOfIllegal() {
 		for (first in [
-			0x0100, 0x1300, 0x1500, 0x2800, 0x3300, 0x4200, 0x5400, 0x6000, 0x6700, 0x7200, 0x8200, 0x9200, 0xA100, 0xA200, 0xA300, 0xA400, 0xB000, 0xE000,
-			0xF100, 0xFFFF
+			0x0100, 0x1300, 0x1500, 0x2800, 0x3300, 0x4200, 0x5400, 0x6000, 0x6700, 0x7200, 0x8200, 0x9200, 0xA400, 0xA500, 0xB000, 0xE000, 0xF100, 0xFFFF
 		]) {
 			Assert.equals(0, WebTools.instructionLength(first), hex(first));
 		}
@@ -57,6 +56,9 @@ class WebToolsTest extends Test {
 	function testUnusedRegisterFieldIsNotChecked() {
 		Assert.equals(2, WebTools.instructionLength(0xF0F0));
 		Assert.equals(1, WebTools.instructionLength(0xA0FF));
+		Assert.equals(1, WebTools.instructionLength(0xA1FF));
+		Assert.equals(1, WebTools.instructionLength(0xA2FF));
+		Assert.equals(1, WebTools.instructionLength(0xA3FF));
 		Assert.equals(2, WebTools.instructionLength(0x64F0));
 		Assert.equals(2, WebTools.instructionLength(0x70F0));
 		Assert.equals(2, WebTools.instructionLength(0x80F0));
@@ -88,6 +90,19 @@ class WebToolsTest extends Test {
 		// 使わないフィールドは文字列に出さない
 		Assert.equals("SVC #0002", WebTools.disassemble(0xF050, 0x0002));
 		Assert.equals("IRET", WebTools.disassemble(0xA0FF, 0x1234));
+	}
+
+	/** 段階 3 の `EI`、`DI`、`HLT`。使わないフィールドと第 2 ワードは文字列に出さない。 **/
+	function testDisassembleStage3() {
+		Assert.equals(1, WebTools.instructionLength(0xA100));
+		Assert.equals(1, WebTools.instructionLength(0xA200));
+		Assert.equals(1, WebTools.instructionLength(0xA300));
+		Assert.equals("EI", WebTools.disassemble(0xA100, 0));
+		Assert.equals("DI", WebTools.disassemble(0xA200, 0));
+		Assert.equals("HLT", WebTools.disassemble(0xA300, 0));
+		Assert.equals("EI", WebTools.disassemble(0xA1FF, 0x1234));
+		Assert.equals("DI", WebTools.disassemble(0xA278, 0x1234));
+		Assert.equals("HLT", WebTools.disassemble(0xA3F0, 0x1234));
 	}
 
 	function testDisassembleOneWord() {
@@ -145,7 +160,7 @@ class WebToolsTest extends Test {
 		Assert.equals("DC #1489", WebTools.disassemble(0x1489, 0));
 		Assert.equals("DC #F008", WebTools.disassemble(0xF008, 0x0000));
 		Assert.equals("DC #9004", WebTools.disassemble(0x9004, 0));
-		Assert.equals("DC #A300", WebTools.disassemble(0xA300, 0));
+		Assert.equals("DC #A400", WebTools.disassemble(0xA400, 0));
 	}
 
 	/** 番地は 16 進 4 桁で、0 埋めし、大文字で書く。 **/

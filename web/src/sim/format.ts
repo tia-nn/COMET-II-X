@@ -17,10 +17,11 @@ export function signedDecimal(value: number): string {
 }
 
 /**
- * 1 ワードの下位 8 ビットを JIS X 0201 の 1 文字にする（docs/design/frontend.md 4.3 節）。上位 8 ビットは無視する。
- * 表示できない符号（制御文字、0x7F〜0xA0、0xE0〜0xFF）は "."。0x5C は「¥」、0x7E は「‾」、0xA1〜0xDF は半角カナ。
+ * 1 ワードの下位 8 ビットを JIS X 0201 の 1 文字にする（docs/design/frontend.md 4.3 節、4.7 節）。上位 8 ビットは無視する。
+ * 表示できない符号（制御文字、0x7F〜0xA0、0xE0〜0xFF）は notGraphic（メモリのダンプは "."、ディスプレイは空白）。
+ * 0x5C は「¥」、0x7E は「‾」、0xA1〜0xDF は半角カナ。
  */
-export function jisX0201Char(value: number): string {
+export function jisX0201Char(value: number, notGraphic = "."): string {
   const code = value & 0xff;
   if (code === 0x5c) {
     return "¥";
@@ -34,5 +35,5 @@ export function jisX0201Char(value: number): string {
   if (code >= 0xa1 && code <= 0xdf) {
     return String.fromCharCode(0xff61 + (code - 0xa1));
   }
-  return ".";
+  return notGraphic;
 }

@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { TraceTable } from "#/components/trace/TraceTable";
 
 // トレースの表（画面のデザインの段階 3 の「トレース」）。行は使う側が決めて渡す。最新の行は地が orange-50。
+// 割り込み（ベクタ 8〜15）への進入の行は「割り込み 8（タイマー）」と書く（frontend.md 4.6 節）。
 const meta = {
   title: "Trace/TraceTable",
   component: TraceTable,
@@ -285,6 +286,57 @@ export const TrapFrameWraps: Story = {
         updates: undefined,
         fr: 0,
         mw: undefined,
+        latest: true,
+      },
+    ],
+  },
+};
+
+// デザインの段階 3 と同じ: EI、HLT の後、待っている間にタイマーが 0 になり、割り込み 8 へ進入した。
+// 待っている間の行はない（frontend.md 4.6 節）
+export const Interrupt: Story = {
+  args: {
+    rows: [
+      {
+        kind: "inst",
+        key: "inst-57",
+        n: 57,
+        mode: "privileged",
+        pr: 0x24,
+        iw: [0xa100],
+        asm: "EI",
+        updates: ["FR ← 08"],
+        fr: 0x08,
+        mw: undefined,
+        latest: false,
+      },
+      {
+        kind: "inst",
+        key: "inst-58",
+        n: 58,
+        mode: "privileged",
+        pr: 0x25,
+        iw: [0xa300],
+        asm: "HLT",
+        updates: [],
+        fr: 0x08,
+        mw: undefined,
+        latest: false,
+      },
+      {
+        kind: "trap",
+        key: "trap-58-0",
+        mode: "privileged",
+        vector: 8,
+        cause: "タイマー",
+        updates: ["SP ← DFFC", "FR ← 00"],
+        fr: 0x00,
+        mw: [
+          { address: 0xdfff, value: 0xe000 },
+          { address: 0xdffe, value: 0x0008 },
+          { address: 0xdffd, value: 0x0026 },
+          { address: 0xdffc, value: 0x0000 },
+        ],
         latest: true,
       },
     ],

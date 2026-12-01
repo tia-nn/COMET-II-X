@@ -1,0 +1,200 @@
+; 18_device_jump: 装置の領域への飛び込み（CPU 仕様 5.2 節、2.4 節）
+;
+; 命令の第 1 ワードの番地が #E000〜#FFFF なら、読まずに不正命令（ベクタ 0 番、付随情報 0、積む PR はその番地）。
+; 電源（#FF01）へ飛んでも、電源は切れない。
+; 2 ワード長の命令で、第 2 ワードの番地が #E000 なら（#DFFF に置いた命令）、不正命令で、付随情報は第 1 ワード。
+; 1 ワード長の命令なら #DFFF でも実行でき、その次の #E000 で不正命令になる。
+;
+; 記録の道具: トラップのハンドラ（H0、H1、H4 → REC）は、ベクタ番号と、トラップフレーム（付随情報、PR、FR、進入前の SP）と、
+; ハンドラに入ったときの SP を控え、TCOUNT を 1 増やす。積んだ PR を RESUME の値に書き換えて IRET するので、RESUME から続く。
+; EXPECT は、控えた記録を GR5 の指す 6 ワード（ベクタ、付随情報、PR、FR、進入前の SP、入ったときの SP）と比べ、
+; トラップがちょうど 1 回だったかも確かめる。違えば FAIL へ。確かめた後は、記録を消す。
+;
+; 終了コード: 0 は成功。それ以外は、失敗した検査の番号（下の「check n」）。
+; GR0 に検査の番号を置き、失敗したら FAIL で GR0 を電源（#FF01）に書く。GR5〜GR7 は検査の道具が使う。
+; 思わぬトラップ（ベクタ 0、1、4 以外）に入ったら、#80 + 検査の番号で電源オフにする。
+
+
+TEST    START
+        ORG   #0010
+        LAD   GR1,VECTORS
+        STC   GR1,VTB
+        LAD   GR1,#D000
+        STC   GR1,SP            ; 特権モードのスタック。進入すると #CFFC から積む
+
+; check 1: ディスプレイの領域の先頭へ飛ぶと不正命令。付随情報は 0、積む PR は #E000
+        LAD   GR0,1
+        LAD   GR7,R1
+        ST    GR7,RESUME
+        CALL  NORMFR
+        JUMP  #E000
+        JUMP  FAIL
+R1      LAD   GR5,E1
+        CALL  EXPECT
+
+; check 2: ディスプレイの領域の最後
+        LAD   GR0,2
+        LAD   GR7,R2
+        ST    GR7,RESUME
+        CALL  NORMFR
+        JUMP  #EFFF
+        JUMP  FAIL
+R2      LAD   GR5,E2
+        CALL  EXPECT
+
+; check 3: 装置レジスタの領域の先頭（予約）
+        LAD   GR0,3
+        LAD   GR7,R3
+        ST    GR7,RESUME
+        CALL  NORMFR
+        JUMP  #F000
+        JUMP  FAIL
+R3      LAD   GR5,E3
+        CALL  EXPECT
+
+; check 4: 電源の番地へ飛んでも、電源は切れない（命令として読まない）
+        LAD   GR0,4
+        LAD   GR7,R4
+        ST    GR7,RESUME
+        CALL  NORMFR
+        JUMP  #FF01
+        JUMP  FAIL
+R4      LAD   GR5,E4
+        CALL  EXPECT
+
+; check 5: 番地の最後
+        LAD   GR0,5
+        LAD   GR7,R5
+        ST    GR7,RESUME
+        CALL  NORMFR
+        JUMP  #FFFF
+        JUMP  FAIL
+R5      LAD   GR5,E5
+        CALL  EXPECT
+
+; check 6: 1 ワード長の命令（NOP）は #DFFF でも実行でき、次の #E000 で不正命令になる
+        LAD   GR0,6
+        LAD   GR1,#0000
+        ST    GR1,#DFFF         ; NOP
+        LAD   GR7,R6
+        ST    GR7,RESUME
+        CALL  NORMFR
+        JUMP  #DFFF
+        JUMP  FAIL
+R6      LAD   GR5,E6
+        CALL  EXPECT
+
+; check 7: 2 ワード長の命令を #DFFF に置くと、第 2 ワードが #E000 になるので不正命令。付随情報は第 1 ワード、GR1 は変えない
+        LAD   GR0,7
+        LAD   GR1,#1210         ; LAD GR1,…
+        ST    GR1,#DFFF
+        LAD   GR7,R7
+        ST    GR7,RESUME
+        CALL  NORMFR
+        JUMP  #DFFF
+        JUMP  FAIL
+R7      LAD   GR5,E7
+        CALL  EXPECT
+        LAD   GR7,#1210
+        CPL   GR1,GR7
+        JNZ   FAIL
+
+; check 8: CALL #E000 は完了して戻り番地を積み、その後の #E000 で不正命令になる。積む SP は CALL の後（#CFFF）
+        LAD   GR0,8
+        LAD   GR7,R8
+        ST    GR7,RESUME
+        CALL  NORMFR
+        CALL  #E000
+C8NEXT  JUMP  FAIL
+R8      LAD   GR5,E8
+        CALL  EXPECT
+        POP   GR1               ; CALL が積んだ戻り番地
+        LAD   GR7,C8NEXT
+        CPL   GR1,GR7
+        JNZ   FAIL
+
+; すべての検査に通った。終了コード 0 で電源オフ
+        LAD   GR0,#0000
+        ST    GR0,#FF01
+
+; 失敗。GR0（検査の番号）を終了コードにして電源オフ
+FAIL    ST    GR0,#FF01
+
+; --- 検査の道具 ---
+
+; FR を、PL を除いて 0 にする（OF = SF = ZF = 0）
+NORMFR  LAD   GR7,1
+        LD    GR7,GR7
+        RET
+
+; GR5 の指す 6 ワードと、控えた記録を比べる。トラップの数が 1 でなければ FAIL
+EXPECT  LD    GR7,TCOUNT
+        LAD   GR6,1
+        CPL   GR7,GR6
+        JNZ   FAIL
+        LAD   GR6,TVEC
+EXPLP   LD    GR7,0,GR6
+        CPL   GR7,0,GR5
+        JNZ   FAIL
+        LAD   GR5,1,GR5
+        LAD   GR6,1,GR6
+        LAD   GR7,TCOUNT
+        CPL   GR6,GR7
+        JNZ   EXPLP
+        LAD   GR7,0
+        ST    GR7,TCOUNT
+        LAD   GR7,#FFFF
+        ST    GR7,TVEC
+        RET
+
+; トラップのハンドラ。GR6、GR7 だけを使う
+H0      LAD   GR7,0
+        JUMP  REC
+H1      LAD   GR7,1
+        JUMP  REC
+H4      LAD   GR7,4
+REC     ST    GR7,TVEC
+        LDC   GR6,SP
+        ST    GR6,TENTSP
+        LD    GR7,0,GR6
+        ST    GR7,TINFO
+        LD    GR7,1,GR6
+        ST    GR7,TPR
+        LD    GR7,2,GR6
+        ST    GR7,TFR
+        LD    GR7,3,GR6
+        ST    GR7,TSAVSP
+        LD    GR7,RESUME
+        ST    GR7,1,GR6
+        LD    GR7,TCOUNT
+        LAD   GR7,1,GR7
+        ST    GR7,TCOUNT
+        IRET
+
+; 思わぬトラップ
+BADTRAP LAD   GR7,#0080
+        OR    GR0,GR7           ; 検査の番号は #80 より小さい
+        ST    GR0,#FF01
+
+        ORG   #0600
+VECTORS DC    H0,H1,BADTRAP,BADTRAP,H4,BADTRAP,BADTRAP,BADTRAP
+        DC    BADTRAP,BADTRAP,BADTRAP,BADTRAP,BADTRAP,BADTRAP,BADTRAP,BADTRAP
+; 控えた記録（この順に並べる。EXPECT が続けて読む）
+TVEC    DC    #FFFF
+TINFO   DC    0
+TPR     DC    0
+TFR     DC    0
+TSAVSP  DC    0
+TENTSP  DC    0
+TCOUNT  DC    0
+RESUME  DC    FAIL
+; 期待する記録（ベクタ、付随情報、PR、FR、進入前の SP、入ったときの SP）
+E1      DC    0,0,#E000,0,#D000,#CFFC
+E2      DC    0,0,#EFFF,0,#D000,#CFFC
+E3      DC    0,0,#F000,0,#D000,#CFFC
+E4      DC    0,0,#FF01,0,#D000,#CFFC
+E5      DC    0,0,#FFFF,0,#D000,#CFFC
+E6      DC    0,0,#E000,0,#D000,#CFFC
+E7      DC    0,#1210,#DFFF,0,#D000,#CFFC
+E8      DC    0,0,#E000,0,#CFFF,#CFFB
+        END

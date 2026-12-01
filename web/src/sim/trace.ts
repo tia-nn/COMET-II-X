@@ -224,6 +224,29 @@ export function trapMode(line: TrapLine): Mode {
   return modeOf(line.fr);
 }
 
+/** 割り込み（ベクタ 8〜15。CPU 仕様 2.4 節）のベクタか。トレースの表で「トラップ」ではなく「割り込み」と書く。 */
+export function isInterrupt(vector: number): boolean {
+  return vector >= 8 && vector <= 15;
+}
+
+/**
+ * 最新のステップで受け付けた割り込みのベクタ（メモリのパネルの割り込みの要求。docs/design/frontend.md 4.3 節）。
+ * 最新の命令の行かトラップの行が、割り込み（ベクタ 8〜15）のトラップの行なら、そのベクタ。そうでなければ undefined。
+ * 停止の行と、解析できない行は飛ばす。
+ */
+export function latestInterrupt(trace: TraceView): number | undefined {
+  for (let i = trace.length - 1; i >= 0; i--) {
+    const parsed = parseTraceLine(trace.at(i) ?? "");
+    if (parsed?.kind === "inst") {
+      return undefined;
+    }
+    if (parsed?.kind === "trap") {
+      return isInterrupt(parsed.vector) ? parsed.vector : undefined;
+    }
+  }
+  return undefined;
+}
+
 /** ベクタ番号の原因（CPU 仕様 2.4 節）。 */
 export function vectorName(vector: number): string {
   switch (vector) {

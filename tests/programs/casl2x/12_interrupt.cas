@@ -1,0 +1,238 @@
+; 12_interrupt: 割り込みの受け付け、EI のシャドウ、HLT、ユーザーモードからの割り込み（CPU 仕様 2.5〜2.7 節、2.10 節、5.4 節）
+;
+; 割り込みは、命令と命令の間で、FR の IF が 1 で、割り込みシャドウがないときに受け付ける。
+; 同期トラップ（SVC）が先で、同じ命令の終わりに出ていた要求は、進入で IF が 0 になるので保留される。
+; EI の直後の 1 命令の間は受け付けない（EI → EI で延長しない）。IRET で IF が戻るときはシャドウを付けない。
+; HLT は完了してから止まり、割り込みを受け付けると目覚める。積む PR は HLT の次。止まっている間もタイマーは減る。
+; ユーザーモードからの割り込みでは KSP に切り替えて積む。
+;
+; 要求は、IF を 0 にしてカウンタに 1 を書き、1 命令進めて出しておく（受け付けられずに残る）。
+; タイマーのハンドラ（TIMERH）は、積んだ PR、FR、SP と、ハンドラに入ったときの SP を控え、HITS を 1 増やして IRET する。
+;
+; 終了コード: 0 は成功。それ以外は、失敗した検査の番号（下の「check n」）。
+; GR0 に検査の番号を置き、失敗したら FAIL で GR0 を電源（#FF01）に書く。GR5〜GR7 は検査の道具が使う（ハンドラは GR6、GR7 を壊す）。
+; 思わぬトラップに入ったら、#80 + 検査の番号で電源オフにする。
+
+
+TEST    START
+        ORG   #0010
+        LAD   GR1,VECTORS
+        STC   GR1,VTB
+
+; check 1: SVC と同時に満了したら、SVC へ進入し、割り込みは保留される。SVC のハンドラの IRET の直後に受け付ける
+        LAD   GR0,1
+        EI
+        NOP
+        LAD   GR1,2
+        ST    GR1,#FF00         ; 2
+        NOP                     ; 1
+        SVC   0                 ; 0 → 要求。SVC へ進入して IF は 0
+C1RET   NOP
+        LD    GR7,SVCSEEN       ; SVC のハンドラに入ったときは、まだ割り込みを受け付けていない
+        JNZ   FAIL
+        LAD   GR7,1
+        CPL   GR7,HITS
+        JNZ   FAIL
+        LAD   GR7,C1RET
+        CPL   GR7,HITPR
+        JNZ   FAIL
+
+; check 2: EI の直後の 1 命令の間は受け付けず、その命令の後に受け付ける。積む FR の IF は 1
+        LAD   GR0,2
+        CALL  REQUEST
+        EI
+C2A     NOP                     ; シャドウ
+C2B     NOP
+        LAD   GR7,2
+        CPL   GR7,HITS
+        JNZ   FAIL
+        LAD   GR7,C2B
+        CPL   GR7,HITPR
+        JNZ   FAIL
+        LD    GR7,HITFR
+        LAD   GR6,#0008
+        AND   GR7,GR6
+        JZE   FAIL
+
+; check 3: EI → EI ではシャドウを延長しない。2 つ目の EI の後に受け付ける
+        LAD   GR0,3
+        CALL  REQUEST
+        EI
+        EI
+C3B     NOP
+        LAD   GR7,3
+        CPL   GR7,HITS
+        JNZ   FAIL
+        LAD   GR7,C3B
+        CPL   GR7,HITPR
+        JNZ   FAIL
+
+; check 4: EI → DI では、DI が IF を 0 に戻すので受け付けない。要求は残り、カウンタに 0 を書くと下りる
+        LAD   GR0,4
+        CALL  REQUEST
+        EI
+        DI
+        NOP
+        NOP
+        LAD   GR7,3
+        CPL   GR7,HITS
+        JNZ   FAIL
+        LAD   GR1,0
+        ST    GR1,#FF00         ; 取り下げる
+        EI
+        NOP
+        NOP
+        NOP
+        LAD   GR7,3
+        CPL   GR7,HITS
+        JNZ   FAIL
+
+; check 5: 要求が出ているときの EI → HLT は、HLT と同じステップで割り込みへ進入する。積む PR は HLT の次
+        LAD   GR0,5
+        CALL  REQUEST
+        EI
+        HLT
+C5A     NOP
+        LAD   GR7,4
+        CPL   GR7,HITS
+        JNZ   FAIL
+        LAD   GR7,C5A
+        CPL   GR7,HITPR
+        JNZ   FAIL
+
+; check 6: HLT で止まっている間もタイマーは減り、満了すると目覚める。積む PR は HLT の次
+        LAD   GR0,6
+        DI
+        LAD   GR1,3
+        ST    GR1,#FF00         ; 3
+        EI                      ; 2
+        HLT                     ; 1。止まっている間の 1 回分で 0 → 目覚める
+C6A     NOP
+        LAD   GR7,5
+        CPL   GR7,HITS
+        JNZ   FAIL
+        LAD   GR7,C6A
+        CPL   GR7,HITPR
+        JNZ   FAIL
+
+; check 7: IRET で IF が 1 に戻るときはシャドウを付けない。要求が出ていれば IRET の直後に受け付ける
+        LAD   GR0,7
+        CALL  REQUEST
+        LAD   GR1,IFRAME
+        STC   GR1,SP
+        IRET                    ; C7RET へ。FR は IF だけが 1
+C7RET   NOP
+        LAD   GR7,6
+        CPL   GR7,HITS
+        JNZ   FAIL
+        LAD   GR7,C7RET
+        CPL   GR7,HITPR
+        JNZ   FAIL
+        LAD   GR7,#E000
+        CPL   GR7,HITSP
+        JNZ   FAIL
+
+; check 8: ユーザーモードからの割り込みは、KSP に切り替えて積み、IRET でユーザーモードに戻る
+;          積む SP はユーザーの SP、FR は PL と IF が 1。ハンドラに入ったときの SP は KSP - 4
+        LAD   GR0,8
+        LAD   GR1,#D000
+        STC   GR1,KSP
+        LAD   GR1,UFRAME
+        STC   GR1,SP
+        IRET                    ; USER へ。ユーザーモード、IF = 1、SP = #C000
+USER    LAD   GR1,2
+        ST    GR1,#FF00         ; 2（ユーザーモードからも装置に触れる）
+        NOP                     ; 1
+        NOP                     ; 0 → 割り込み
+C8RET   NOP
+        LAD   GR7,7
+        CPL   GR7,HITS
+        JNZ   FAIL
+        LAD   GR7,C8RET
+        CPL   GR7,HITPR
+        JNZ   FAIL
+        LAD   GR7,#0018
+        CPL   GR7,HITFR
+        JNZ   FAIL
+        LAD   GR7,#C000
+        CPL   GR7,HITSP
+        JNZ   FAIL
+        LAD   GR7,#CFFC
+        CPL   GR7,HITKSP
+        JNZ   FAIL
+
+; check 9: IRET の後もユーザーモード。特権命令は特権違反になり、SP はユーザーの SP のまま
+        LAD   GR0,9
+        DI                      ; 特権違反。PRIVH が次の命令から続ける
+        LD    GR7,PRIVS
+        LAD   GR6,1
+        CPL   GR7,GR6
+        JNZ   FAIL
+        PUSH  #1234             ; ユーザーの SP（#C000）の下に積む
+        LD    GR7,#BFFF
+        LAD   GR6,#1234
+        CPL   GR7,GR6
+        JNZ   FAIL
+
+; すべての検査に通った。終了コード 0 で電源オフ（ユーザーモードからも電源に書ける）
+        LAD   GR0,#0000
+        ST    GR0,#FF01
+
+; 失敗。GR0（検査の番号）を終了コードにして電源オフ
+FAIL    ST    GR0,#FF01
+
+; 要求を出しておく。IF を 0 にし、カウンタに 1 を書いて 1 命令進める。IF は 0 のまま戻る
+REQUEST DI
+        LAD   GR1,1
+        ST    GR1,#FF00         ; 1
+        NOP                     ; 0 → 要求（IF が 0 なので受け付けない）
+        RET
+
+; タイマーの割り込みのハンドラ。積んだ PR、FR、SP と、入ったときの SP を控え、HITS を 1 増やす
+TIMERH  LDC   GR6,SP
+        ST    GR6,HITKSP
+        LD    GR7,1,GR6
+        ST    GR7,HITPR
+        LD    GR7,2,GR6
+        ST    GR7,HITFR
+        LD    GR7,3,GR6
+        ST    GR7,HITSP
+        LD    GR7,HITS
+        LAD   GR7,1,GR7
+        ST    GR7,HITS
+        IRET
+
+; SVC のハンドラ。入ったときの HITS を控える
+SVCH    LD    GR7,HITS
+        ST    GR7,SVCSEEN
+        IRET
+
+; 特権違反のハンドラ。PRIVS を 1 増やし、違反した 1 ワード長の命令の次から続ける
+PRIVH   LDC   GR6,SP
+        LD    GR7,1,GR6
+        LAD   GR7,1,GR7
+        ST    GR7,1,GR6
+        LD    GR7,PRIVS
+        LAD   GR7,1,GR7
+        ST    GR7,PRIVS
+        IRET
+
+; 思わぬトラップ
+BADTRAP LAD   GR7,#0080
+        OR    GR0,GR7           ; 検査の番号は #80 より小さい
+        ST    GR0,#FF01
+
+        ORG   #0400
+VECTORS DC    BADTRAP,PRIVH,BADTRAP,BADTRAP,SVCH,BADTRAP,BADTRAP,BADTRAP
+        DC    TIMERH,BADTRAP,BADTRAP,BADTRAP,BADTRAP,BADTRAP,BADTRAP,BADTRAP
+; IRET で戻る先（付随情報、PR、FR、SP の順）
+IFRAME  DC    0,C7RET,#0008,#E000
+UFRAME  DC    0,USER,#0018,#C000
+HITS    DC    0
+HITPR   DC    0
+HITFR   DC    0
+HITSP   DC    0
+HITKSP  DC    0
+SVCSEEN DC    #FFFF
+PRIVS   DC    0
+        END

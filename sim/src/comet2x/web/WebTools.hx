@@ -72,6 +72,9 @@ class WebTools {
 			case Ldc(r, cr): 'LDC ${gr(r)},${crName(cr)}';
 			case Stc(r, cr): 'STC ${gr(r)},${crName(cr)}';
 			case Iret: "IRET";
+			case Ei: "EI";
+			case Di: "DI";
+			case Hlt: "HLT";
 		}
 	}
 

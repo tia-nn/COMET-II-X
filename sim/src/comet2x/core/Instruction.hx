@@ -35,6 +35,9 @@ enum Instruction {
 	Ldc(r:GrIndex, cr:ControlRegister); // 90
 	Stc(r:GrIndex, cr:ControlRegister); // 91
 	Iret; // A0
+	Ei; // A1
+	Di; // A2
+	Hlt; // A3
 }
 
 /** 制御レジスタ（CPU 仕様 3.3 節）。コメントは番号。 **/

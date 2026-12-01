@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { DisplayPanel } from "#/components/display/DisplayPanel";
 import type { SourceEditorHandle } from "#/components/editor/SourceEditor";
 import { SourcePanel } from "#/components/editor/SourcePanel";
 import { Header } from "#/components/header/Header";
@@ -49,6 +50,7 @@ export function Screen({ mode, onModeChange }: ScreenProps) {
             <ImagePanel />
           </div>
         </div>
+        <DisplayPanel />
         <TracePanel />
       </main>
     </div>

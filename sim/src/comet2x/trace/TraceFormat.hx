@@ -9,6 +9,9 @@ import comet2x.utils.Word;
 class TraceFormat {
 	public static inline final POWER_OFF = "POWEROFF";
 
+	/** IF が 0 のまま `HLT` を実行した（段階 3）。 **/
+	public static inline final DEADLOCK = "DEADLOCK";
+
 	/**
 		命令の行（シミュレータ仕様 2.1 節）。`#<n> PR=<pppp> IW=<iiii>[,<iiii>] GR=<g0>,…,<g7> SP=<ssss> FR=<ff> MW=<aaaa>:<dddd>`
 		@param n 完了した命令の通し番号（1 から）

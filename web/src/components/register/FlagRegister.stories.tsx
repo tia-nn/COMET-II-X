@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { FlagRegister } from "#/components/register/FlagRegister";
 
-// FR とそのビット（PL、OF、SF、ZF）。changedBits は前の FR と今の FR の排他的論理和。
+// FR とそのビット（PL、IF、OF、SF、ZF）。changedBits は前の FR と今の FR の排他的論理和。
 const meta = {
   title: "Register/FlagRegister",
   component: FlagRegister,
@@ -37,7 +37,12 @@ export const PLChanged: Story = {
   args: { value: 0x00, changedBits: 0x10 },
 };
 
-// 出さないビット（ビット 3）だけが変わっても強調しない
-export const HiddenBitChanged: Story = {
-  args: { value: 0x01, changedBits: 0x08 },
+// デザインの段階 3 と同じ: 割り込みへの進入で IF が 1 → 0（FR 08 → 00）
+export const IFChanged: Story = {
+  args: { value: 0x00, changedBits: 0x08 },
+};
+
+// EI の後。IF が立っている
+export const InterruptsEnabled: Story = {
+  args: { value: 0x08 },
 };

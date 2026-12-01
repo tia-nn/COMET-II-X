@@ -1,0 +1,272 @@
+; 15_illegal: 不正命令のトラップ（CPU 仕様 2.4 節、2.5 節、6.2 節）
+;
+; 不正命令は実行せず、命令としては何も変えずに（GR、メモリ、FR）ベクタ 0 番へ進入する（フォールト）。
+; 付随情報は命令の第 1 ワード、積む PR はその命令の番地。不正かどうかは第 1 ワードだけで決まる。
+; 特権モードでは、追加命令の範囲（OP[7:4] が 9〜E）でも、デコードできなければ不正命令。
+; 進入では、進入前の SP、FR、PR、付随情報の順に積み、IF と PL を 0 にする。OF・SF・ZF は変えない。
+; 不正な命令は DC で置く。
+;
+; 記録の道具: トラップのハンドラ（H0、H1、H4 → REC）は、ベクタ番号と、トラップフレーム（付随情報、PR、FR、進入前の SP）と、
+; ハンドラに入ったときの SP を控え、TCOUNT を 1 増やす。積んだ PR を RESUME の値に書き換えて IRET するので、RESUME から続く。
+; EXPECT は、控えた記録を GR5 の指す 6 ワード（ベクタ、付随情報、PR、FR、進入前の SP、入ったときの SP）と比べ、
+; トラップがちょうど 1 回だったかも確かめる。違えば FAIL へ。確かめた後は、記録を消す。
+;
+; 終了コード: 0 は成功。それ以外は、失敗した検査の番号（下の「check n」）。
+; GR0 に検査の番号を置き、失敗したら FAIL で GR0 を電源（#FF01）に書く。GR5〜GR7 は検査の道具が使う。
+; 思わぬトラップ（ベクタ 0、1、4 以外）に入ったら、#80 + 検査の番号で電源オフにする。
+
+
+TEST    START
+        ORG   #0010
+        LAD   GR1,VECTORS
+        STC   GR1,VTB
+        LAD   GR1,#D000
+        STC   GR1,SP            ; 特権モードのスタック。進入すると #CFFC から積む
+
+; check 1: 未定義の OP はベクタ 0 番。付随情報は第 1 ワード、積む PR はその命令。GR は変わらない
+        LAD   GR0,1
+        LAD   GR7,R1
+        ST    GR7,RESUME
+        CALL  SETREG
+F1      DC    #0100
+        JUMP  FAIL              ; トラップにならなければここへ来る
+R1      CALL  CHKREG
+        LAD   GR5,E1
+        CALL  EXPECT
+
+; check 2: IRET で戻った後、SP は進入前の #D000 に戻っている
+        LAD   GR0,2
+        PUSH  #5A5A
+        LD    GR7,#CFFF
+        LAD   GR6,#5A5A
+        CPL   GR7,GR6
+        JNZ   FAIL
+        POP   GR7
+
+; check 3: LD の r が 8（GR の番号のフィールドの bit3 が 1）は不正命令。2 ワード長でも付随情報は第 1 ワード
+        LAD   GR0,3
+        LAD   GR7,R3
+        ST    GR7,RESUME
+        CALL  SETREG
+F3      DC    #1080,DATA
+        JUMP  FAIL              ; トラップにならなければここへ来る
+R3      CALL  CHKREG
+        LAD   GR5,E3
+        CALL  EXPECT
+
+; check 4: ST の r が 8 は不正命令。メモリに書かない
+        LAD   GR0,4
+        LAD   GR7,R4
+        ST    GR7,RESUME
+        CALL  SETREG
+F4      DC    #1180,DATA
+        JUMP  FAIL              ; トラップにならなければここへ来る
+R4      CALL  CHKREG
+        LAD   GR5,E4
+        CALL  EXPECT
+        LD    GR7,DATA
+        LAD   GR6,#ABCD
+        CPL   GR7,GR6
+        JNZ   FAIL
+
+; check 5: LAD GR1,1,GR8（x が 8）は不正命令。GR1 を変えない
+        LAD   GR0,5
+        LAD   GR7,R5
+        ST    GR7,RESUME
+        CALL  SETREG
+F5      DC    #1218,#0001
+        JUMP  FAIL              ; トラップにならなければここへ来る
+R5      CALL  CHKREG
+        LAD   GR5,E5
+        CALL  EXPECT
+
+; check 6: ADDA GR1,GR8（r2 が 8）は不正命令。GR1 も FR も変えない
+        LAD   GR0,6
+        LAD   GR7,R6
+        ST    GR7,RESUME
+        CALL  SETREG
+F6      DC    #2418
+        JUMP  FAIL              ; トラップにならなければここへ来る
+R6      CALL  CHKREG
+        LAD   GR5,E6
+        CALL  EXPECT
+
+; check 7: 特権モードでも、割り当てのない制御レジスタ（4）の LDC は不正命令（特権違反ではない）
+        LAD   GR0,7
+        LAD   GR7,R7
+        ST    GR7,RESUME
+        CALL  SETREG
+F7      DC    #9014
+        JUMP  FAIL              ; トラップにならなければここへ来る
+R7      CALL  CHKREG
+        LAD   GR5,E7
+        CALL  EXPECT
+
+; check 8: 特権モードで、追加命令の範囲（OP[7:4] が 9〜E）の未定義の OP は不正命令
+        LAD   GR0,8
+        LAD   GR7,R8
+        ST    GR7,RESUME
+        CALL  SETREG
+F8      DC    #A400
+        JUMP  FAIL              ; トラップにならなければここへ来る
+R8      CALL  CHKREG
+        LAD   GR5,E8
+        CALL  EXPECT
+
+; check 9: OP が FF は不正命令
+        LAD   GR0,9
+        LAD   GR7,R9
+        ST    GR7,RESUME
+        CALL  SETREG
+F9      DC    #FFFF
+        JUMP  FAIL              ; トラップにならなければここへ来る
+R9      CALL  CHKREG
+        LAD   GR5,E9
+        CALL  EXPECT
+
+; check 10: 進入しても OF・SF・ZF は変わらずに積まれ、IRET で戻る（SF を立てておく）
+        LAD   GR0,10
+        LAD   GR7,R10
+        ST    GR7,RESUME
+        CALL  SETREG
+        LAD   GR7,#8000
+        LD    GR7,GR7           ; FR = SF
+F10     DC    #0100
+        JUMP  FAIL
+R10     JPL   FAIL              ; IRET で SF = 1 が戻っている
+        JZE   FAIL
+        LAD   GR5,E10
+        CALL  EXPECT
+
+; check 11: VTB の下位 4 ビットは書いても無視する。#xxxF を書いても、同じベクタ表を使う
+        LAD   GR0,11
+        LAD   GR1,VECTORS
+        LAD   GR1,15,GR1
+        STC   GR1,VTB
+        LDC   GR2,VTB
+        LAD   GR7,VECTORS
+        CPL   GR2,GR7
+        JNZ   FAIL
+; check 12: 下位 4 ビットを書いた後も、ベクタ 0 番は同じハンドラへ
+        LAD   GR0,12
+        LAD   GR7,R12
+        ST    GR7,RESUME
+        CALL  SETREG
+F12     DC    #0100
+        JUMP  FAIL              ; トラップにならなければここへ来る
+R12     CALL  CHKREG
+        LAD   GR5,E12
+        CALL  EXPECT
+
+
+; すべての検査に通った。終了コード 0 で電源オフ
+        LAD   GR0,#0000
+        ST    GR0,#FF01
+
+; GR1〜GR4 に決まった値を入れ、FR を ZF だけにする
+SETREG  LAD   GR1,#1111
+        LAD   GR2,#2222
+        LAD   GR3,#3333
+        LAD   GR4,0
+        OR    GR4,GR4           ; FR = ZF
+        RET
+
+; GR1〜GR4 が SETREG の値のままか
+CHKREG  LAD   GR7,#1111
+        CPL   GR1,GR7
+        JNZ   FAIL
+        LAD   GR7,#2222
+        CPL   GR2,GR7
+        JNZ   FAIL
+        LAD   GR7,#3333
+        CPL   GR3,GR7
+        JNZ   FAIL
+        LAD   GR7,0
+        CPL   GR4,GR7
+        JNZ   FAIL
+        RET
+
+; 失敗。GR0（検査の番号）を終了コードにして電源オフ
+FAIL    ST    GR0,#FF01
+
+; --- 検査の道具 ---
+
+; FR を、PL を除いて 0 にする（OF = SF = ZF = 0）
+NORMFR  LAD   GR7,1
+        LD    GR7,GR7
+        RET
+
+; GR5 の指す 6 ワードと、控えた記録を比べる。トラップの数が 1 でなければ FAIL
+EXPECT  LD    GR7,TCOUNT
+        LAD   GR6,1
+        CPL   GR7,GR6
+        JNZ   FAIL
+        LAD   GR6,TVEC
+EXPLP   LD    GR7,0,GR6
+        CPL   GR7,0,GR5
+        JNZ   FAIL
+        LAD   GR5,1,GR5
+        LAD   GR6,1,GR6
+        LAD   GR7,TCOUNT
+        CPL   GR6,GR7
+        JNZ   EXPLP
+        LAD   GR7,0
+        ST    GR7,TCOUNT
+        LAD   GR7,#FFFF
+        ST    GR7,TVEC
+        RET
+
+; トラップのハンドラ。GR6、GR7 だけを使う
+H0      LAD   GR7,0
+        JUMP  REC
+H1      LAD   GR7,1
+        JUMP  REC
+H4      LAD   GR7,4
+REC     ST    GR7,TVEC
+        LDC   GR6,SP
+        ST    GR6,TENTSP
+        LD    GR7,0,GR6
+        ST    GR7,TINFO
+        LD    GR7,1,GR6
+        ST    GR7,TPR
+        LD    GR7,2,GR6
+        ST    GR7,TFR
+        LD    GR7,3,GR6
+        ST    GR7,TSAVSP
+        LD    GR7,RESUME
+        ST    GR7,1,GR6
+        LD    GR7,TCOUNT
+        LAD   GR7,1,GR7
+        ST    GR7,TCOUNT
+        IRET
+
+; 思わぬトラップ
+BADTRAP LAD   GR7,#0080
+        OR    GR0,GR7           ; 検査の番号は #80 より小さい
+        ST    GR0,#FF01
+
+        ORG   #0600
+VECTORS DC    H0,H1,BADTRAP,BADTRAP,H4,BADTRAP,BADTRAP,BADTRAP
+        DC    BADTRAP,BADTRAP,BADTRAP,BADTRAP,BADTRAP,BADTRAP,BADTRAP,BADTRAP
+; 控えた記録（この順に並べる。EXPECT が続けて読む）
+TVEC    DC    #FFFF
+TINFO   DC    0
+TPR     DC    0
+TFR     DC    0
+TSAVSP  DC    0
+TENTSP  DC    0
+TCOUNT  DC    0
+RESUME  DC    FAIL
+; 期待する記録（ベクタ、付随情報、PR、FR、進入前の SP、入ったときの SP）
+E1      DC    0,#0100,F1,#0001,#D000,#CFFC
+E3      DC    0,#1080,F3,#0001,#D000,#CFFC
+E4      DC    0,#1180,F4,#0001,#D000,#CFFC
+E5      DC    0,#1218,F5,#0001,#D000,#CFFC
+E6      DC    0,#2418,F6,#0001,#D000,#CFFC
+E7      DC    0,#9014,F7,#0001,#D000,#CFFC
+E8      DC    0,#A400,F8,#0001,#D000,#CFFC
+E9      DC    0,#FFFF,F9,#0001,#D000,#CFFC
+E10     DC    0,#0100,F10,#0002,#D000,#CFFC
+E12     DC    0,#0100,F12,#0001,#D000,#CFFC
+DATA    DC    #ABCD
+        END

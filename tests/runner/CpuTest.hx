@@ -605,7 +605,7 @@ class CpuTest extends Test {
 	function testIllegalInstructionsChangeNothing() {
 		final programs:Array<{label:String, words:Array<Int>}> = [
 			{label: "undefined OP", words: [inst(0x01, 0, 0)]},
-			{label: "HLT (stage 3)", words: [inst(0xA3, 0, 0)]},
+			{label: "undefined OP A4", words: [inst(0xA4, 0, 0)]},
 			{label: "LDC with cr = 4", words: [inst(0x90, 1, 4)]},
 			{label: "STC with r = 8", words: [inst(0x91, 8, 1)]},
 			{label: "SVC with x = 8", words: [inst(0xF0, 0, 8), 0x0001]},

@@ -1,0 +1,200 @@
+; 17_user_mode: ユーザーモードへの出入りと特権違反（CPU 仕様 2.2 節、2.5 節、3.2 節）
+;
+; IRET で PL = 1 の FR を戻すと、ユーザーモードに入る。ユーザーモードからトラップへ進入すると、KSP に切り替えて積み、
+; 特権モードのハンドラへ入る。ハンドラの IRET で、ユーザーモードとユーザーの SP に戻る。
+; ユーザーモードで OP[7:4] が 9〜E の命令は、ほかのフィールドを見ずに特権違反（ベクタ 1 番。付随情報は第 1 ワード）。
+; 範囲の外の不正命令は、ユーザーモードでも不正命令（ベクタ 0 番）。SVC はユーザーモードから使える。
+; 確かめる命令は、SLOT に書いてから SLOT へ飛んで実行する。
+;
+; 記録の道具: トラップのハンドラ（H0、H1、H4 → REC）は、ベクタ番号と、トラップフレーム（付随情報、PR、FR、進入前の SP）と、
+; ハンドラに入ったときの SP を控え、TCOUNT を 1 増やす。積んだ PR を RESUME の値に書き換えて IRET するので、RESUME から続く。
+; EXPECT は、控えた記録を GR5 の指す 6 ワード（ベクタ、付随情報、PR、FR、進入前の SP、入ったときの SP）と比べ、
+; トラップがちょうど 1 回だったかも確かめる。違えば FAIL へ。確かめた後は、記録を消す。
+;
+; 終了コード: 0 は成功。それ以外は、失敗した検査の番号（下の「check n」）。
+; GR0 に検査の番号を置き、失敗したら FAIL で GR0 を電源（#FF01）に書く。GR5〜GR7 は検査の道具が使う。
+; 思わぬトラップ（ベクタ 0、1、4 以外）に入ったら、#80 + 検査の番号で電源オフにする。
+
+
+TEST    START
+        ORG   #0010
+        LAD   GR1,VECTORS
+        STC   GR1,VTB
+        LAD   GR1,#D000
+        STC   GR1,SP            ; 特権モードのスタック。進入すると #CFFC から積む
+        LAD   GR1,#D000
+        STC   GR1,KSP
+
+; check 1: IRET でユーザーモードに入る。SP は #C000。LDC は特権違反になり、KSP（#D000）から積む。積む FR は PL = 1
+        LAD   GR0,1
+        LAD   GR1,UFRAME
+        STC   GR1,SP
+        IRET                    ; USER へ
+        JUMP  FAIL
+USER    PUSH  #1234             ; ユーザーの SP の下に積む
+        LD    GR7,#BFFF
+        LAD   GR6,#1234
+        CPL   GR7,GR6
+        JNZ   FAIL
+        POP   GR7
+        LAD   GR7,R1
+        ST    GR7,RESUME
+        CALL  NORMFR            ; FR = PL
+F1      LDC   GR1,SP
+        JUMP  FAIL
+R1      LAD   GR5,E1
+        CALL  EXPECT
+
+; check 2: ユーザーモードで OP[7:4] が 9〜E の命令は、デコードできてもできなくても特権違反。付随情報は第 1 ワード
+        LAD   GR0,2
+        LAD   GR3,0
+P2LP    LD    GR2,PWORDS,GR3
+        ST    GR2,SLOT
+        ST    GR2,EP2INFO
+        LAD   GR7,P2NEXT
+        ST    GR7,RESUME
+        CALL  NORMFR
+        JUMP  SLOT
+P2NEXT  LAD   GR5,EP2
+        CALL  EXPECT
+        LAD   GR3,1,GR3
+        LAD   GR7,11            ; PWORDS の数
+        CPL   GR3,GR7
+        JNZ   P2LP
+
+; check 3: 範囲の外の不正命令は、ユーザーモードでも不正命令（ベクタ 0 番）
+        LAD   GR0,3
+        LAD   GR3,0
+P3LP    LD    GR2,IWORDS,GR3
+        ST    GR2,SLOT
+        ST    GR2,EP3INFO
+        LAD   GR7,P3NEXT
+        ST    GR7,RESUME
+        CALL  NORMFR
+        JUMP  SLOT
+P3NEXT  LAD   GR5,EP3
+        CALL  EXPECT
+        LAD   GR3,1,GR3
+        LAD   GR7,4             ; IWORDS の数
+        CPL   GR3,GR7
+        JNZ   P3LP
+
+; check 4: SVC はユーザーモードから使え、KSP から積む。IRET でユーザーモードに戻る
+        LAD   GR0,4
+        LAD   GR7,R4
+        ST    GR7,RESUME
+        CALL  NORMFR
+        SVC   #0042
+R4      LAD   GR5,E4
+        CALL  EXPECT
+
+; check 5: 戻った後もユーザーモードで、SP はユーザーの SP（#C000）
+        LAD   GR0,5
+        PUSH  #4321
+        LD    GR7,#BFFF
+        LAD   GR6,#4321
+        CPL   GR7,GR6
+        JNZ   FAIL
+        POP   GR7
+        LAD   GR7,R5
+        ST    GR7,RESUME
+        CALL  NORMFR
+F5      DI
+        JUMP  FAIL
+R5      LAD   GR5,E5
+        CALL  EXPECT
+
+; すべての検査に通った。終了コード 0 で電源オフ（ユーザーモードからも電源に書ける）
+        LAD   GR0,#0000
+        ST    GR0,#FF01
+
+; 確かめる命令を書いて実行する場所。トラップにならなければ FAIL へ
+SLOT    DC    0
+        JUMP  FAIL
+
+; 失敗。GR0（検査の番号）を終了コードにして電源オフ
+FAIL    ST    GR0,#FF01
+
+; --- 検査の道具 ---
+
+; FR を、PL を除いて 0 にする（OF = SF = ZF = 0）
+NORMFR  LAD   GR7,1
+        LD    GR7,GR7
+        RET
+
+; GR5 の指す 6 ワードと、控えた記録を比べる。トラップの数が 1 でなければ FAIL
+EXPECT  LD    GR7,TCOUNT
+        LAD   GR6,1
+        CPL   GR7,GR6
+        JNZ   FAIL
+        LAD   GR6,TVEC
+EXPLP   LD    GR7,0,GR6
+        CPL   GR7,0,GR5
+        JNZ   FAIL
+        LAD   GR5,1,GR5
+        LAD   GR6,1,GR6
+        LAD   GR7,TCOUNT
+        CPL   GR6,GR7
+        JNZ   EXPLP
+        LAD   GR7,0
+        ST    GR7,TCOUNT
+        LAD   GR7,#FFFF
+        ST    GR7,TVEC
+        RET
+
+; トラップのハンドラ。GR6、GR7 だけを使う
+H0      LAD   GR7,0
+        JUMP  REC
+H1      LAD   GR7,1
+        JUMP  REC
+H4      LAD   GR7,4
+REC     ST    GR7,TVEC
+        LDC   GR6,SP
+        ST    GR6,TENTSP
+        LD    GR7,0,GR6
+        ST    GR7,TINFO
+        LD    GR7,1,GR6
+        ST    GR7,TPR
+        LD    GR7,2,GR6
+        ST    GR7,TFR
+        LD    GR7,3,GR6
+        ST    GR7,TSAVSP
+        LD    GR7,RESUME
+        ST    GR7,1,GR6
+        LD    GR7,TCOUNT
+        LAD   GR7,1,GR7
+        ST    GR7,TCOUNT
+        IRET
+
+; 思わぬトラップ
+BADTRAP LAD   GR7,#0080
+        OR    GR0,GR7           ; 検査の番号は #80 より小さい
+        ST    GR0,#FF01
+
+        ORG   #0600
+VECTORS DC    H0,H1,BADTRAP,BADTRAP,H4,BADTRAP,BADTRAP,BADTRAP
+        DC    BADTRAP,BADTRAP,BADTRAP,BADTRAP,BADTRAP,BADTRAP,BADTRAP,BADTRAP
+; 控えた記録（この順に並べる。EXPECT が続けて読む）
+TVEC    DC    #FFFF
+TINFO   DC    0
+TPR     DC    0
+TFR     DC    0
+TSAVSP  DC    0
+TENTSP  DC    0
+TCOUNT  DC    0
+RESUME  DC    FAIL
+; IRET でユーザーモードに入る 4 ワード（付随情報、PR、FR、SP）。FR は PL だけ
+UFRAME  DC    0,USER,#0010,#C000
+; 特権違反になる第 1 ワード: LDC、STC、IRET、EI、DI、HLT、範囲の中の未定義の OP、GR と制御レジスタの番号がどちらも不正な LDC
+PWORDS  DC    #9010,#9121,#A000,#A100,#A200,#A300,#9200,#A400,#BFFF,#EF00,#9084
+; ユーザーモードでも不正命令になる第 1 ワード（範囲の外）
+IWORDS  DC    #0100,#1080,#FFFF,#F008
+; 期待する記録（ベクタ、付随情報、PR、FR、進入前の SP、入ったときの SP）
+E1      DC    1,#9010,F1,#0010,#C000,#CFFC
+EP2     DC    1
+EP2INFO DC    0,SLOT,#0010,#C000,#CFFC
+EP3     DC    0
+EP3INFO DC    0,SLOT,#0010,#C000,#CFFC
+E4      DC    4,#0042,R4,#0010,#C000,#CFFC
+E5      DC    1,#A200,F5,#0010,#C000,#CFFC
+        END
