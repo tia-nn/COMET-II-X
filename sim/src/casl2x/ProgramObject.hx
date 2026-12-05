@@ -5,7 +5,7 @@ package casl2x;
 	アセンブルが作り、リンクが読む。
 **/
 typedef ProgramObject = {
-	/** 入口名（`START` のラベル）。ラベルのない `START`（エラーは報告済み）は null で、入口名の表に入れない。 **/
+	/** 入口名（`START` のラベル）。ラベルのない `START`（エラーは報告済み）は null で、公開名の表に入れない。 **/
 	final name:Null<String>;
 
 	/** エラーの報告と区切りの行用。 **/
@@ -29,8 +29,11 @@ typedef ProgramObject = {
 	/** 補正するワード（プログラムの先頭の番地を足す）の相対番地。 **/
 	final relocations:Array<Int>;
 
-	/** 連係するワード（ほかのプログラムの入口名に置き換える）。 **/
+	/** 連係するワード（ほかのプログラムの公開名の番地に置き換える）。 **/
 	final externals:Array<External>;
+
+	/** `GLOBAL` で公開したラベル（CASL II/X 仕様 1.8 節）。入口名は入れない。`GLOBAL` に書いた順。 **/
+	final globals:Array<GlobalAt>;
 
 	/** ラベルの表。入口名も、実行開始番地で入れる。 **/
 	final labels:Array<LabelAt>;
@@ -84,4 +87,16 @@ typedef LabelAt = {
 
 	/** 定義した行。入口名は `START` の行。 **/
 	final line:Int;
+}
+
+typedef GlobalAt = {
+	final name:String;
+
+	/** 相対番地。 **/
+	final at:Int;
+
+	/** `GLOBAL` のオペランドにその名前を最初に書いた行と列（公開名の重なりのエラー用）。 **/
+	final line:Int;
+
+	final column:Int;
 }

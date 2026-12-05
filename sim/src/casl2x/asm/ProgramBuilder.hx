@@ -44,6 +44,13 @@ private typedef LiteralDef = {
 	final column:Int;
 }
 
+/** `GLOBAL` のオペランドに書いた名前 1 つ。 **/
+private typedef GlobalRequest = {
+	final name:String;
+	final line:Int;
+	final column:Int;
+}
+
 private typedef Fixup = {
 	/** `words` の添字。 **/
 	final word:Int;
@@ -81,6 +88,9 @@ class ProgramBuilder {
 
 	final fixups:Array<Fixup>;
 
+	/** `GLOBAL` のオペランドに書いた名前。同じ名前は最初の 1 つだけ。ラベルの表は `END` で引く。 **/
+	final globalRequests:Array<GlobalRequest>;
+
 	/** `START` の次の文のラベルが指す番地。実行開始番地を書かなかったときに使う。 **/
 	var implicitEntry:Null<Int>;
 
@@ -103,7 +113,21 @@ class ProgramBuilder {
 		labelOrder = [];
 		literals = [];
 		fixups = [];
+		globalRequests = [];
 		implicitEntry = null;
+	}
+
+	/**
+		`GLOBAL` のオペランドの名前を、公開の表に積む。定義より前に書いてよいので、ここではラベルの表を引かない。
+		同じ名前を 2 回以上書いたら、最初の 1 つだけを持つ（CASL II/X 仕様 1.8 節）。
+	**/
+	public function requestGlobal(name:String, line:Int, column:Int):Void {
+		for (request in globalRequests) {
+			if (request.name == name) {
+				return;
+			}
+		}
+		globalRequests.push({name: name, line: line, column: column});
 	}
 
 	public function location():Int {
@@ -227,6 +251,7 @@ class ProgramBuilder {
 					}
 			}
 		}
+		final globals = resolveGlobals();
 		return {
 			name: name,
 			file: file,
@@ -237,6 +262,7 @@ class ProgramBuilder {
 			notes: notes,
 			relocations: relocations,
 			externals: externals,
+			globals: globals,
 			labels: [
 				for (label in labelOrder)
 					{
@@ -298,6 +324,31 @@ class ProgramBuilder {
 		}
 		labels.set(entryName, {at: entry, line: startLine, column: 1});
 		labelOrder.unshift(entryName);
+	}
+
+	/**
+		公開の表をラベルの表で引く。入口名がラベルの表に入った後（`defineEntryName` の後）に呼ぶ。
+		定義していない名前はエラー。入口名はもとから公開しているので入れない（指すのは実行開始番地のまま）。
+	**/
+	function resolveGlobals():Array<GlobalAt> {
+		final result:Array<GlobalAt> = [];
+		for (request in globalRequests) {
+			if (request.name == name) {
+				continue;
+			}
+			final def = labels.get(request.name);
+			if (def == null) {
+				error(request.line, request.column, 'GLOBAL に書いたラベル ${request.name} は、このプログラムの中で定義していない');
+				continue;
+			}
+			result.push({
+				name: request.name,
+				at: def.at,
+				line: request.line,
+				column: request.column
+			});
+		}
+		return result;
 	}
 
 	function atOf(label:String):Int {

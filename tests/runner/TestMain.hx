@@ -22,6 +22,7 @@ class TestMain {
 			new CaslAssemblerTest(),
 			new CaslEncodingTest(),
 			new CaslLinkerTest(),
+			new CaslGlobalTest(),
 			new CaslImageTest(),
 			new CaslProgramTest()
 		]);

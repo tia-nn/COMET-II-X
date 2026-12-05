@@ -136,6 +136,8 @@ class Assembler {
 				dc(builder, st);
 			case "ORG":
 				org(builder, st);
+			case "GLOBAL":
+				global(builder, st);
 			case "IN" | "OUT":
 				builder.beginStatement(st, builder.location());
 				error(st.line, st.opColumn, '${st.op} は段階 5 まで使えない');
@@ -231,6 +233,30 @@ class Assembler {
 		// ORG に付けたラベルは、指定した番地を指す
 		builder.beginStatement(st, address);
 		builder.org(address, st);
+	}
+
+	/**
+		`GLOBAL ラベル[,ラベル]…`（CASL II/X 仕様 1.8 節）。ワードもコメントも残さず、位置の計数も進めない。
+		ラベルがあればエラーにするが、エラーのある文と同じく定義はする（参照する行のエラーが連鎖しないように）。
+	**/
+	function global(builder:ProgramBuilder, st:Statement):Void {
+		builder.beginStatement(st, builder.location());
+		if (st.label != null) {
+			error(st.line, st.labelColumn, "GLOBAL にラベルは書けない");
+		}
+		if (st.operands.length == 0) {
+			error(st.line, st.opColumn, "GLOBAL には公開するラベルを 1 つ以上書く");
+			return;
+		}
+		for (item in st.operands) {
+			switch (item.operand) {
+				case Label(name):
+					builder.requestGlobal(name, st.line, item.column);
+				case Invalid:
+				case _:
+					error(st.line, item.column, "GLOBAL のオペランドには、プログラムの中のラベルを書く");
+			}
+		}
 	}
 
 	/** `[ラベル] DC 定数[,定数]…`。ラベルのある行は最初のワードにコメントを付け、各定数の最初のワードを行の表に入れる。 **/

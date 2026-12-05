@@ -34,10 +34,10 @@ class Linker {
 	**/
 	public static function link(programs:Array<ProgramObject>, diagnostics:Diagnostics, checkPlacement:Bool):Array<LinkedProgram> {
 		final bases = placeAll(programs);
-		final entries = entryTable(programs, bases, diagnostics);
+		final publics = publicTable(programs, bases, diagnostics);
 		final linked:Array<LinkedProgram> = [];
 		for (i in 0...programs.length) {
-			linked.push(resolve(programs[i], bases[i], entries, diagnostics));
+			linked.push(resolve(programs[i], bases[i], publics, diagnostics));
 		}
 		if (checkPlacement) {
 			check(linked, diagnostics);
@@ -56,26 +56,36 @@ class Linker {
 		return bases;
 	}
 
-	/** 入口名 → 実行開始番地。同じ入口名が 2 つあればエラー（後に現れた `START` の行）。 **/
-	static function entryTable(programs:Array<ProgramObject>, bases:Array<Int>, diagnostics:Diagnostics):Map<String, Int> {
-		final entries = new Map<String, Int>();
+	/**
+		公開名 → 番地（CASL II/X 仕様 2.2 節）。入口名は実行開始番地、`GLOBAL` で公開したラベルはそのラベルの番地。
+		プログラムを並べた順に、プログラムの中では入口名、`globals` の順に入れる。
+		すでに同じ名前があれば、後から入れようとしたほうをエラーにする（どの組み合わせでも同じ）。
+	**/
+	static function publicTable(programs:Array<ProgramObject>, bases:Array<Int>, diagnostics:Diagnostics):Map<String, Int> {
+		final table = new Map<String, Int>();
 		for (i in 0...programs.length) {
 			final p = programs[i];
 			final name = p.name;
-			if (name == null) {
-				continue;
+			if (name != null) {
+				if (table.exists(name)) {
+					diagnostics.add(p.file, p.startLine, 1, '入口名 $name が、ほかのプログラムの公開名と重なっている');
+				} else {
+					table.set(name, bases[i] + p.entry);
+				}
 			}
-			if (entries.exists(name)) {
-				diagnostics.add(p.file, p.startLine, 1, '入口名 $name が、ほかのプログラムの入口名と重なっている');
-				continue;
+			for (g in p.globals) {
+				if (table.exists(g.name)) {
+					diagnostics.add(p.file, g.line, g.column, 'GLOBAL で公開したラベル ${g.name} が、ほかのプログラムの公開名と重なっている');
+				} else {
+					table.set(g.name, bases[i] + g.at);
+				}
 			}
-			entries.set(name, bases[i] + p.entry);
 		}
-		return entries;
+		return table;
 	}
 
-	/** 補正するワードに先頭の番地を足し、連係するワードを入口名の番地に置き換える。 **/
-	static function resolve(p:ProgramObject, base:Int, entries:Map<String, Int>, diagnostics:Diagnostics):LinkedProgram {
+	/** 補正するワードに先頭の番地を足し、連係するワードを公開名の番地に置き換える。 **/
+	static function resolve(p:ProgramObject, base:Int, publics:Map<String, Int>, diagnostics:Diagnostics):LinkedProgram {
 		final values = [for (w in p.words) w.value];
 		final indexAt = new Map<Int, Int>();
 		for (i in 0...p.words.length) {
@@ -91,9 +101,9 @@ class Linker {
 			set(at, v -> v + base);
 		}
 		for (ext in p.externals) {
-			final address = entries.get(ext.name);
+			final address = publics.get(ext.name);
 			if (address == null) {
-				diagnostics.add(p.file, ext.line, ext.column, 'ラベル ${ext.name} は、プログラムの中にも、どのプログラムの入口名にもない');
+				diagnostics.add(p.file, ext.line, ext.column, 'ラベル ${ext.name} は、プログラムの中にも、どのプログラムの公開名にもない');
 				continue;
 			}
 			final value:Int = address;
