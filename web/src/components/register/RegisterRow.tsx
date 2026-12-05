@@ -1,5 +1,5 @@
 import { twMerge } from "tailwind-merge";
-import { hexWord, signedDecimal } from "#/sim/format";
+import { hexWord, signedDecimal } from "#/viewModel/format";
 
 // レジスタのパネルの 1 行（PR、SP、GR0〜7）。名前と 16 進の値を出し、GR には符号付き 10 進を添える。
 // focused ならメインカラーの行（地 blue-50、値 blue-600）、changed なら値をアクセントカラー（orange-700）にする。

@@ -6,9 +6,7 @@ import { IMAGE_LINE_HEIGHT, ImageLine } from "#/components/image/ImageLine";
 import { hexFileName } from "#/editor/sourceMarks";
 import { useEditor } from "#/hooks/useEditor";
 import { useSim } from "#/hooks/useSim";
-import { inRange } from "#/sim/address";
-import { imageLineAddresses, imageLines, imageWordValue, lastLineOfAddress } from "#/sim/image";
-import { instructionWords } from "#/sim/instruction";
+import { imageIndex, imagePanelViewModel } from "#/viewModel/imagePanel";
 
 // イメージのパネル（画面のデザインの段階 3 の「イメージ（$readmemh）」）。
 // 見出しの下にファイルの欄を置き、開いたファイルの名前と「開く」を出す（docs/design/frontend.md 4.5 節）。
@@ -16,35 +14,27 @@ import { instructionWords } from "#/sim/instruction";
 // 押すとそのイメージを、ソースの名前の拡張子を .hex にした名前で SimActions.open に渡す。
 // 今のソースにエラーがあるとき、書き換えた後まだアセンブルし直していないときは押せない。
 // 開いたイメージの文字列を 1 行ずつ出し、行の左を押すとブレークポイントを置くか外す（docs/design/frontend.md 3.5 節）。
-// - 行の番地は WebTools.imageLineAddresses で決める（docs/design/simulator.md 2.1 節）。同じ番地の行が複数あれば、
-//   ブレークポイントの印と PR の強調はそのすべてに出る。
+// - 行ごとの強調（PR、ブレークポイント、今の値、上書き）は viewModel/imagePanel.ts で決める。
+//   行と番地（imageIndex）は、開いたイメージが変わったときだけ作り直す。
 // - 箱の高さを決めて縦にスクロールする。PR が変わってその行が見えている範囲から出たら、
 //   その行が上から 1/3 あたりに来るまでスクロールする（docs/design/frontend.md 4.5 節）。
-// - その番地を書く最後の行の値が今のメモリと違えば、行に今の値を添える。後の行に上書きされた行は薄くする（4.5 節）。
-//   比べるのは描くたびに、番地のある行の数だけ peekMemory で読む。
 // - まだ何も開いていなければ、案内の文を出す。
 // 値は SimContext の SimView から読み、開くとブレークポイントの切り替えは SimActions に渡す。中の行（ImageLine）は props で受け取る。
 
 export function ImagePanel() {
   const { view, actions } = useSim();
   const text = view.getImageText();
-  const PR = view.machine.getPR();
-  const prLength = instructionWords(view.machine.peekMemory(PR));
-  const breakpoints = view.getBreakpoints();
-  const loadError = view.getLoadError();
   const scroller = useRef<HTMLDivElement>(null);
   const editor = useEditor().view;
   const editorImage = editor.isBuildStale() ? null : editor.getBuild().image;
 
   // 行と番地は、開いたイメージが変わったときだけ作り直す
-  const lines = useMemo(() => (text === undefined ? [] : imageLines(text)), [text]);
-  const addresses = useMemo(() => (text === undefined ? [] : imageLineAddresses(text)), [text]);
-  const lastLine = useMemo(() => lastLineOfAddress(addresses), [addresses]);
-  const values = useMemo(() => lines.map(imageWordValue), [lines]);
+  const index = useMemo(() => imageIndex(text), [text]);
+  const vm = imagePanelViewModel(view, index);
   const toggle = useCallback((address: number) => actions.toggleBreakpoint(address), [actions]);
 
   // PR の 1 ワード目の行（最初のもの）が見えていなければ、上から 1/3 あたりに来るまでスクロールする
-  const prLine = addresses.indexOf(PR);
+  const prLine = vm.prLine;
   useLayoutEffect(() => {
     const box = scroller.current;
     if (box === null || prLine < 0) {
@@ -60,8 +50,8 @@ export function ImagePanel() {
     <Panel title="イメージ（$readmemh）" note="行の左をクリックでブレークポイント" headerClassName="flex-nowrap justify-between">
       <div className="border-b border-gray-200 px-3.5 py-2.5">
         <FileInput
-          fileName={loadError?.fileName ?? view.getFileName()}
-          invalid={loadError !== undefined}
+          fileName={vm.fileName}
+          invalid={vm.invalid}
           onSelect={(file) => {
             file.text().then(
               (text) => actions.open(file.name, text),
@@ -79,33 +69,15 @@ export function ImagePanel() {
           }}
         />
       </div>
-      {text === undefined ? (
+      {!vm.opened ? (
         <p className="m-0 px-3.5 py-3 text-sm text-gray-400">ファイルを開くと、ここに $readmemh の中身が出ます。</p>
       ) : (
         <div ref={scroller} className="max-h-120 overflow-auto py-1.5">
           {/* 長い行は折り返さず、横にスクロールする */}
           <div className="w-max min-w-full">
-            {lines.map((line, i) => {
-              const address = addresses[i] ?? -1;
-              const pr = address >= 0 && inRange(address, PR, prLength);
-              const overwritten = address >= 0 && lastLine.get(address) !== i;
-              const memory = address >= 0 && !overwritten ? view.machine.peekMemory(address) : undefined;
-              const current = memory !== undefined && memory !== values[i] ? memory : undefined;
-              return (
-                <ImageLine
-                  key={i}
-                  no={i + 1}
-                  text={line}
-                  address={address}
-                  pr={pr}
-                  prFirst={address === PR}
-                  breakpoint={address >= 0 && breakpoints.has(address)}
-                  current={current}
-                  overwritten={overwritten}
-                  onToggleBreakpoint={toggle}
-                />
-              );
-            })}
+            {vm.lines.map((line) => (
+              <ImageLine key={line.no} {...line} onToggleBreakpoint={toggle} />
+            ))}
           </div>
         </div>
       )}

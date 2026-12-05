@@ -1,136 +1,45 @@
-// 実行の制御（docs/design/frontend.md 2.1 節、2.3 節、3 章）。React に依存しない。
-// Machine、開いたイメージの文字列、ブレークポイント、トレースのリングバッファ、実行の状態を持ち、
-// 画面には SimView（読むもの）と SimActions（操作）として見せる。
+// 実行の制御（docs/design/frontend.md 3 章）。React に依存しない。
+// 画面には SimView（読むもの）と SimActions（操作）として見せる。型は sim/types.ts。
+// 中の部品:
+// - RunLoop: requestAnimationFrame のループと、1 フレームの予算（時間の計算）
+// - Stepper: ブレークポイントを見ながら、予算の分だけコアを進める
+// - TraceRecorder: トレースのリングバッファと、最新のステップの前のレジスタの値
+// ここに残すのは、開いたイメージ、ブレークポイント、制御の状態、購読と版の番号、例外の知らせ。
 
 import { type ImageFormatError, Machine } from "#/core/index";
-import { type FrameBudget, RunLoop, type Speed } from "#/sim/RunLoop";
-import { TraceBuffer, type TraceView } from "#/sim/TraceBuffer";
+import { type FrameBudget, RunLoop } from "#/sim/RunLoop";
+import { readMachineState, readRegisters } from "#/sim/readMachine";
+import { Stepper } from "#/sim/Stepper";
+import { TraceRecorder } from "#/sim/TraceRecorder";
+import type { ControlState, LoadError, MachineState, RegisterSnapshot, RunErrorListener, SimActions, SimView, Speed, TraceView } from "#/sim/types";
 
-export type { Speed } from "#/sim/RunLoop";
-export type { TraceView } from "#/sim/TraceBuffer";
-
-/** 制御の状態（3.3 節）。コアの停止（電源オフ、不正命令）とは別に持つ。 */
-export type ControlState = "paused" | "running" | "breakpoint";
-
-/** 画面が読む、コアの状態。Machine の getter と peekMemory だけ。 */
-export type MachineView = Pick<
-  Machine,
-  | "isHalted"
-  | "getHaltReason"
-  | "isWaiting"
-  | "getIrqRequests"
-  | "getExitCode"
-  | "getPR"
-  | "getGR"
-  | "getSP"
-  | "getFR"
-  | "getVTB"
-  | "getKSP"
-  | "getDSP"
-  | "peekMemory"
-  | "getInstructionCount"
->;
-
-/**
- * 最新のステップを実行する前のレジスタの値（frontend.md 3.8 節）。比べて強調するレジスタだけを入れる。
- * PR は命令ごとに変わり比べないので入れない。メモリも入れない（直前の書き込みはトレースの MW 欄から取る）。
- */
-export type RegisterSnapshot = {
-  /** GR0〜7。 */
-  gr: readonly number[];
-  sp: number;
-  fr: number;
-  vtb: number;
-  ksp: number;
-  dsp: number;
-};
-
-/** 開けなかったファイル（形式の誤り）。 */
-export type LoadError = {
-  fileName: string;
-  /** 1 から数えた誤りの行。 */
-  line: number;
-  message: string;
-};
-
-/** 画面が読むもの（2.1 節）。版の番号が変わったら読み直す。 */
-export interface SimView {
-  /** 状態が変わったら listener を呼ぶ。戻り値で購読を外す。 */
-  subscribe(listener: () => void): () => void;
-  /** 状態が変わるたびに 1 増える版の番号。 */
-  getVersion(): number;
-  readonly machine: MachineView;
-  getControlState(): ControlState;
-  getSpeed(): Speed;
-  /** 開いているファイルの名前。まだ開いていなければ undefined。 */
-  getFileName(): string | undefined;
-  /** 開いているイメージの文字列。まだ開いていなければ undefined。 */
-  getImageText(): string | undefined;
-  /** 直前に開けなかったファイル。次に開けたら消える。 */
-  getLoadError(): LoadError | undefined;
-  /** ブレークポイントの番地。 */
-  getBreakpoints(): ReadonlySet<number>;
-  getTrace(): TraceView;
-  /**
-   * 最新のステップ（トレースの最新の命令の行かトラップの行）を実行する直前のレジスタの値（3.8 節）。
-   * 実行中も、最後の 1 命令（かトラップ）の前の値。停止の行は飛ばす。
-   * 完了型（SVC）は命令の行とトラップの行で 1 つのステップとし、命令を実行する前の値と進入の後の値を比べる。
-   * CPU のリセットの後、命令の行かトラップの行をまだ 2 つ受けていなければ undefined（パネルは強調しない）。
-   */
-  getRegistersBeforeLatest(): RegisterSnapshot | undefined;
-}
-
-/** 画面からの操作（2.1 節）。 */
-export interface SimActions {
-  /** イメージを開く。形式の誤りなら、ほかの状態を変えずに getLoadError() に残す。 */
-  open(fileName: string, text: string): void;
-  /** メモリの読み直しの後に CPU のリセットを行う（3.4 節）。 */
-  reset(): void;
-  /** 1 命令を実行する。ブレークポイントは見ない。状態は一時停止中にする。 */
-  step(): void;
-  run(): void;
-  pause(): void;
-  setSpeed(speed: Speed): void;
-  /** 番地のブレークポイントを置くか外す。 */
-  toggleBreakpoint(address: number): void;
-}
-
-/** トレースのリングバッファの行の数（3.6 節）。 */
+/** トレースのリングバッファの行の数。 */
 const TRACE_CAPACITY = 10_000;
-/** 1 回の run() か、ブレークポイントを見ながらの step() の繰り返しで進める命令の数の上限。 */
-const CHUNK = 10_000;
-/** SVC（ベクタ 4。CPU 仕様 2.4 節）のトラップの行の頭。完了型で、命令の行の後に同じステップでこの行が来る。 */
-const SVC_TRAP = "TRAP V=04 ";
 /** 速さの初期値。 */
-const INITIAL_SPEED: Speed = "10";
+const INITIAL_SPEED: Speed = 5;
 
 function isImageFormatError(e: unknown): e is ImageFormatError {
   return e instanceof Error && typeof (e as { line?: unknown }).line === "number";
 }
 
-/** step() や run() が投げた想定外の例外を知らせる関数（3.2 節）。 */
-export type RunErrorHandler = (error: unknown) => void;
-
 export class SimController implements SimView, SimActions {
-  readonly machine = new Machine();
+  private readonly machine = new Machine();
   private readonly loop = new RunLoop((budget) => this.runFrame(budget), INITIAL_SPEED);
-  private readonly trace = new TraceBuffer(TRACE_CAPACITY);
+  private readonly stepper = new Stepper(this.machine);
+  private readonly recorder = new TraceRecorder(TRACE_CAPACITY, () => readRegisters(this.machine));
   private readonly listeners = new Set<() => void>();
+  private readonly errorListeners = new Set<RunErrorListener>();
   private version = 0;
+  /** getMachine() で返す値と、それを読んだときの版。版が変わったら読み直す。 */
+  private machineCache: { version: number; state: MachineState } | undefined;
   private controlState: ControlState = "paused";
   private fileName: string | undefined;
   private imageText: string | undefined;
   private loadError: LoadError | undefined;
   private breakpoints: ReadonlySet<number> = new Set();
-  /** 実行を始めた最初の 1 命令はブレークポイントを見ない（3.5 節）。 */
-  private skipBreakpoint = false;
   private active = false;
-  /** 最新の命令の行かトラップの行を出した時点と、その 1 つ前の行を出した時点のレジスタの値（3.8 節）。 */
-  private registersAtLatest: RegisterSnapshot | undefined;
-  private registersBeforeLatest: RegisterSnapshot | undefined;
 
-  /** @param onRunError 実行中の例外を知らせる。画面では alert を出す。省略すると console.error に出すだけ。 */
-  constructor(private readonly onRunError: RunErrorHandler = (e) => console.error(e)) {
+  constructor() {
     this.activate();
   }
 
@@ -143,13 +52,10 @@ export class SimController implements SimView, SimActions {
       return;
     }
     this.active = true;
-    this.machine.setTraceListener((line) => {
-      this.trace.push(line);
-      this.recordRegisters(line);
-    });
+    this.machine.setTraceListener(this.recorder.record);
   }
 
-  /** ループを止めてトレースのリスナーを外す（2.3 節）。App のアンマウントで呼ぶ。 */
+  /** ループを止めてトレースのリスナーを外す。App のアンマウントで呼ぶ。 */
   dispose(): void {
     if (!this.active) {
       return;
@@ -170,6 +76,17 @@ export class SimController implements SimView, SimActions {
   };
 
   readonly getVersion = (): number => this.version;
+
+  getMachine(): MachineState {
+    if (this.machineCache?.version !== this.version) {
+      this.machineCache = { version: this.version, state: readMachineState(this.machine) };
+    }
+    return this.machineCache.state;
+  }
+
+  peekMemory(address: number): number {
+    return this.machine.peekMemory(address);
+  }
 
   getControlState(): ControlState {
     return this.controlState;
@@ -196,11 +113,18 @@ export class SimController implements SimView, SimActions {
   }
 
   getTrace(): TraceView {
-    return this.trace;
+    return this.recorder.trace;
   }
 
   getRegistersBeforeLatest(): RegisterSnapshot | undefined {
-    return this.registersBeforeLatest;
+    return this.recorder.registersBefore;
+  }
+
+  onRunError(listener: RunErrorListener): () => void {
+    this.errorListeners.add(listener);
+    return () => {
+      this.errorListeners.delete(listener);
+    };
   }
 
   // ---- SimActions ----
@@ -228,7 +152,9 @@ export class SimController implements SimView, SimActions {
 
   reset(): void {
     this.stopLoop();
-    this.reloadMemory();
+    if (this.imageText !== undefined) {
+      this.machine.loadImage(this.imageText);
+    }
     this.resetCpu();
     this.notify();
   }
@@ -248,7 +174,7 @@ export class SimController implements SimView, SimActions {
       return;
     }
     this.controlState = "running";
-    this.skipBreakpoint = true;
+    this.stepper.start();
     this.loop.start();
     this.notify();
   }
@@ -285,53 +211,18 @@ export class SimController implements SimView, SimActions {
     this.controlState = "paused";
   }
 
-  /** CPU のリセット（3.4 節）。トレースも消す。 */
+  /** CPU のリセット。トレースと前の値の控えも消す（通し番号がリセットから数え直しになるため）。 */
   private resetCpu(): void {
     this.machine.reset();
-    this.trace.clear();
-    this.registersAtLatest = undefined;
-    this.registersBeforeLatest = undefined;
+    this.recorder.clear();
   }
 
-  /**
-   * 命令の行かトラップの行を受けたら、控えていた「最新の行の後の値」を「前の値」に移し、今の値を控える（3.8 節）。
-   * run(n) はまとめて実行するので、実行の前には読めないため。停止の行は飛ばす。
-   * 完了型（SVC）のトラップの行は、その命令の行と 1 つのステップなので、前の値は命令を実行する前のまま動かさない。
-   * ほかのトラップの行（フォールト、割り込み）は、それだけで 1 つのステップになる（割り込みはステップの頭で判定する。simulator.md 3.5 節）。
-   */
-  private recordRegisters(line: string): void {
-    if (!line.startsWith("#") && !line.startsWith("TRAP ")) {
-      return;
-    }
-    if (!line.startsWith(SVC_TRAP)) {
-      this.registersBeforeLatest = this.registersAtLatest;
-    }
-    this.registersAtLatest = this.readRegisters();
-  }
-
-  private readRegisters(): RegisterSnapshot {
-    const m = this.machine;
-    return {
-      gr: [m.getGR(0), m.getGR(1), m.getGR(2), m.getGR(3), m.getGR(4), m.getGR(5), m.getGR(6), m.getGR(7)],
-      sp: m.getSP(),
-      fr: m.getFR(),
-      vtb: m.getVTB(),
-      ksp: m.getKSP(),
-      dsp: m.getDSP(),
-    };
-  }
-
-  /** メモリの読み直し（3.4 節）。開いていなければ何もしない。 */
-  private reloadMemory(): void {
-    if (this.imageText !== undefined) {
-      this.machine.loadImage(this.imageText);
-    }
-  }
-
-  /** 想定外の例外。ループを止めて一時停止中にし、知らせる。 */
+  /** 想定外の例外。ループを止めて一時停止中にし、購読している関数に知らせる。 */
   private fail(e: unknown): void {
     this.stopLoop();
-    this.onRunError(e);
+    for (const listener of this.errorListeners) {
+      listener(e);
+    }
   }
 
   private notify(): void {
@@ -343,57 +234,18 @@ export class SimController implements SimView, SimActions {
 
   /** 1 フレーム分を実行する。続けるなら true。版は 1 フレームに 1 回だけ上げる。 */
   private runFrame(budget: FrameBudget): boolean {
-    let keepGoing: boolean;
+    let keepGoing = false;
     try {
-      keepGoing = this.advance(budget);
+      const result = this.stepper.advance(budget, this.breakpoints);
+      if (result === "continue") {
+        keepGoing = true;
+      } else {
+        this.controlState = result === "breakpoint" ? "breakpoint" : "paused";
+      }
     } catch (e) {
       this.fail(e);
-      keepGoing = false;
-    }
-    if (!keepGoing && this.controlState === "running") {
-      this.controlState = "paused";
     }
     this.notify();
     return keepGoing;
-  }
-
-  /** 予算の分だけ進める。止まったら（コアの停止、ブレークポイント）false。 */
-  private advance(budget: FrameBudget): boolean {
-    const limit = budget.kind === "count" ? budget.count : Infinity;
-    const deadline = budget.kind === "deadline" ? budget.deadline : Infinity;
-    let done = 0;
-    while (done < limit) {
-      if (this.machine.isHalted()) {
-        return false;
-      }
-      const chunk = Math.min(limit - done, CHUNK);
-      if (this.breakpoints.size === 0) {
-        const ran = this.machine.run(chunk);
-        if (ran > 0) {
-          this.skipBreakpoint = false;
-        }
-        done += ran;
-        if (this.machine.isHalted()) {
-          return false;
-        }
-      } else {
-        for (let i = 0; i < chunk; i++) {
-          // HLT で待っている間は、PR の命令を実行しないので見ない（3.5 節）
-          if (!this.skipBreakpoint && !this.machine.isWaiting() && this.breakpoints.has(this.machine.getPR())) {
-            this.controlState = "breakpoint";
-            return false;
-          }
-          this.skipBreakpoint = false;
-          if (!this.machine.step()) {
-            return false;
-          }
-          done++;
-        }
-      }
-      if (performance.now() >= deadline) {
-        break;
-      }
-    }
-    return true;
   }
 }

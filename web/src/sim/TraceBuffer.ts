@@ -1,13 +1,7 @@
 // トレースのリングバッファ（docs/design/frontend.md 3.6 節）。
 // コアから受け取った文字列のまま、最新の capacity 行を持つ。解析は表に見えている行だけを描画のときに行う。
 
-/** 画面が読むトレースの行。0 がいちばん古い行。 */
-export interface TraceView {
-  /** 持っている行の数（capacity 以下）。 */
-  readonly length: number;
-  /** i 番目（0 がいちばん古い）の行。範囲の外なら undefined。 */
-  at(i: number): string | undefined;
-}
+import type { TraceView } from "#/sim/types";
 
 export class TraceBuffer implements TraceView {
   private readonly lines: string[] = [];

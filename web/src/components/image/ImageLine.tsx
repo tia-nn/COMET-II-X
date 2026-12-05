@@ -1,7 +1,7 @@
 import { memo } from "react";
 import { twMerge } from "tailwind-merge";
-import { hexWord } from "#/sim/format";
-import { splitImageLine } from "#/sim/image";
+import { hexWord } from "#/viewModel/format";
+import { splitImageLine } from "#/viewModel/image";
 
 // イメージの 1 行（画面のデザインの段階 3 の「イメージ（$readmemh）」の行）。
 // 左から、ブレークポイントの印、行番号、番地、行の中身（先頭の値とコメント）。高さは 24px で揃える（IMAGE_LINE_HEIGHT）。

@@ -1,7 +1,8 @@
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
-import { DUMP_COLUMNS, DUMP_ROW_HEIGHT } from "#/components/memory/MemoryDump";
-import { inRange } from "#/sim/address";
-import { hexWord } from "#/sim/format";
+import { DUMP_ROW_HEIGHT } from "#/components/memory/MemoryDump";
+import { inRange } from "#/viewModel/address";
+import { hexWord } from "#/viewModel/format";
+import { DUMP_COLUMNS } from "#/viewModel/memoryPanel";
 
 // メモリのダンプのスクロールと番地の欄（docs/design/frontend.md 4.3 節、3.7 節）。MemoryPanel から使う。
 // - ダンプは 0000〜FFFF を縦にスクロールして見る。描くのは、見えている 8 行と前後の数行だけ。

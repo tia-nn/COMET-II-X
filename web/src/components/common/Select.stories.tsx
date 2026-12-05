@@ -6,22 +6,23 @@ import { Select } from "#/components/common/Select";
 // 画面のデザインの「コンポーネント集」の「入力と表示の欄」の選ぶ欄と、ヘッダーの「速さ」に合わせる。
 
 const speeds = [
+  { value: "1", label: "1 命令/秒" },
+  { value: "5", label: "5 命令/秒" },
   { value: "10", label: "10 命令/秒" },
-  { value: "1000", label: "1,000 命令/秒" },
   { value: "max", label: "最大" },
 ] as const;
 
 const meta = {
   title: "Common/Select",
   component: Select,
-  args: { label: "速さ", options: speeds, value: "1000", onChange: fn() },
+  args: { label: "速さ", options: speeds, value: "5", onChange: fn() },
 } satisfies Meta<typeof Select>;
 
 export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-// デザインと同じ: 1,000 命令/秒を選んでいる
+// 速さの初めの値（5 命令/秒）を選んでいる
 export const Speed: Story = {};
 
 // いちばん長い選択肢を選んでいるときと、短いときの幅の違い
@@ -32,7 +33,7 @@ export const Max: Story = {
 // 選ぶと値が変わる
 export const Interactive: Story = {
   render: (args) => {
-    const [value, setValue] = useState<string>("1000");
+    const [value, setValue] = useState<string>("5");
     return (
       <Select
         {...args}

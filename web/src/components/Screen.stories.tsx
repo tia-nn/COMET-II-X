@@ -17,7 +17,7 @@ const meta = {
   title: "Screen",
   parameters: { layout: "fullscreen" },
   args: {
-    state: { fileName: "add.mem", instructionCount: 5, speed: "1000" },
+    state: { fileName: "add.mem", instructionCount: 5, speed: 10 },
     editor: { fileName: TICK_FILE_NAME, source: TICK_SOURCE_WITH_ERRORS, build: TICK_BUILD_WITH_ERRORS, dirty: true },
   },
   render: ({ state, editor }) => (

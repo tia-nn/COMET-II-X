@@ -1,7 +1,7 @@
 // メモリのダンプのワードの強調（docs/design/frontend.md 4.3 節）。React に依存しない。
 // 強調の見た目の重なり方（どれが勝つか）は、ここでは決めない（components/memory/MemoryWord.tsx）。
 
-import { inRange } from "#/sim/address";
+import { inRange } from "#/viewModel/address";
 
 /** ベクタ表のワードの数（ベクタ 0〜15。CPU 仕様 2.4 節）。 */
 export const VECTOR_WORDS = 16;

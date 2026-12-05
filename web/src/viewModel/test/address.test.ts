@@ -1,6 +1,6 @@
-// 番地の計算（web/src/sim/address.ts のドキュメントコメント）。番地は 16 ビットで、FFFF の次は 0000 に回り込む。
+// 番地の計算（web/src/viewModel/address.ts のドキュメントコメント）。番地は 16 ビットで、FFFF の次は 0000 に回り込む。
 import { describe, expect, it } from "vitest";
-import { inRange } from "#/sim/address";
+import { inRange } from "#/viewModel/address";
 
 describe("inRange", () => {
   it("start から count ワードの中なら true", () => {

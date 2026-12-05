@@ -1,8 +1,7 @@
 // 実行のループ（docs/design/frontend.md 3.2 節）。requestAnimationFrame で 1 フレームごとに進める。
 // ここは時間の計算だけを受け持ち、命令の実行は渡された関数に任せる。
 
-/** 速さ。命令/秒か、最大。 */
-export type Speed = "10" | "1000" | "max";
+import type { Speed } from "#/sim/types";
 
 /** 1 フレームで実行する量。count は命令の数、deadline は performance.now() の時刻。 */
 export type FrameBudget = { kind: "count"; count: number } | { kind: "deadline"; deadline: number };
@@ -103,7 +102,7 @@ export class RunLoop {
       return { kind: "deadline", deadline: performance.now() + MAX_SPEED_FRAME_MS };
     }
     const elapsed = Math.min(Math.max(now - last, 0), MAX_ELAPSED_MS);
-    this.carry += (elapsed * Number(this.currentSpeed)) / 1000;
+    this.carry += (elapsed * this.currentSpeed) / 1000;
     const count = Math.floor(this.carry);
     this.carry -= count;
     return { kind: "count", count };

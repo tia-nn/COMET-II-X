@@ -1,6 +1,6 @@
 // ディスプレイ（CPU 仕様 5.3 節、docs/design/frontend.md 4.7 節）の文字を組み立てる。React に依存しない。
 
-import { jisX0201Char } from "#/sim/format";
+import { jisX0201Char } from "#/viewModel/format";
 
 /** ディスプレイの先頭の番地。 */
 export const DISPLAY_BASE = 0xe000;

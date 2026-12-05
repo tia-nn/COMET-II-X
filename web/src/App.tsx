@@ -8,12 +8,14 @@ import { SimController } from "#/sim/SimController";
 // 画面の土台。SimController を 1 つ作り、SimView と SimActions として Context で配る（docs/design/frontend.md 2.3 節）。
 // エディタのソースも同じく、EditorController を 1 つ作って EditorView と EditorActions として配る（5.3 節）。
 export function App() {
-  const [simController] = useState(() => new SimController(alertRunError));
+  const [simController] = useState(() => new SimController());
   // StrictMode はマウント、アンマウント、マウントを続けて行うので、マウントのたびに動かせる状態に戻す
   useEffect(() => {
     simController.activate();
     return () => simController.dispose();
   }, [simController]);
+  // 実行中の想定外の例外を知らせるのは画面の役目
+  useEffect(() => simController.onRunError(alertRunError), [simController]);
   const sim = useMemo<Sim>(() => ({ view: simController, actions: simController }), [simController]);
 
   const [editorController] = useState(() => new EditorController({ confirmDiscard: confirmDiscardInBrowser, download: downloadInBrowser }));
@@ -30,7 +32,7 @@ export function App() {
   );
 }
 
-// 実行中の想定外の例外（docs/design/frontend.md 3.2 節）。内容を console.error と alert で知らせるだけにする。
+// 実行中の想定外の例外。SimController がループを止めて一時停止中にした後に呼ばれる。内容を console.error と alert で知らせるだけにする。
 function alertRunError(e: unknown) {
   console.error(e);
   const message = e instanceof Error ? e.message : String(e);

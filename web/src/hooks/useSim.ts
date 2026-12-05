@@ -2,7 +2,7 @@
 // SimView と SimActions を Context で配り、版の番号を useSyncExternalStore で購読させる。
 
 import { createContext, useContext, useSyncExternalStore } from "react";
-import type { SimActions, SimView } from "#/sim/SimController";
+import type { SimActions, SimView } from "#/sim/types";
 
 export type Sim = { view: SimView; actions: SimActions };
 

@@ -5,9 +5,9 @@
 //   トラップの行は GR を出さないので、GR はその前の命令の行から引き継ぐ。
 // - React の key は、命令の行は通し番号から、トラップの行は直前の命令の行の通し番号と、その後のトラップの数から作る。
 
-import { disassemble } from "#/sim/instruction";
-import type { TraceView } from "#/sim/TraceBuffer";
-import { instructionMode, instructionUpdates, type Mode, nextState, parseTraceLine, stateBefore, trapMode, trapUpdates, vectorName } from "#/sim/trace";
+import type { TraceView } from "#/sim/types";
+import { disassemble } from "#/viewModel/instruction";
+import { instructionMode, instructionUpdates, type Mode, nextState, parseTraceLine, stateBefore, trapMode, trapUpdates, vectorName } from "#/viewModel/trace";
 
 /** 表の命令の行。 */
 export type TraceInstructionRow = {

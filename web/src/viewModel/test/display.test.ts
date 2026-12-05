@@ -1,6 +1,6 @@
 // ディスプレイの文字（docs/design/frontend.md 4.7 節、CPU 仕様 5.3 節）。
 import { describe, expect, it } from "vitest";
-import { columnRuler, DISPLAY_COLUMNS, DISPLAY_ROWS, displayAddress, displayLines } from "#/sim/display";
+import { columnRuler, DISPLAY_COLUMNS, DISPLAY_ROWS, displayAddress, displayLines } from "#/viewModel/display";
 
 function memory(entries: [number, number][]): (address: number) => number {
   const map = new Map(entries);

@@ -1,7 +1,7 @@
 // トレースの行の解析（docs/design/frontend.md 3.6 節、シミュレータ仕様 2 章）。React に依存しない。
 
-import { hex, hexWord } from "#/sim/format";
-import type { TraceView } from "#/sim/TraceBuffer";
+import type { TraceView } from "#/sim/types";
+import { hex, hexWord } from "#/viewModel/format";
 
 /** 命令の行（シミュレータ仕様 2.1 節）。 */
 export type InstructionLine = {

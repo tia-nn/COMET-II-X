@@ -8,7 +8,7 @@ const meta = {
   title: "Header/Toolbar",
   component: Toolbar,
   args: {
-    speed: "1000",
+    speed: 10,
     onSpeedChange: fn(),
     onReset: fn(),
     onStep: fn(),

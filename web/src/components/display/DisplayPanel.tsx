@@ -3,16 +3,16 @@ import { Checkbox } from "#/components/common/Checkbox";
 import { Panel } from "#/components/common/Panel";
 import { DisplayScreen } from "#/components/display/DisplayScreen";
 import { useSim } from "#/hooks/useSim";
-import { displayLines } from "#/sim/display";
+import { displayPanelViewModel } from "#/viewModel/displayPanel";
 
 // ディスプレイのパネル（画面のデザインの段階 3 の「ディスプレイ」。docs/design/frontend.md 4.7 節）。
-// useSim で SimView につなぎ、ディスプレイの領域を描くたびに peekMemory で読む（2,000 ワード）。
+// useSim で SimView につなぎ、表示する行は viewModel/displayPanel.ts で作る（描くたびにディスプレイの領域を読む）。
 // 「桁と行の目盛りを出す」は、このパネルの useState に持ち、保存しない。
 
 export function DisplayPanel() {
   const { view } = useSim();
   const [showRuler, setShowRuler] = useState(false);
-  const lines = displayLines((address) => view.machine.peekMemory(address));
+  const vm = displayPanelViewModel(view);
   return (
     <Panel
       title="ディスプレイ"
@@ -24,7 +24,7 @@ export function DisplayPanel() {
       }
     >
       <div className="overflow-x-auto p-3.5">
-        <DisplayScreen lines={lines} showRuler={showRuler} />
+        <DisplayScreen lines={vm.lines} showRuler={showRuler} />
       </div>
     </Panel>
   );

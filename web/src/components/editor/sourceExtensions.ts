@@ -26,7 +26,7 @@ import { createErrorIconElement } from "#/components/icon/ErrorIcon";
 import type { Casl2xResult } from "#/core/index";
 import { casl2xLanguage } from "#/editor/casl2xLanguage";
 import { columnToOffset, errorsByLine, lineAddresses, lineErrorMessage, termEnd } from "#/editor/sourceMarks";
-import { hexWord } from "#/sim/format";
+import { hexWord } from "#/viewModel/format";
 
 // ---- アセンブルの結果の印 ----
 

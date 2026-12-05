@@ -28,7 +28,7 @@ const meta = {
   title: "Header/Header",
   parameters: { layout: "fullscreen" },
   args: {
-    state: { fileName: "add.mem", instructionCount: 5, speed: "1000" },
+    state: { fileName: "add.mem", instructionCount: 5, speed: 10 },
     mode: "run",
     editor: { fileName: "tick.cas" },
   },
@@ -50,19 +50,19 @@ export const NoFile: Story = {
 };
 
 export const Running: Story = {
-  args: { state: { fileName: "add.mem", controlState: "running", instructionCount: 12480, speed: "1000" } },
+  args: { state: { fileName: "add.mem", controlState: "running", instructionCount: 12480, speed: 10 } },
 };
 
 export const Breakpoint: Story = {
-  args: { state: { fileName: "add.mem", controlState: "breakpoint", instructionCount: 9, speed: "1000" } },
+  args: { state: { fileName: "add.mem", controlState: "breakpoint", instructionCount: 9, speed: 10 } },
 };
 
 export const PowerOffSuccess: Story = {
-  args: { state: { fileName: "add.mem", haltReason: 1, exitCode: 0, instructionCount: 8, speed: "1000" } },
+  args: { state: { fileName: "add.mem", haltReason: 1, exitCode: 0, instructionCount: 8, speed: 10 } },
 };
 
 export const PowerOffFailure: Story = {
-  args: { state: { fileName: "add.mem", haltReason: 1, exitCode: 3, instructionCount: 41, speed: "1000" } },
+  args: { state: { fileName: "add.mem", haltReason: 1, exitCode: 3, instructionCount: 41, speed: 10 } },
 };
 
 // 開いた直後: 名前は untitled.cas
@@ -90,10 +90,10 @@ export const EditorLongName: Story = {
 
 // 段階 3: HLT で割り込みを待っている（実行中でも割り込み待ちと出す。frontend.md 4.1 節）
 export const Waiting: Story = {
-  args: { state: { fileName: "tick.hex", controlState: "running", waiting: true, instructionCount: 58, speed: "10" } },
+  args: { state: { fileName: "tick.hex", controlState: "running", waiting: true, instructionCount: 58, speed: 5 } },
 };
 
 // 段階 3: IF が 0 のまま HLT して止まった。ステップと実行は押せない
 export const Deadlock: Story = {
-  args: { state: { fileName: "tick.hex", haltReason: 2, waiting: true, instructionCount: 4, speed: "1000" } },
+  args: { state: { fileName: "tick.hex", haltReason: 2, waiting: true, instructionCount: 4, speed: 10 } },
 };

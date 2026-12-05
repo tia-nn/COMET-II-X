@@ -1,7 +1,7 @@
-// トレースの表の行（docs/design/frontend.md 3.6 節、4.6 節、web/src/sim/traceRows.ts のドキュメントコメント）。
+// トレースの表の行（docs/design/frontend.md 3.6 節、4.6 節、web/src/viewModel/traceRows.ts のドキュメントコメント）。
 import { describe, expect, it } from "vitest";
 import { TraceBuffer } from "#/sim/TraceBuffer";
-import { traceRows } from "#/sim/traceRows";
+import { traceRows } from "#/viewModel/traceRows";
 
 const GR = "0001,0002,0003,0004,0005,0006,0007,0008";
 const SVC = `#10 PR=0102 IW=F000,0001 GR=${GR} SP=E000 FR=10 MW=-`;

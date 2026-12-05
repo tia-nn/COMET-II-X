@@ -1,11 +1,11 @@
-import { columnRuler } from "#/sim/display";
+import { columnRuler } from "#/viewModel/display";
 
 // ディスプレイの画面（画面のデザインの段階 3 の「ディスプレイ」の中身）。80 桁 × 25 行の文字を、暗い地に出す。
 // 目盛りを出すときは、上に桁の目盛り 2 行、左に行の番号（00〜24）を薄い文字で添える（docs/design/frontend.md 4.7 節）。
 // 幅が足りなければ、使う側の箱で横にスクロールする。
 
 export type DisplayScreenProps = {
-  /** 表示する行（sim/display.ts の displayLines）。 */
+  /** 表示する行（viewModel/display.ts の displayLines）。 */
   lines: readonly string[];
   /** 桁と行の目盛りを出すか。 */
   showRuler?: boolean;

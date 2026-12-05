@@ -1,5 +1,5 @@
 import { twMerge } from "tailwind-merge";
-import { hexWord } from "#/sim/format";
+import { hexWord } from "#/viewModel/format";
 
 // メモリの 1 ワードの値（画面のデザインの「コンポーネント集」の「メモリのセル」）。
 // メモリのダンプとスタックで使う。強調は枠と地の 2 つに分ける（docs/design/frontend.md 4.3 節）。

@@ -1,15 +1,13 @@
 import { MemoryWord } from "#/components/memory/MemoryWord";
-import { hexWord, signedDecimal } from "#/sim/format";
+import { hexWord, signedDecimal } from "#/viewModel/format";
+import { STACK_WORDS } from "#/viewModel/memoryPanel";
 
 // スタック（画面のデザインの「値の一覧（スタック、装置レジスタ）」のスタック）。
 // SP から 8 ワードを、オフセット、番地、値、値の符号付き 10 進の 4 列で並べる。空かどうか、底、フレームは出さない（docs/design/frontend.md 4.4 節）。
-// SP の印（青の枠）は付けない（SP+0 がいつも SP のため）。どの番地を読み、どう強調するかは、使う側（MemoryPanel）が決めて words で渡す。
+// SP の印（青の枠）は付けない（SP+0 がいつも SP のため）。どの番地を読み、どう強調するかは、使う側（MemoryPanel）が viewModel/memoryPanel.ts で決めて words で渡す。
 
 /** スタックの 1 ワード。offset は SP からのオフセット。written は直前の書き込み。 */
 export type StackWord = { offset: number; address: number; value: number; written: boolean };
-
-/** SP から並べるワードの数。 */
-export const STACK_WORDS = 8;
 
 export type StackViewProps = {
   words: readonly StackWord[];

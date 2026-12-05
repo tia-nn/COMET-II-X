@@ -33,7 +33,7 @@ export const Default: Story = {};
 
 // デザインと同じ: add.mem を開いて 5 命令進めた一時停止中
 export const Paused: Story = {
-  args: { state: { fileName: "add.mem", instructionCount: 5, speed: "1000" } },
+  args: { state: { fileName: "add.mem", instructionCount: 5, speed: 10 } },
 };
 
 export const Running: Story = {
@@ -57,7 +57,7 @@ export const Interrupt: Story = {
       GR: [0, 0x000a, 0x0005, 0, 0, 0, 0, 0],
       instructionCount: 58,
       before: { sp: 0xe000, fr: 0x08 },
-      speed: "1000",
+      speed: 10,
       memory: new Map<number, number>([
         [0x0008, 0x0050],
         [0x0024, 0xa100],
@@ -86,6 +86,6 @@ export const EditorAssembled: Story = {
 
 // 狭い画面: パネルが折り返して縦に並ぶ
 export const Narrow: Story = {
-  args: { state: { fileName: "add.mem", instructionCount: 5, speed: "1000" } },
+  args: { state: { fileName: "add.mem", instructionCount: 5, speed: 10 } },
   globals: { viewport: { value: "mobile2" } },
 };

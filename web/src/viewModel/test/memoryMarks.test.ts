@@ -1,6 +1,6 @@
-// メモリのダンプのワードの強調（docs/design/frontend.md 4.3 節、web/src/sim/memoryMarks.ts のドキュメントコメント）。
+// メモリのダンプのワードの強調（docs/design/frontend.md 4.3 節、web/src/viewModel/memoryMarks.ts のドキュメントコメント）。
 import { describe, expect, it } from "vitest";
-import { type MemoryMarkSource, memoryMarks } from "#/sim/memoryMarks";
+import { type MemoryMarkSource, memoryMarks } from "#/viewModel/memoryMarks";
 
 /** PR = 0010（2 ワード命令）、SP = E000、VTB = 0000、追っていない、書き込みなし。 */
 const BASE: MemoryMarkSource = { pr: 0x0010, prWords: 2, sp: 0xe000, vtb: 0x0000, focused: undefined, written: new Set() };
