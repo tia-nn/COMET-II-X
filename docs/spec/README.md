@@ -8,7 +8,7 @@ COMET II を OS 学習向けに拡張したシステム COMET II/X（名前は�
 
 | 文書 | 置き場所 | 内容 |
 |---|---|---|
-| 全体の仕様 | [overview/](overview/) | 前提、IPA 仕様の要約、段階ごとに決めること |
+| 全体の仕様 | [overview/](overview/) | 前提、IPA 仕様の要約、段階ごとに決めること、将来の展望 |
 | CPU 仕様 | [cpu/](cpu/) | COMET II/X Core。トラップ、特権、仮想メモリ、周辺機器、命令 |
 | シミュレータ仕様 | [sim/](sim/) | シミュレータの言語とターゲット、テストプログラム、トレース |
 | カーネル仕様 | [kernel/](kernel/) | カーネル（COS）。前提、ハンドラ、保存フレームとプロセス切り替え、ユーザープログラムの起動と終了 |
@@ -21,6 +21,7 @@ COMET II を OS 学習向けに拡張したシステム COMET II/X（名前は�
 | 全体の仕様 | 1 | [overview/1-about.md](overview/1-about.md) | 前提。到達目標と段階の計画、IPA 仕様との互換、名前 |
 | | 2 | [overview/2-ipa.md](overview/2-ipa.md) | IPA の COMET II / CASL II 仕様の要約。COMET II、CASL II、プログラムの実行（OS の役割）、参考資料、COMET II/X との関係 |
 | | 3 | [overview/3-stages.md](overview/3-stages.md) | 段階ごとに決めること（仮置きの確認と未決事項） |
+| | 4 | [overview/4-future.md](overview/4-future.md) | 将来の展望。段階の計画の外で、いずれ扱いたい概念 |
 | CPU 仕様 | 1 | [cpu/1-about.md](cpu/1-about.md) | 前提。設計の手本、実装の前提 |
 | | 2 | [cpu/2-trap.md](cpu/2-trap.md) | トラップ。FR の拡張、制御レジスタ、ベクタ番号、進入、`IRET`、割り込み、`SVC`、ダブルフォルト、追加命令 |
 | | 3 | [cpu/3-privilege.md](cpu/3-privilege.md) | 特権。モード、特権命令、制御レジスタの読み書き、スタック上のデータの読み方、保護されないもの |
