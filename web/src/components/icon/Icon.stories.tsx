@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ComponentType } from "react";
 import { twMerge } from "tailwind-merge";
+import { DownloadIcon } from "#/components/icon/DownloadIcon";
 import { EditorScreenIcon } from "#/components/icon/EditorScreenIcon";
 import { ErrorIcon } from "#/components/icon/ErrorIcon";
 import { FileIcon } from "#/components/icon/FileIcon";
@@ -30,6 +31,7 @@ const icons: { name: string; Component: ComponentType<IconProps> }[] = [
   { name: "NewFileIcon", Component: NewFileIcon },
   { name: "SaveIcon", Component: SaveIcon },
   { name: "LoadFromEditorIcon", Component: LoadFromEditorIcon },
+  { name: "DownloadIcon", Component: DownloadIcon },
 ];
 
 const meta = {

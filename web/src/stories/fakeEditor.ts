@@ -41,6 +41,8 @@ export function fakeEditor(state: FakeEditorState = {}): Editor {
       open: fn(),
       save: fn(),
       setSource: fn(),
+      downloadImage: fn(),
+      rename: fn(),
     },
   };
 }

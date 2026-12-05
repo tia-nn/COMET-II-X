@@ -1,6 +1,6 @@
 // story から使う、画面のデザインの段階 4a の tick.cas（タイマーで 1 文字ずつ画面に出す）。
 // エラーのある版（8 行の #A、22 行の ld）と、エラーのない版のソースと、作り物のアセンブルの結果を作る。
-// 結果は、デザインの番地と、行の表の決まり（docs/design/casl2x.md 4.3 節）に合わせて手で作る。アセンブラは動かさない。
+// 結果は、デザインの番地と、ラベルの表と行の表の決まり（docs/design/casl2x.md 4.2 節、4.3 節）に合わせて手で作る。アセンブラは動かさない。
 // 本筋のコードからは import しない。
 
 import type { Casl2xResult } from "#/core/index";
@@ -82,7 +82,13 @@ export const TICK_BUILD_WITH_ERRORS: Casl2xResult = {
 export const TICK_BUILD: Casl2xResult = (() => {
   const image = [`// ${TICK_FILE_NAME} をアセンブルした`, "@0000"];
   const lines: Casl2xResult["lines"] = [];
+  // ラベルの表（docs/design/casl2x.md 4.2 節）: 入口名は START の行で、番地は実行開始番地（BOOT の 0010）
+  const labels: Casl2xResult["labels"] = [{ program: "TICK", name: "TICK", address: 0x0010, file: TICK_FILE_NAME, line: 2 }];
   defs(false).forEach((d, i) => {
+    const label = d.parts[0];
+    if (d.address !== undefined && label !== "" && !label.startsWith(";")) {
+      labels.push({ program: "TICK", name: label, address: d.address, file: TICK_FILE_NAME, line: i + 1 });
+    }
     if (d.org !== undefined) image.push("@" + hex4(d.org));
     if (d.words === undefined || d.address === undefined) return;
     const address = d.address;
@@ -93,7 +99,7 @@ export const TICK_BUILD: Casl2xResult = (() => {
   });
   return {
     image: image.join("\n") + "\n",
-    labels: [],
+    labels: labels.sort((a, b) => a.address - b.address),
     lines: lines.sort((a, b) => a.address - b.address),
     errors: [],
   };

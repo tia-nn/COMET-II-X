@@ -27,6 +27,16 @@ export const LongName: Story = {
   args: { fileName: "interrupt-timer-and-display.cas", dirty: true },
 };
 
+// 名前を書き換えられる（エディタの画面のヘッダー）: 押すと入力欄。Enter かフォーカスを外すと onRename、Esc で元に戻す
+export const Renamable: Story = {
+  args: { onRename: fn() },
+};
+
+// 書き換えられる、長い名前と未保存の印
+export const RenamableLongName: Story = {
+  args: { onRename: fn(), fileName: "interrupt-timer-and-display.cas", dirty: true },
+};
+
 // まだ名前がない
 export const NoFile: Story = {
   args: { fileName: undefined },

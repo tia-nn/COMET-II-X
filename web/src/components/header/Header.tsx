@@ -56,6 +56,7 @@ function EditorControls() {
         onNew={() => actions.newFile()}
         onOpen={(file) => openSourceFile(file, actions)}
         onSave={() => actions.save()}
+        onRename={(name) => actions.rename(name)}
         accept=".cas"
       />
     </div>

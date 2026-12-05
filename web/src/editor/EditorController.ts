@@ -6,6 +6,7 @@
 // 今のソースを Casl2x.build でアセンブルし直し、結果を持つ。前に成功した結果は残さない。
 
 import { Casl2x, type Casl2xResult } from "#/core/index";
+import { hexFileName } from "#/editor/sourceMarks";
 
 /** 「新規」のあとのファイルの名前。開いたときも、この名前の空のソースから始める。 */
 export const UNTITLED_FILE_NAME = "untitled.cas";
@@ -42,6 +43,16 @@ export interface EditorActions {
   save(): void;
   /** エディタで書き換えたソース。中身が変わったら、保存していない変更があることにする。 */
   setSource(source: string): void;
+  /**
+   * 今の結果のイメージを、ソースの名前の拡張子を .hex にした名前でダウンロードさせる（docs/design/frontend.md 5.7 節）。
+   * エラーがあるとき、書き換えた後まだアセンブルし直していないときは何もしない。保存していない変更の印は変えない。
+   */
+  downloadImage(): void;
+  /**
+   * ファイルの名前を変える（docs/design/frontend.md 5.3 節）。前後の空白を落とし、拡張子がなければ .cas を足す。
+   * 空なら何もしない。変えたら今のソースをすぐにアセンブルし直す。保存していない変更の印は変えない。
+   */
+  rename(fileName: string): void;
 }
 
 export type EditorDeps = {
@@ -110,6 +121,21 @@ export class EditorController implements EditorView, EditorActions {
     }
   }
 
+  downloadImage(): void {
+    const image = this.build.image;
+    if (image === null || this.isBuildStale()) return;
+    this.deps.download(hexFileName(this.fileName), image);
+  }
+
+  rename(fileName: string): void {
+    const name = normalizeFileName(fileName);
+    if (name === undefined || name === this.fileName) return;
+    this.fileName = name;
+    this.cancelAssemble();
+    this.build = this.assemble();
+    this.notify();
+  }
+
   setSource(source: string): void {
     if (source === this.source) return;
     this.source = source;
@@ -157,6 +183,16 @@ export class EditorController implements EditorView, EditorActions {
       listener();
     }
   }
+}
+
+/**
+ * 入力されたファイルの名前を直す。前後の空白を落とし、拡張子がなければ（2 文字目より後に . がなければ）.cas を足す。
+ * 空なら undefined。
+ */
+export function normalizeFileName(input: string): string | undefined {
+  const name = input.trim();
+  if (name === "") return undefined;
+  return name.lastIndexOf(".") > 0 ? name : `${name}.cas`;
 }
 
 /** ブラウザで使う確認の窓。 */
