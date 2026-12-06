@@ -141,7 +141,7 @@ class Assembler {
 			case "IN" | "OUT":
 				builder.beginStatement(st, builder.location());
 				error(st.line, st.opColumn, '${st.op} は段階 5 まで使えない');
-			case op if (Macro.isMacro(op)):
+			case op if (casl2x.asm.Macro.isMacro(op)):
 				expandMacro(builder, st);
 			case op:
 				final defs = InstructionTable.lookup(op);
@@ -150,21 +150,24 @@ class Assembler {
 					error(st.line, st.opColumn, '命令コード $op が分からない');
 					return;
 				}
-				instruction(builder, st, Encoder.encode(st, defs, reporter(st)), st.source);
+				instruction(builder, st, Encoder.encode(st, defs, reporter(st)), StatementKind.Instruction, st.source);
 		}
 	}
 
-	/** 機械語命令を置く。第 1 ワードにはコメントを付け、行の表に入れる。 **/
-	function instruction(builder:ProgramBuilder, st:Statement, encoded:Encoded, comment:String):Void {
+	/**
+		機械語命令を置き、第 1 ワードの番地で記録を積む。エラーのある命令は、ワードも記録も残さない。
+		@param kind `Instruction` か `Expansion`
+		@param text 記録に入れる文字列。`Instruction` は元の行、`Expansion` は展開した命令
+	**/
+	function instruction(builder:ProgramBuilder, st:Statement, encoded:Encoded, kind:StatementKind, text:String):Void {
 		if (!encoded.ok) {
 			builder.skip(encoded.length);
 			return;
 		}
+		builder.record(kind, st.line, builder.location(), text);
 		final specs:Array<WordSpec> = [
 			{
 				value: encoded.first,
-				comment: comment,
-				listed: true,
 				fixup: null,
 				column: st.opColumn
 			}
@@ -172,7 +175,7 @@ class Assembler {
 		final adr = encoded.adr;
 		if (adr != null) {
 			specs.push(switch (adr) {
-				case Fixed(value): word(value, null, false, encoded.adrColumn);
+				case Fixed(value): word(value, encoded.adrColumn);
 				case LabelRef(name): fixup(ToLabel(name), encoded.adrColumn);
 				case LiteralRef(inner, text): fixup(ToLiteral(builder.addLiteral(inner, text, st.line, encoded.adrColumn)), encoded.adrColumn);
 			});
@@ -180,17 +183,17 @@ class Assembler {
 		builder.place(st.line, st.opColumn, specs);
 	}
 
-	/** マクロは、元の行を 1 行のコメントにし、展開した命令を 1 つずつ同じ処理に通す（3.5 節）。 **/
+	/** マクロは、元の行で `Macro` の記録を積み、展開した命令を 1 つずつ同じ処理に通す（3.5 節）。 **/
 	function expandMacro(builder:ProgramBuilder, st:Statement):Void {
 		builder.beginStatement(st, builder.location());
-		builder.note(st.source, false);
-		for (expanded in Macro.expand(st, reporter(st))) {
+		builder.record(StatementKind.Macro, st.line, builder.location(), st.source);
+		for (expanded in casl2x.asm.Macro.expand(st, reporter(st))) {
 			final inner = expanded.statement;
 			final innerDefs = InstructionTable.lookup(inner.op);
 			if (innerDefs == null) {
 				throw 'macro expanded to an unknown instruction ${inner.op}';
 			}
-			instruction(builder, inner, Encoder.encode(inner, innerDefs, reporter(inner)), expanded.text);
+			instruction(builder, inner, Encoder.encode(inner, innerDefs, reporter(inner)), StatementKind.Expansion(st.op), expanded.text);
 		}
 	}
 
@@ -259,37 +262,35 @@ class Assembler {
 		}
 	}
 
-	/** `[ラベル] DC 定数[,定数]…`。ラベルのある行は最初のワードにコメントを付け、各定数の最初のワードを行の表に入れる。 **/
+	/** `[ラベル] DC 定数[,定数]…`。各定数の最初のワードの番地を持たせて、`Dc` の記録を積む。 **/
 	function dc(builder:ProgramBuilder, st:Statement):Void {
 		builder.beginStatement(st, builder.location());
 		if (st.operands.length == 0) {
 			error(st.line, st.opColumn, "DC には定数を 1 つ以上書く");
 			return;
 		}
+		final at = builder.location();
 		final specs:Array<WordSpec> = [];
+		final constants:Array<Int> = [];
 		final report = reporter(st);
 		for (item in st.operands) {
 			final constant:Array<WordSpec> = switch (item.operand) {
 				case Label(name): [fixup(ToLabel(name), item.column)];
 				case Dec(_, _) | Hex(_) | Str(_):
-					ProgramBuilder.constantWords(item.operand, item.column, report).map(value -> word(value, null, false, item.column));
+					ProgramBuilder.constantWords(item.operand, item.column, report).map(value -> word(value, item.column));
 				case Invalid: [];
 				case Gr(_) | Literal(_, _):
 					error(st.line, item.column, "DC の定数は、10 進定数、16 進定数、文字定数、ラベルのどれか");
 					[];
 			}
-			for (i in 0...constant.length) {
-				final spec = constant[i];
-				final first = specs.length == 0 && st.label != null;
-				specs.push({
-					value: spec.value,
-					comment: first ? st.source : null,
-					listed: i == 0,
-					fixup: spec.fixup,
-					column: spec.column
-				});
+			if (constant.length > 0) {
+				constants.push(at + specs.length);
+			}
+			for (spec in constant) {
+				specs.push(spec);
 			}
 		}
+		builder.record(StatementKind.Dc(constants), st.line, at, st.source);
 		builder.place(st.line, st.opColumn, specs);
 	}
 
@@ -311,11 +312,9 @@ class Assembler {
 		diagnostics.add(file, line, column, message);
 	}
 
-	static function word(value:Int, comment:Null<String>, listed:Bool, column:Int):WordSpec {
+	static function word(value:Int, column:Int):WordSpec {
 		return {
 			value: value,
-			comment: comment,
-			listed: listed,
 			fixup: null,
 			column: column
 		};
@@ -324,8 +323,6 @@ class Assembler {
 	static function fixup(target:FixupTarget, column:Int):WordSpec {
 		return {
 			value: 0,
-			comment: null,
-			listed: false,
 			fixup: target,
 			column: column
 		};

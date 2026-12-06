@@ -68,7 +68,7 @@ class Linker {
 			final name = p.name;
 			if (name != null) {
 				if (table.exists(name)) {
-					diagnostics.add(p.file, p.startLine, 1, '入口名 $name が、ほかのプログラムの公開名と重なっている');
+					diagnostics.add(p.file, startLine(p), 1, '入口名 $name が、ほかのプログラムの公開名と重なっている');
 				} else {
 					table.set(name, bases[i] + p.entry);
 				}
@@ -122,15 +122,20 @@ class Linker {
 		if (linked.length > 0) {
 			final first = linked[0];
 			if (first.entry != RESET_PR) {
-				diagnostics.add(first.object.file, first.object.startLine, 0, '最初のプログラムの実行開始番地が ${hex(first.entry)} になっている（${hex(RESET_PR)} にする）');
+				diagnostics.add(first.object.file, startLine(first.object), 0, '最初のプログラムの実行開始番地が ${hex(first.entry)} になっている（${hex(RESET_PR)} にする）');
 			}
 		}
 		for (p in linked) {
 			if (p.base + p.object.size > DEVICE_AREA) {
-				diagnostics.add(p.object.file, p.object.startLine, 0,
+				diagnostics.add(p.object.file, startLine(p.object), 0,
 					'プログラム ${p.object.name} が装置の領域（${hex(DEVICE_AREA)} 以降）にかかる（${hex(p.base)}〜${hex(p.base + p.object.size - 1)}）');
 			}
 		}
+	}
+
+	/** `START` の行。`statements` の先頭は必ず `Start`（CASL II/X 仕様 3.3 節）。 **/
+	public static function startLine(p:ProgramObject):Int {
+		return p.statements[0].line;
 	}
 
 	static function hex(value:Int):String {

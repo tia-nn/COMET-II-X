@@ -5,6 +5,7 @@ import casl2x.ProgramObject;
 import casl2x.syntax.CharCode;
 import casl2x.syntax.Parser;
 import casl2x.syntax.Statement;
+import haxe.ds.ArraySort;
 
 /** 番地の入るワードに、後から入れるもの。 **/
 enum FixupTarget {
@@ -15,8 +16,6 @@ enum FixupTarget {
 /** `place` に渡すワード 1 つ。 **/
 typedef WordSpec = {
 	final value:Int;
-	final comment:Null<String>;
-	final listed:Bool;
 
 	/** 番地を後埋めするなら、その中身。`value` は使わない。 **/
 	final fixup:Null<FixupTarget>;
@@ -79,7 +78,11 @@ class ProgramBuilder {
 	final occupied:Array<Interval>;
 
 	final words:Array<PlacedWord>;
-	final notes:Array<Note>;
+	final spaces:Array<Space>;
+
+	/** 文の記録。処理した順に積む（CASL II/X 仕様 3.3 節、3.4 節）。 **/
+	final statements:Array<StatementAt>;
+
 	final labels:Map<String, LabelDef>;
 	final labelOrder:Array<String>;
 
@@ -108,7 +111,15 @@ class ProgramBuilder {
 		counter = 0;
 		occupied = [];
 		words = [];
-		notes = [{at: 0, text: start.source, withAddress: true}];
+		spaces = [];
+		statements = [
+			{
+				kind: StatementKind.Start,
+				line: start.line,
+				at: 0,
+				text: start.source
+			}
+		];
 		labels = new Map();
 		labelOrder = [];
 		literals = [];
@@ -176,18 +187,16 @@ class ProgramBuilder {
 			}
 			words.push({
 				at: start + i,
-				value: fixup != null ? 0 : spec.value & 0xFFFF,
-				line: line,
-				comment: spec.comment,
-				listed: spec.listed
+				value: fixup != null ? 0 : spec.value & 0xFFFF
 			});
 		}
 		counter = start + specs.length;
 	}
 
-	/** `DS`。ワードを置かずに番地を占める。 **/
+	/** `DS`。ワードを置かずに番地を占める。`DS 0` も領域と記録を残す。 **/
 	public function reserve(count:Int, st:Statement):Void {
-		note(st.source, true);
+		spaces.push({at: counter, size: count});
+		record(StatementKind.Ds, st.line, counter, st.source);
 		occupy(counter, count, st.line, st.opColumn);
 		counter += count;
 	}
@@ -195,7 +204,7 @@ class ProgramBuilder {
 	/** `ORG`。番地は呼ぶ側で確かめておく（0〜65535）。 **/
 	public function org(address:Int, st:Statement):Void {
 		counter = address;
-		note(st.source, true);
+		record(StatementKind.Org, st.line, address, st.source);
 	}
 
 	/** エラーのある文の長さだけ、ワードを置かずに位置の計数を進める。 **/
@@ -203,9 +212,14 @@ class ProgramBuilder {
 		counter += length;
 	}
 
-	/** 今の番地に、ワードに付かない 1 行のコメントを置く。 **/
-	public function note(text:String, withAddress:Bool):Void {
-		notes.push({at: counter, text: text, withAddress: withAddress});
+	/** 文の記録を積む（CASL II/X 仕様 3.3 節）。 **/
+	public function record(kind:StatementKind, line:Int, at:Int, text:String):Void {
+		statements.push({
+			kind: kind,
+			line: line,
+			at: at,
+			text: text
+		});
 	}
 
 	/**
@@ -252,25 +266,24 @@ class ProgramBuilder {
 			}
 		}
 		final globals = resolveGlobals();
+		final labelList = labelsByAddress();
+		// 同じソースから同じものを出すよう、words と statements と globals のほかは番地の順にする（CASL II/X 仕様 3.4 節）。
+		// ArraySort は安定なので、同じ番地なら現れた順のまま
+		ArraySort.sort(spaces, (a, b) -> a.at - b.at);
+		ArraySort.sort(relocations, (a, b) -> a - b);
+		ArraySort.sort(externals, (a, b) -> a.at - b.at);
 		return {
 			name: name,
 			file: file,
-			startLine: startLine,
 			entry: entry,
 			size: size(),
 			words: words,
-			notes: notes,
+			spaces: spaces,
+			statements: statements,
 			relocations: relocations,
 			externals: externals,
 			globals: globals,
-			labels: [
-				for (label in labelOrder)
-					{
-						name: label,
-						at: atOf(label),
-						line: lineOf(label)
-					}
-			]
+			labels: labelList
 		};
 	}
 
@@ -279,12 +292,11 @@ class ProgramBuilder {
 		final result:Array<Int> = [];
 		for (literal in literals) {
 			result.push(counter);
+			record(StatementKind.Literal, literal.line, counter, literal.text);
 			place(literal.line, literal.column, [
-				for (i in 0...literal.words.length)
+				for (value in literal.words)
 					{
-						value: literal.words[i],
-						comment: i == 0 ? literal.text : null,
-						listed: false,
+						value: value,
 						fixup: null,
 						column: literal.column
 					}
@@ -348,6 +360,20 @@ class ProgramBuilder {
 				column: request.column
 			});
 		}
+		return result;
+	}
+
+	/** 全ラベル。番地の順で、同じ番地なら定義した順（入口名が先）。 **/
+	function labelsByAddress():Array<LabelAt> {
+		final result:Array<LabelAt> = [
+			for (label in labelOrder)
+				{
+					name: label,
+					at: atOf(label),
+					line: lineOf(label)
+				}
+		];
+		ArraySort.sort(result, (a, b) -> a.at - b.at);
 		return result;
 	}
 

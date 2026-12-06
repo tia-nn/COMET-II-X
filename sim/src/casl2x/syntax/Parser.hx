@@ -30,7 +30,7 @@ class Parser {
 		if (cps.length > 0 && cps[cps.length - 1] == 0x0D) {
 			cps.pop();
 		}
-		final source = sourceText(cps);
+		final source = slice(cps, 0, cps.length);
 
 		var i = 0;
 		var label:Null<String> = null;
@@ -302,19 +302,6 @@ class Parser {
 			i++;
 		}
 		return i;
-	}
-
-	/** タブを間隔 1 つにし、行末の空白を落とす（CASL II/X 仕様 2.3 節）。 **/
-	static function sourceText(cps:Array<Int>):String {
-		var end = cps.length;
-		while (end > 0 && isBlank(cps[end - 1])) {
-			end--;
-		}
-		final buf = new StringBuf();
-		for (i in 0...end) {
-			buf.addChar(cps[i] == TAB ? SPACE : cps[i]);
-		}
-		return buf.toString();
 	}
 
 	static function slice(cps:Array<Int>, start:Int, end:Int):String {

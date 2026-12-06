@@ -11,31 +11,34 @@ typedef ProgramObject = {
 	/** エラーの報告と区切りの行用。 **/
 	final file:String;
 
-	/** `START` の行（区切りの行と、リンクのエラーの行）。 **/
-	final startLine:Int;
-
 	/** 実行開始番地（相対）。 **/
 	final entry:Int;
 
 	/** 占めた番地の一番後ろ + 1（CASL II/X 仕様 1.5 節）。 **/
 	final size:Int;
 
-	/** 置いたワード。相対番地の順とは限らない（`ORG`）。 **/
+	/** 置いたワード。置いた順で、相対番地の順とは限らない（`ORG`）。 **/
 	final words:Array<PlacedWord>;
 
-	/** ワードに付かない 1 行のコメント。 **/
-	final notes:Array<Note>;
+	/** `DS` で確保した領域。`DS 0` も入れる。番地の順。 **/
+	final spaces:Array<Space>;
 
-	/** 補正するワード（プログラムの先頭の番地を足す）の相対番地。 **/
+	/**
+		文の記録（CASL II/X 仕様 3.3 節）。処理した順で、並びに意味がある（CASL II/X 仕様 3.4 節）。
+		先頭は必ず `Start` で、その `line` が `START` の行（区切りの行と、リンクのエラーの行）。
+	**/
+	final statements:Array<StatementAt>;
+
+	/** 補正するワード（プログラムの先頭の番地を足す）の相対番地。番地の順。 **/
 	final relocations:Array<Int>;
 
-	/** 連係するワード（ほかのプログラムの公開名の番地に置き換える）。 **/
+	/** 連係するワード（ほかのプログラムの公開名の番地に置き換える）。番地の順（同じ番地なら現れた順）。 **/
 	final externals:Array<External>;
 
 	/** `GLOBAL` で公開したラベル（CASL II/X 仕様 1.8 節）。入口名は入れない。`GLOBAL` に書いた順。 **/
 	final globals:Array<GlobalAt>;
 
-	/** ラベルの表。入口名も、実行開始番地で入れる。 **/
+	/** プログラムの中の全ラベル。入口名も、実行開始番地で入れる。番地の順（同じ番地なら定義した順。入口名が先）。 **/
 	final labels:Array<LabelAt>;
 }
 
@@ -43,28 +46,47 @@ typedef PlacedWord = {
 	/** 相対番地。 **/
 	final at:Int;
 
-	/** 0〜0xFFFF。補正するワードと連係するワードは、リンクで書き換える。 **/
+	/** 0〜0xFFFF。補正するワードと連係するワードは、リンクで書き換える前の値。 **/
 	var value:Int;
-
-	/** このワードを生んだ行。 **/
-	final line:Int;
-
-	/** `// 番地: ` の後ろに書くもの。付けないワードは null。 **/
-	final comment:Null<String>;
-
-	/** 行の表（docs/design/casl2x.md 4.3 節）に入れるか。命令の第 1 ワードと、`DC` の各定数の最初のワード。 **/
-	final listed:Bool;
 }
 
-typedef Note = {
-	/** 相対番地。コメントの番地と、置く場所に使う。 **/
+typedef Space = {
+	/** 先頭の相対番地。 **/
 	final at:Int;
 
-	/** 元の行。 **/
-	final text:String;
+	/** ワード数。`DS 0` なら 0。 **/
+	final size:Int;
+}
 
-	/** `// 番地: ` を付けるか。マクロの元の行は付けない。 **/
-	final withAddress:Bool;
+/** 文の記録 1 つ（CASL II/X 仕様 3.3 節）。 **/
+typedef StatementAt = {
+	final kind:StatementKind;
+
+	/** ソースの行。`Expansion` と `Literal` は、マクロ命令とリテラルを書いた行。 **/
+	final line:Int;
+
+	/** 相対番地。種類ごとの意味は CASL II/X 仕様 3.3 節。 **/
+	final at:Int;
+
+	/** 元の行そのまま。`Expansion` は展開した命令（`PUSH 0,GR1`）、`Literal` はソースに書いた定数（`=#0001`）。 **/
+	final text:String;
+}
+
+enum StatementKind {
+	Start;
+	Ds;
+	Org;
+	Instruction;
+
+	/** @param constants 各定数の最初のワードの相対番地 **/
+	Dc(constants:Array<Int>);
+
+	Macro;
+
+	/** @param macroName マクロ名（`macro` は Haxe の予約語なので、CXO の欄名と変える） **/
+	Expansion(macroName:String);
+
+	Literal;
 }
 
 typedef External = {

@@ -7,7 +7,7 @@ import casl2x.syntax.Statement;
 typedef Expanded = {
 	final statement:Statement;
 
-	/** イメージのコメントに書く展開形（`PUSH 0,GR1 (RPUSH)`。CASL II/X 仕様 2.3 節）。 **/
+	/** 展開した命令（`PUSH 0,GR1`）。文の記録の `Expansion` に入れる（CASL II/X 仕様 3.3 節）。 **/
 	final text:String;
 }
 
@@ -37,7 +37,7 @@ class Macro {
 		final operands:Array<OperandAt> = [{operand: Dec(0, 0), column: st.opColumn}, {operand: Gr(n), column: st.opColumn}];
 		return {
 			statement: derive(st, "PUSH", operands),
-			text: 'PUSH 0,GR$n (${st.op})'
+			text: 'PUSH 0,GR$n'
 		};
 	}
 
@@ -46,7 +46,7 @@ class Macro {
 		final operands:Array<OperandAt> = [{operand: Gr(n), column: st.opColumn}];
 		return {
 			statement: derive(st, "POP", operands),
-			text: 'POP GR$n (${st.op})'
+			text: 'POP GR$n'
 		};
 	}
 

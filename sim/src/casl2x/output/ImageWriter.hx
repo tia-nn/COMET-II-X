@@ -1,6 +1,9 @@
 package casl2x.output;
 
+import casl2x.ProgramObject;
+import casl2x.link.Linker;
 import casl2x.link.Linker.LinkedProgram;
+import casl2x.syntax.Parser;
 import haxe.ds.ArraySort;
 
 /** ラベルの表の 1 行（docs/design/casl2x.md 4.2 節）。 **/
@@ -28,13 +31,13 @@ typedef LineEntry = {
 private typedef Item = {
 	final address:Int;
 
-	/** 同じ番地では `Note`（0）を先に、ワード（1）を後に。 **/
+	/** 同じ番地では 1 行のコメント（0）を先に、ワード（1）を後に。 **/
 	final kind:Int;
 
 	/** 同じ番地、同じ種類の中で、現れた順。 **/
 	final seq:Int;
 
-	/** ワードの値。`Note` は -1。 **/
+	/** ワードの値。1 行のコメントは -1。 **/
 	final value:Int;
 
 	final text:Null<String>;
@@ -43,7 +46,7 @@ private typedef Item = {
 
 /**
 	`$readmemh` の形式でイメージを書く（docs/design/casl2x.md 2.4 節、CASL II/X 仕様 2.3 節）。
-	コメントの中身はアセンブルで作ってあるので、ここでは番地を前に付けて並べるだけ。
+	コメントは、オブジェクトの文の記録（`statements`）から種類ごとに組み立てる。
 **/
 class ImageWriter {
 	/** 先頭のコメントの表で、入口名の欄の幅（「プログラム  」の見た目の幅。ラベルは 8 文字まで）。 **/
@@ -60,13 +63,13 @@ class ImageWriter {
 		}
 		for (p in linked) {
 			out.push("");
-			out.push('// ---- ${nameOf(p)}（${p.object.file}:${p.object.startLine}）----');
+			out.push('// ---- ${nameOf(p)}（${p.object.file}:${Linker.startLine(p.object)}）----');
 			writeProgram(p, out);
 		}
 		return out.join("\n") + "\n";
 	}
 
-	/** プログラムの先頭の `@番地` と、ワードと `Note` を番地の順に。続かない番地のワードの前にだけ `@番地` を書く。 **/
+	/** プログラムの先頭の `@番地` と、ワードと 1 行のコメントを番地の順に。続かない番地のワードの前にだけ `@番地` を書く。 **/
 	static function writeProgram(p:LinkedProgram, out:Array<String>):Void {
 		out.push("@" + hex(p.base));
 		var next = p.base;
@@ -86,25 +89,40 @@ class ImageWriter {
 
 	static function items(p:LinkedProgram):Array<Item> {
 		final result:Array<Item> = [];
-		for (i in 0...p.object.notes.length) {
-			final note = p.object.notes[i];
-			result.push({
-				address: p.base + note.at,
-				kind: 0,
-				seq: i,
-				value: -1,
-				text: note.text,
-				withAddress: note.withAddress
-			});
+		final comments = new Map<Int, String>();
+		final object = p.object;
+		for (i in 0...object.statements.length) {
+			final st = object.statements[i];
+			function note(withAddress:Bool):Void {
+				result.push({
+					address: p.base + st.at,
+					kind: 0,
+					seq: i,
+					value: -1,
+					text: displayText(st.text),
+					withAddress: withAddress
+				});
+			}
+			switch (st.kind) {
+				case Start | Ds | Org:
+					note(true);
+				case Macro:
+					note(false);
+				case _:
+					final comment = wordComment(object, st);
+					if (comment != null) {
+						comments.set(st.at, comment);
+					}
+			}
 		}
-		for (i in 0...p.object.words.length) {
-			final word = p.object.words[i];
+		for (i in 0...object.words.length) {
+			final word = object.words[i];
 			result.push({
 				address: p.base + word.at,
 				kind: 1,
 				seq: i,
 				value: p.values[i],
-				text: word.comment,
+				text: comments.get(word.at),
 				withAddress: true
 			});
 		}
@@ -115,6 +133,41 @@ class ImageWriter {
 			return a.kind != b.kind ? a.kind - b.kind : a.seq - b.seq;
 		});
 		return result;
+	}
+
+	/** 記録の番地のワードに付けるコメント。付けなければ null（docs/design/casl2x.md 2.4 節）。 **/
+	static function wordComment(object:ProgramObject, st:StatementAt):Null<String> {
+		return switch (st.kind) {
+			case Instruction: displayText(st.text);
+			case Dc(_): hasLabelOn(object, st.line) ? displayText(st.text) : null;
+			case Expansion(macroName): '${st.text} ($macroName)';
+			case Literal: st.text;
+			case _: null;
+		}
+	}
+
+	/** その行で定義したラベルがあるか（ラベルのある `DC` の行。CASL II/X 仕様 3.3 節）。 **/
+	static function hasLabelOn(object:ProgramObject, line:Int):Bool {
+		for (label in object.labels) {
+			if (label.line == line) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** 元の行のタブを間隔 1 つにし、行末の空白を落とす（CASL II/X 仕様 2.3 節）。 **/
+	static function displayText(text:String):String {
+		final cps = Parser.codePoints(text);
+		var end = cps.length;
+		while (end > 0 && (cps[end - 1] == " ".code || cps[end - 1] == "\t".code)) {
+			end--;
+		}
+		final buf = new StringBuf();
+		for (i in 0...end) {
+			buf.addChar(cps[i] == "\t".code ? " ".code : cps[i]);
+		}
+		return buf.toString();
 	}
 
 	/** 全ラベルとその番地。入口名は実行開始番地。番地の順。 **/
@@ -139,14 +192,24 @@ class ImageWriter {
 	public static function lines(linked:Array<LinkedProgram>):Array<LineEntry> {
 		final result:Array<LineEntry> = [];
 		for (p in linked) {
-			for (word in p.object.words) {
-				if (word.listed) {
-					result.push({address: p.base + word.at, file: p.object.file, line: word.line});
-				}
+			for (st in p.object.statements) {
+				addLines(result, p, st);
 			}
 		}
 		ArraySort.sort(result, (a, b) -> a.address - b.address);
 		return result;
+	}
+
+	/** 命令の第 1 ワードと、`DC` の各定数の最初のワード。マクロを展開した命令は元の行を指す。 **/
+	static function addLines(result:Array<LineEntry>, p:LinkedProgram, st:StatementAt):Void {
+		final listed:Array<Int> = switch (st.kind) {
+			case Instruction | Expansion(_): [st.at];
+			case Dc(constants): constants;
+			case _: [];
+		}
+		for (at in listed) {
+			result.push({address: p.base + at, file: p.object.file, line: st.line});
+		}
 	}
 
 	static function nameOf(p:LinkedProgram):String {
