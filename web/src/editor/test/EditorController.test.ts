@@ -6,7 +6,7 @@ import { EditorController, UNTITLED_FILE_NAME } from "#/editor/EditorController"
 function make(confirmAnswer = true) {
   const confirmDiscard = vi.fn(() => confirmAnswer);
   const download = vi.fn<(fileName: string, text: string) => void>();
-  const editor = new EditorController({ confirmDiscard, download });
+  const editor = new EditorController({ confirmDiscard, download, loadSaved: () => null, storeSaved: () => {} });
   const listener = vi.fn();
   editor.subscribe(listener);
   return { editor, confirmDiscard, download, listener };

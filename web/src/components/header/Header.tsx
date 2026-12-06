@@ -52,7 +52,6 @@ function EditorControls() {
     <div className="flex basis-full flex-wrap items-center gap-x-5 gap-y-3 xl:basis-auto">
       <SourceFileField
         fileName={view.getFileName()}
-        dirty={view.isDirty()}
         onNew={() => actions.newFile()}
         onOpen={(file) => openSourceFile(file, actions)}
         onSave={() => actions.save()}

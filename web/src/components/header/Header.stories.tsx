@@ -70,21 +70,21 @@ export const EditorUntitled: Story = {
   args: { mode: "editor", editor: {} },
 };
 
-// エディタの画面: 保存済みの tick.cas
+// エディタの画面: tick.cas
 export const EditorSaved: Story = {
   args: { mode: "editor" },
 };
 
-// デザインと同じ: エディタの画面で、tick.cas に保存していない変更がある
+// エディタの画面で、tick.cas に保存していない変更がある。未保存の印は出さない（frontend.md 5.2 節）ので、見た目は EditorSaved と同じ
 export const EditorDirty: Story = {
   args: { mode: "editor", editor: { fileName: "tick.cas", dirty: true } },
 };
 
-// 長い名前は … で省略し、未保存の印は残す
+// 長い名前は … で省略する
 export const EditorLongName: Story = {
   args: {
     mode: "editor",
-    editor: { fileName: "interrupt-timer-and-display.cas", dirty: true },
+    editor: { fileName: "interrupt-timer-and-display.cas" },
   },
 };
 

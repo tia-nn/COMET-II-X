@@ -10,7 +10,7 @@ const VALID = ["MAIN    START BEGIN", "        DS    16", "BEGIN   LAD   GR1,1",
 const INVALID = ["MAIN    START BEGIN", "        DS    16", "BEGIN   NOSUCH GR1,1", "        END", ""].join("\n");
 
 function make(confirmAnswer = true) {
-  const editor = new EditorController({ confirmDiscard: () => confirmAnswer, download: () => {} });
+  const editor = new EditorController({ confirmDiscard: () => confirmAnswer, download: () => {}, loadSaved: () => null, storeSaved: () => {} });
   const listener = vi.fn();
   editor.subscribe(listener);
   return { editor, listener };

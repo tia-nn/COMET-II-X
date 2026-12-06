@@ -5,8 +5,8 @@ import { OpenIcon } from "#/components/icon/OpenIcon";
 import { SaveIcon } from "#/components/icon/SaveIcon";
 
 // ソースのファイルの欄（画面のデザインの「コンポーネント集: エディタの画面」）。高さ 44px。
-// 左に名前（幅 208px）と未保存の印、右に「新規」「開く」「保存」を 1 つの枠にまとめる。
-// 名前が収まらなければ … で省略する。未保存の印は省略しない。
+// 左に名前（幅 208px）、右に「新規」「開く」「保存」を 1 つの枠にまとめる。名前が収まらなければ … で省略する。
+// 未保存の印は出さない（docs/design/frontend.md 5.2 節。ソースはブラウザに自動で保存するため）。
 // 「開く」はブラウザのファイルの選択を出し、選んだファイルを onOpen で渡す。読み込みはしない。
 // onRename を渡すと、名前を入力欄にする（docs/design/frontend.md 5.2 節）。打つ間はここで持ち、
 // Enter とフォーカスが外れたときに onRename に渡す。Esc は元の名前に戻してフォーカスを外す（渡さない）。
@@ -15,8 +15,6 @@ import { SaveIcon } from "#/components/icon/SaveIcon";
 export type SourceFileFieldProps = {
   /** 表示するファイルの名前。まだ名前がなければ undefined（「ファイル未選択」と出す）。 */
   fileName?: string;
-  /** 保存していない変更があるとき true。 */
-  dirty?: boolean;
   onNew: () => void;
   /** 選ばれたファイル。 */
   onOpen: (file: File) => void;
@@ -43,7 +41,7 @@ const segmentButton = [
   "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600",
 ].join(" ");
 
-export function SourceFileField({ fileName, dirty = false, onNew, onOpen, onSave, onRename, accept }: SourceFileFieldProps) {
+export function SourceFileField({ fileName, onNew, onOpen, onSave, onRename, accept }: SourceFileFieldProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   // 打っている途中の名前。打っていなければ null（渡された fileName を出す）
   const [draft, setDraft] = useState<string | null>(null);
@@ -87,12 +85,6 @@ export function SourceFileField({ fileName, dirty = false, onNew, onOpen, onSave
               "hover:bg-white focus:bg-white focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600"
             }
           />
-        )}
-        {dirty && (
-          <span title="保存していない変更があります" className="ml-auto flex shrink-0 items-center gap-1 font-sans text-xs text-orange-800">
-            <span aria-hidden="true" className="size-2 rounded-full bg-orange-700" />
-            未保存
-          </span>
         )}
       </div>
       <button type="button" onClick={onNew} className={segmentButton}>

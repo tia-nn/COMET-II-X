@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Screen } from "#/components/Screen";
-import { confirmDiscardInBrowser, downloadInBrowser, EditorController } from "#/editor/EditorController";
+import { confirmDiscardInBrowser, downloadInBrowser, EditorController, loadSavedInBrowser, storeSavedInBrowser } from "#/editor/EditorController";
 import { type Editor, EditorContext } from "#/hooks/useEditor";
 import { type Sim, SimContext } from "#/hooks/useSim";
 import { SimController } from "#/sim/SimController";
@@ -18,7 +18,15 @@ export function App() {
   useEffect(() => simController.onRunError(alertRunError), [simController]);
   const sim = useMemo<Sim>(() => ({ view: simController, actions: simController }), [simController]);
 
-  const [editorController] = useState(() => new EditorController({ confirmDiscard: confirmDiscardInBrowser, download: downloadInBrowser }));
+  const [editorController] = useState(
+    () =>
+      new EditorController({
+        confirmDiscard: confirmDiscardInBrowser,
+        download: downloadInBrowser,
+        loadSaved: loadSavedInBrowser,
+        storeSaved: storeSavedInBrowser,
+      }),
+  );
   // 待っている自動のアセンブルを、アンマウントでやめる
   useEffect(() => () => editorController.dispose(), [editorController]);
   const editor = useMemo<Editor>(() => ({ view: editorController, actions: editorController }), [editorController]);

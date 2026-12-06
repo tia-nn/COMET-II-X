@@ -11,7 +11,7 @@ const INVALID = ["MAIN    START BEGIN", "        DS    16", "BEGIN   NOSUCH GR1,
 function make() {
   const confirmDiscard = vi.fn(() => true);
   const download = vi.fn<(fileName: string, text: string) => void>();
-  const editor = new EditorController({ confirmDiscard, download });
+  const editor = new EditorController({ confirmDiscard, download, loadSaved: () => null, storeSaved: () => {} });
   const listener = vi.fn();
   editor.subscribe(listener);
   return { editor, confirmDiscard, download, listener };

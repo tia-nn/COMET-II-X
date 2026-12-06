@@ -29,7 +29,7 @@ type Story = StoryObj<typeof meta>;
 // 開いた直後: 空のソース
 export const Default: Story = {};
 
-// デザインの段階 4a のエラーあり（未保存の変更あり）
+// デザインの段階 4a のエラーあり（保存していない変更あり。印は出さない）
 export const WithErrors: Story = {
   args: { editor: { fileName: TICK_FILE_NAME, source: TICK_SOURCE_WITH_ERRORS, build: TICK_BUILD_WITH_ERRORS, dirty: true } },
 };

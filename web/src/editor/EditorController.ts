@@ -4,6 +4,8 @@
 // 確認の窓（confirm）とダウンロードはブラウザに頼るので、コンストラクタで関数を受け取る（Node.js でテストできるようにするため）。
 // アセンブルは自動で行う（5.4 節）。開いたとき、「新規」「開く」の後はすぐに、書き換えたら少し間が空いてから
 // 今のソースを Casl2x.build でアセンブルし直し、結果を持つ。前に成功した結果は残さない。
+// 名前、中身、保存していない変更があるかは、ブラウザ（localStorage）に自動で書き込み、開いたときに戻す（5.3 節）。
+// 読み書きの関数もコンストラクタで受け取る。
 
 import { Casl2x, type Casl2xResult } from "#/core/index";
 import { hexFileName } from "#/editor/sourceMarks";
@@ -14,6 +16,16 @@ export const UNTITLED_FILE_NAME = "untitled.cas";
 /** 書き換えてからアセンブルし直すまでに待つ間（ms）。書き換えるたびに数え直す（docs/design/frontend.md 5.4 節。仮置き）。 */
 export const ASSEMBLE_DELAY_MS = 300;
 
+/** ブラウザに残すときの localStorage の鍵（docs/design/frontend.md 5.3 節。仮置き）。 */
+export const EDITOR_STORAGE_KEY = "comet2x.editor";
+
+/** ブラウザに残すもの。localStorage には JSON の文字列にして書く。 */
+export type SavedSource = {
+  fileName: string;
+  source: string;
+  dirty: boolean;
+};
+
 /** 画面が読むもの。 */
 export interface EditorView {
   /** 状態が変わったら listener を呼ぶ。返す関数で購読をやめる。 */
@@ -22,7 +34,7 @@ export interface EditorView {
   getVersion(): number;
   getFileName(): string;
   getSource(): string;
-  /** 保存していない変更があるとき true。 */
+  /** 保存していない（ダウンロードしていない）変更があるとき true。画面には出さず、「新規」「開く」の確認に使う。 */
   isDirty(): boolean;
   /**
    * 最後にアセンブルした結果。書き換えた後、アセンブルし直すまでは前の結果のまま。
@@ -35,9 +47,9 @@ export interface EditorView {
 
 /** 画面からの操作。 */
 export interface EditorActions {
-  /** 空のソースにして、名前を untitled.cas にする。保存していない変更があれば、捨ててよいかを先に確かめる。 */
+  /** 空のソースにして、名前を untitled.cas にする。保存していない変更があり、中身が空でなければ、捨ててよいかを先に確かめる。 */
   newFile(): void;
-  /** 読み込んだファイルの中身で置き換える。保存していない変更があれば、捨ててよいかを先に確かめる。 */
+  /** 読み込んだファイルの中身で置き換える。保存していない変更があり、中身が空でなければ、捨ててよいかを先に確かめる。 */
   open(fileName: string, source: string): void;
   /** 今の名前でソースをダウンロードさせ、保存していない変更をなくす。 */
   save(): void;
@@ -60,6 +72,10 @@ export type EditorDeps = {
   confirmDiscard: () => boolean;
   /** ファイルをダウンロードさせる。 */
   download: (fileName: string, text: string) => void;
+  /** ブラウザに残したもの（JSON の文字列）を読む。なければ、または読めなければ null。 */
+  loadSaved: () => string | null;
+  /** ブラウザに書き込む（JSON の文字列）。書き込めなくても何も知らせない。 */
+  storeSaved: (text: string) => void;
 };
 
 export class EditorController implements EditorView, EditorActions {
@@ -73,6 +89,12 @@ export class EditorController implements EditorView, EditorActions {
   private assembleTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(private readonly deps: EditorDeps) {
+    const saved = parseSavedSource(deps.loadSaved());
+    if (saved !== undefined) {
+      this.fileName = saved.fileName;
+      this.source = saved.source;
+      this.dirty = saved.dirty;
+    }
     this.build = this.assemble();
   }
 
@@ -117,6 +139,7 @@ export class EditorController implements EditorView, EditorActions {
     this.deps.download(this.fileName, this.source);
     if (this.dirty) {
       this.dirty = false;
+      this.persist();
       this.notify();
     }
   }
@@ -133,6 +156,7 @@ export class EditorController implements EditorView, EditorActions {
     this.fileName = name;
     this.cancelAssemble();
     this.build = this.assemble();
+    this.persist();
     this.notify();
   }
 
@@ -144,6 +168,7 @@ export class EditorController implements EditorView, EditorActions {
     this.assembleTimer = setTimeout(() => {
       this.assembleTimer = undefined;
       this.build = this.assemble();
+      this.persist();
       this.notify();
     }, ASSEMBLE_DELAY_MS);
     this.notify();
@@ -154,15 +179,22 @@ export class EditorController implements EditorView, EditorActions {
     this.cancelAssemble();
   }
 
-  /** 保存していない変更があれば確かめてから、名前と中身を置き換える。 */
+  /** 保存していない変更があり、中身が空でなければ確かめてから、名前と中身を置き換える。 */
   private replace(fileName: string, source: string): void {
-    if (this.dirty && !this.deps.confirmDiscard()) return;
+    if (this.dirty && this.source !== "" && !this.deps.confirmDiscard()) return;
     this.fileName = fileName;
     this.source = source;
     this.dirty = false;
     this.cancelAssemble();
     this.build = this.assemble();
+    this.persist();
     this.notify();
+  }
+
+  /** 今の名前、中身、保存していない変更があるかをブラウザに書き込む。 */
+  private persist(): void {
+    const saved: SavedSource = { fileName: this.fileName, source: this.source, dirty: this.dirty };
+    this.deps.storeSaved(JSON.stringify(saved));
   }
 
   /** 今の名前と中身でアセンブルする。 */
@@ -193,6 +225,39 @@ export function normalizeFileName(input: string): string | undefined {
   const name = input.trim();
   if (name === "") return undefined;
   return name.lastIndexOf(".") > 0 ? name : `${name}.cas`;
+}
+
+/** ブラウザに残した文字列を読む。null、JSON でない、形が違うときは undefined（無いものとして扱う）。 */
+export function parseSavedSource(text: string | null): SavedSource | undefined {
+  if (text === null) return undefined;
+  let value: unknown;
+  try {
+    value = JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+  if (typeof value !== "object" || value === null) return undefined;
+  const { fileName, source, dirty } = value as Record<string, unknown>;
+  if (typeof fileName !== "string" || typeof source !== "string" || typeof dirty !== "boolean") return undefined;
+  return { fileName, source, dirty };
+}
+
+/** ブラウザの localStorage から読む。使えなければ null。 */
+export function loadSavedInBrowser(): string | null {
+  try {
+    return localStorage.getItem(EDITOR_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/** ブラウザの localStorage に書く。使えないとき、書き込めないとき（容量を超えたときなど）は何もしない。 */
+export function storeSavedInBrowser(text: string): void {
+  try {
+    localStorage.setItem(EDITOR_STORAGE_KEY, text);
+  } catch {
+    // 何も知らせずに続ける（docs/design/frontend.md 5.3 節。仮置き）
+  }
 }
 
 /** ブラウザで使う確認の窓。 */
