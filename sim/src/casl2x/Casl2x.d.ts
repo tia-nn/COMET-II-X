@@ -51,6 +51,13 @@ export interface Casl2xResult {
 	errors: Casl2xError[];
 }
 
+export interface Casl2xAssembleResult {
+	/** CXO（オブジェクトファイル）の JSON。エラーがあれば null。 */
+	object: string | null;
+	/** 行、列の順。 */
+	errors: Casl2xError[];
+}
+
 /** CASL II/X のアセンブラとリンカ。状態を持たない関数。 */
 export declare class Casl2x {
 	private constructor();
@@ -60,4 +67,10 @@ export declare class Casl2x {
 	 * 段階 4a では、ソースは 1 つだけ。2 つ以上ならアセンブルせずにエラーを返す。
 	 */
 	static build(sources: Casl2xSource[]): Casl2xResult;
+
+	/**
+	 * ソースファイル 1 つをアセンブルして、CXO（オブジェクトファイル）の JSON にする。
+	 * 連係とプログラムの番地の決定はしない。
+	 */
+	static assemble(source: Casl2xSource): Casl2xAssembleResult;
 }

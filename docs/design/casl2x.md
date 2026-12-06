@@ -34,7 +34,7 @@ CASL II/X のアセンブラとリンカ（Haxe）の設計。外から見える
 
 ### 1.3 ファイルの分け方（決定）
 
-段階 4a の分だけを決める。段階 4b 以降で要るファイル（オブジェクトファイルを読み書きするところなど）は、その段階で足す。
+段階 4a の分と、段階 4b のオブジェクトファイルの書き出し（2.5 節）を決める。オブジェクトファイルを読むところ（6 章）など、ほかの段階 4b 以降で要るファイルは、その段階で足す。
 
 2 章の処理の流れに合わせてサブパッケージに分ける。段から段への受け渡しの型は、使う側のサブパッケージに置く。アセンブルとリンクの両方が使う型とエラーは、`casl2x` の直下に置く。
 
@@ -56,8 +56,9 @@ sim/src/casl2x/
     Macro.hx               RPUSH / RPOP の展開（3.5 節）
   link/                  2.3 節 リンク
     Linker.hx              並べる、補正、連係、検査
-  output/                2.4 節 イメージの出力
+  output/                2.4 節 イメージの出力、2.5 節 オブジェクトファイルの書き出し
     ImageWriter.hx         $readmemh の文字列。ラベルの表と行の表（4.2 節、4.3 節）もここで並べる
+    CxoWriter.hx           CXO の JSON の文字列（2.5 節）
 ```
 
 - `ProgramBuilder` を `Assembler` から分けるのは、プログラムの外の状態（今どのプログラムの中か）と中の状態を分け、プログラムを閉じる処理（`END`、`END` のないままファイルが終わる、`START` の中の `START`。2.2 節）を 1 か所にまとめるため。
@@ -81,7 +82,7 @@ sim/src/casl2x/
   │ 2.2 アセンブル（START〜END ごと。ワードを置き、参照を後埋めの表に積む）
   │     END で、リテラルを置き、プログラムの中のラベルとリテラルを後埋めする
   ▼
-オブジェクト（ProgramObject。プログラムごと、番地は相対） ← 段階 4b ではファイルに書く
+オブジェクト（ProgramObject。プログラムごと、番地は相対） → 2.5 CXO の書き出し（段階 4b）
   │ 2.3 リンク（並べる、補正、連係、検査）
   ▼
 配置したワードとラベルの表
@@ -172,7 +173,7 @@ enum Operand {
 2. `START` の実行開始番地をラベルの表で引く。なければエラー（ほかのプログラムの公開名や、`START` 自身のラベルは書けない。CASL II/X 仕様 1.8 節）。エラーの文は「実行開始番地には、プログラムの中のラベルを書く」。書いていなければ、`START` の次の文のラベルが指す番地（CASL II/X 仕様 1.8 節。次の文が `ORG` なら、その指定した番地）。そのため、`START` の次の文で、ラベルを入れる番地を決めたところでこの番地を記録しておく。`START` の直後が `END` なら、相対番地 0（空のプログラム。大きさも 0）。`START` のラベルを、この番地でラベルの表に入れる。すでに同じ名前のラベルがあれば二重定義のエラー（CASL II/X 仕様 1.8 節。指す行と列は 4.4 節）。後埋めより先に行うのは、自分の入口名を参照するワードも、プログラムの中のラベルとして埋めるため。
 3. 後埋めの表を順に見て、ラベルの表にある名前とリテラルを相対番地で埋め、そのワードを「補正するワード」に入れる。ラベルの表にない名前は「連係するワード」に入れる（CASL II/X 仕様 1.8 節）。
 4. 公開の表を順に見て、ラベルの表で引く。なければエラー（その項の行と列）。`START` のラベル（入口名）と同じ名前は、もとから公開しているので飛ばす（指すのは実行開始番地のまま。CASL II/X 仕様 1.8 節）。ほかは、名前と相対番地をオブジェクトの `globals` に入れる。2. の後に行うのは、入口名がラベルの表に入ってから比べるため。
-5. オブジェクト（2.3 節）を作る。大きさは、占めた番地の一番後ろ + 1。
+5. オブジェクト（2.3 節）を作る。大きさは、占めた番地の一番後ろ + 1。`spaces`、`relocations`、`externals`、`labels` は番地の順に並べる（同じ番地なら現れた順。CASL II/X 仕様 3.4 節）。`words`、`statements`、`globals` は積んだ順のまま。
 
 エラーからの続け方:
 
@@ -293,6 +294,21 @@ CASL II/X 仕様 2.3 節の形を作る。コメントは、`ProgramObject` の 
 - ワードは 16 進数の大文字 4 桁、行の区切りは `\n`、ファイルの終わりにも `\n` を書く。
 - ラベルの表と行の表は、文字列にせず、配列で返す（4.2 節、4.3 節）。
 
+### 2.5 オブジェクトファイルの書き出し（決定）
+
+ソースファイル 1 つ分の `ProgramObject` の配列を、CXO（CASL II/X 仕様 3 章）の JSON の文字列にする。`CxoWriter.write(source:String, programs:Array<ProgramObject>):String`。エラーがあれば呼ばない（4.1 節）。
+
+- `ProgramObject` との違いは 2.3 節のとおり。`file` は書かず、一番外の `source` に 1 つだけ書く。`StatementKind` は、`kind` の文字列（`start`、`ds`、`org`、`instruction`、`dc`、`macro`、`expansion`、`literal`）と、`dc` の `constants`、`expansion` の `macro` の欄に開く。
+- 並びは `ProgramObject` のまま書く。番地の順にするところ（CASL II/X 仕様 3.4 節）は、アセンブルの `END` で並べてある（2.2 節）。
+- 同じソースから同じ文字列を出すため（CASL II/X 仕様 3.4 節）、JSON は `haxe.Json.stringify` に任せず、手で組み立てる。`haxe.Json.stringify` は、無名の構造体の欄の順をターゲットによっては守らないため。文字列の欄（`source`、`name`、`text`）のエスケープだけ `haxe.Json.stringify` に任せる。
+- 欄の順は、CASL II/X 仕様 3.2 節と 3.3 節の表の順。文の記録は `kind`、`line`、`at`、`text` の後に `constants` か `macro`。
+- 形は CASL II/X 仕様 3.5 節の例と同じにする。字下げは空白 2 つ。
+  - オブジェクトの配列（`programs` のほか、`words`、`spaces`、`statements`、`externals`、`globals`、`labels`）は、空なら `[]`、要素が 1 つなら 1 行（`[{ "at": 0, "size": 16 }]`）、2 つ以上なら 1 要素 1 行。`programs` だけは、要素が 1 つでも 1 要素ごとに欄を 1 行ずつ書く。
+  - 配列の要素のオブジェクトは 1 行に書き、`{ ` と ` }` で囲み、欄を `, ` で区切る。
+  - 数の配列（`relocations`、`constants`）は、いつも 1 行（`[17, 41]`）。
+  - ファイルの最後は改行で終える。
+- 値は JSON の数で書く（CASL II/X 仕様 3.1 節）。
+
 ---
 
 ## 3. 命令表とマクロ
@@ -360,6 +376,26 @@ Casl2x.build(sources: {name: string, text: string}[]): {
 - 段階 4a では、2 つ以上渡されたら、どのファイルもアセンブルせず、そのエラーだけを返す（CASL II/X 仕様 1.1 節）。0 個なら「ソースがない」のエラー（ファイル名は空文字列、行 0）にする。
 - エラーは例外で投げず、すべて集めて返す（`Diagnostics`。エラーからの続け方は 2.2 節）。
 - `image` が `null` のときも、`labels` と `lines` は空の配列で返す。
+
+段階 4b では、CASL II/X 仕様 1.1 節の 2 つの道具に合わせて、次の 2 つを足す。`build` は両方をまとめた近道として残す。
+
+```ts
+Casl2x.assemble(source: {name: string, text: string}): {
+	object: string | null;  // CXO の JSON（2.5 節）。エラーがあれば null（CASL II/X 仕様 1.9 節）
+	errors: {file: string, line: number, column: number, message: string}[];
+}
+
+Casl2x.link(objects: {name: string, text: string}[]): {
+	image: string | null;
+	labels: {program: string, name: string, address: number, file: string, line: number}[];
+	lines: {address: number, file: string, line: number}[];
+	errors: {file: string, line: number, column: number, message: string}[];
+}
+```
+
+- `assemble` は、ソースファイル 1 つから CXO を 1 つ出す（CASL II/X 仕様 3.1 節）。`object` の名前（`main.cxo.json`）を決めて保存するのは、呼ぶ側。
+- `link` の `objects` の `name` は CXO のファイルの名前、`text` はその中身。結果の形は `build` と同じ。
+- `build` は、アセンブルした `ProgramObject` を、CXO の文字列に書かずにそのままリンクに渡す。Web でソースからイメージを作るたびに、JSON に書いて読み直す手間をかけないため。書いて読み直しても同じ結果になることは、テストで確かめる（`build` の結果と、`assemble` から `link` を通した結果を比べる）。
 
 ### 4.2 ラベルの表（決定）
 
@@ -445,3 +481,5 @@ tests/programs/casl2x/    段階 1 のテストを CASL II/X で書き直した�
 - 文字定数の符号: 段階 4a は ASCII の `0x20`〜`0x7E` だけ（CASL II/X 仕様 1.3 節の仮置き）。`¥`、`‾`、半角片仮名を書けるようにするかは、全体の仕様 3.4 節で決める。
 - ラベルの表と行の表を、実行の画面で何に使うか（frontend.md 5.4 節）。エディタの画面では、ラベルの表を表に（frontend.md 5.6 節）、行の表を番地の列に（5.5 節）使う。
 - 段階 4b で複数のファイルを渡したときの、イメージの先頭のコメント（今は `// CASL II/X: main.cas` の 1 ファイルの形）。全体の仕様 3.4 節で決める。
+- CXO を読むところ（`link/CxoReader.hx` の案）。知らない版の扱いと、壊れた CXO の検査（全体の仕様 3.4 節の「CXO の版」「CXO の検査」）を決めてから作る。`link` のエラーの `file` は、ソースの行を指すエラー（連係、公開名の重なりなど）なら CXO の `source`、CXO そのものの誤りなら CXO のファイルの名前、とする案。
+- `assemble` と `link` を Web でどう使うか（CXO のダウンロード、段階 4b の複数のファイルのエディタ）。frontend.md で決める。
