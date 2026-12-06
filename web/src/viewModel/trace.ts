@@ -1,4 +1,4 @@
-// トレースの行の解析（docs/design/frontend.md 3.6 節、シミュレータ仕様 2 章）。React に依存しない。
+// トレースの行の解析（docs/design/detail/frontend.md 3.6 節、シミュレータ仕様 2 章）。React に依存しない。
 
 import type { TraceView } from "#/sim/types";
 import { hex, hexWord } from "#/viewModel/format";
@@ -92,7 +92,7 @@ export function parseTraceLine(line: string): TraceLine | undefined {
 }
 
 /**
- * 直前の書き込みの番地（メモリのダンプとスタックの強調。docs/design/frontend.md 4.3 節、4.4 節、3.6 節）。
+ * 直前の書き込みの番地（メモリのダンプとスタックの強調。docs/design/basic/frontend.md 2.3 節、2.4 節、detail/frontend.md 3.6 節）。
  * 最新の命令の行かトラップの行の MW 欄から取る。停止の行と、解析できない行は飛ばす。
  * 命令の行なら 0 か 1 つ、トラップの行なら積んだ 4 ワード（積んだ順）。なければ空。
  */
@@ -146,7 +146,7 @@ export function nextState(previous: TraceState | undefined, line: InstructionLin
 }
 
 /**
- * 命令の行の「更新」欄（docs/design/frontend.md 4.6 節、3.6 節）。1 つ前の行（命令の行かトラップの行）と比べて、
+ * 命令の行の「更新」欄（docs/design/basic/frontend.md 2.6 節、detail/frontend.md 3.6 節）。1 つ前の行（命令の行かトラップの行）と比べて、
  * 変わった GR、SP、FR を「GR1 ← 0005」「SP ← DFFF」「FR ← 01」の形で並べる。PR は並べない。
  * 前の行がなければ、通し番号 1 の行はリセット時の値と比べ、それ以外は undefined（比べられない）を返す。
  * 前の行がトラップの行で、その前の命令の行も残っていなければ、GR が分からないので undefined を返す。
@@ -215,7 +215,7 @@ export function isInterrupt(vector: number): boolean {
 }
 
 /**
- * 最新のステップで受け付けた割り込みのベクタ（メモリのパネルの割り込みの要求。docs/design/frontend.md 4.3 節）。
+ * 最新のステップで受け付けた割り込みのベクタ（メモリのパネルの割り込みの要求。docs/design/basic/frontend.md 2.3 節）。
  * 最新の命令の行かトラップの行が、割り込み（ベクタ 8〜15）のトラップの行なら、そのベクタ。そうでなければ undefined。
  * 停止の行と、解析できない行は飛ばす。
  */

@@ -1,4 +1,4 @@
-// 実行の制御（docs/design/frontend.md 3 章）。React に依存しない。
+// 実行の制御（docs/design/detail/frontend.md 3 章）。React に依存しない。
 // 画面には SimView（読むもの）と SimActions（操作）として見せる。型は sim/types.ts。
 // 中の部品:
 // - RunLoop: requestAnimationFrame のループと、1 フレームの予算（時間の計算）

@@ -3,7 +3,7 @@ import { DisplayPanel } from "#/components/display/DisplayPanel";
 import { SimContext } from "#/hooks/useSim";
 import { type FakeState, fakeSim } from "#/stories/fakeSim";
 
-// ディスプレイのパネル（画面のデザインの段階 3 の「ディスプレイ」。frontend.md 4.7 節）。
+// ディスプレイのパネル（画面のデザインの段階 3 の「ディスプレイ」。basic/frontend.md 2.7 節）。
 // 作り物の SimView のメモリから、E000 +（行 × 128）+ 桁 を読んで描く。story の中でも目盛りのチェックを操作できる。
 type Args = { state: FakeState };
 

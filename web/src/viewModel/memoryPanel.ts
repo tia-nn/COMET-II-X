@@ -1,4 +1,4 @@
-// メモリのパネルに出す値と強調（docs/design/frontend.md 2.4 節、4.3 節）。React に依存しない。
+// メモリのパネルに出す値と強調（docs/design/detail/frontend.md 2.4 節、basic/frontend.md 2.3 節）。React に依存しない。
 // - ダンプは、描く行（first から last の手前まで）だけを peekMemory で読む（3.7 節）。どの行を描くかはスクロール（useMemoryScroll.ts）が決める。
 // - ワードの強調は memoryMarks.ts。直前の書き込みは、最新のトレースの行の書き込み（トラップの行なら積んだ 4 ワード）。
 // - スタックは SP から 8 ワード。装置レジスタはタイマーと電源。

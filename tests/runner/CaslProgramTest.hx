@@ -7,7 +7,7 @@ import utest.Assert;
 import utest.Test;
 
 /**
-	`tests/programs/casl2x/` の CASL II/X で書いたテストプログラムを、アセンブルしてシミュレータで動かす（docs/design/casl2x.md 5 章）。
+	`tests/programs/casl2x/` の CASL II/X で書いたテストプログラムを、アセンブルしてシミュレータで動かす（docs/design/detail/casl2x.md 4 章）。
 
 	段階 1〜3 の手書きテスト（`tests/programs/*.hex`）を書き直したもの。合格の条件は `ProgramTest` と同じで、
 	「アセンブルのエラーがなく、電源オフで止まり、終了コードが 0」。手で符号化した `.hex` と同じイメージになるかは比べない

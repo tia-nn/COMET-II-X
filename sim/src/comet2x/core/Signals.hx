@@ -2,7 +2,7 @@ package comet2x.core;
 
 /**
 	`Cpu` から見た装置との信号（CPU 仕様 5.4〜5.5 節の tick、`irq_req`、`irq_ack`）。
-	`Cpu` は装置の型も電源の状態も知らず、これだけを通して装置とやり取りする（docs/design/simulator.md 3.9 節）。
+	`Cpu` は装置の型も電源の状態も知らず、これだけを通して装置とやり取りする（docs/design/detail/simulator.md 2.9 節）。
 **/
 interface Signals {
 	/** 命令の完了、または `HLT` で待っている間の 1 ステップ。命令の書き込みより先に呼ぶ。 **/

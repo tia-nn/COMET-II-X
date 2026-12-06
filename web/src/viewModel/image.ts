@@ -1,4 +1,4 @@
-// $readmemh のイメージの行（docs/design/simulator.md 2.1 節、docs/design/frontend.md 4.5 節）。React に依存しない。
+// $readmemh のイメージの行（docs/design/basic/simulator.md 2 章、docs/design/basic/frontend.md 2.5 節）。React に依存しない。
 
 import { WebTools } from "#/core/index";
 

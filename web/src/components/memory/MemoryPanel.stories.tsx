@@ -6,9 +6,9 @@ import { SimContext } from "#/hooks/useSim";
 import { type FakeState, fakeSim } from "#/stories/fakeSim";
 
 // 画面のデザインの段階 3 の「メモリ」と、コンポーネント集の「メモリのセル」「値の一覧（スタック、装置レジスタ）」の状態。
-// 作り物の SimView で描く（docs/design/frontend.md 7.2 節）。
+// 作り物の SimView で描く（docs/design/detail/frontend.md 5.2 節）。
 // focused は、最初に「PR へ」「SP へ」を押した状態。story の中でもボタンと番地の欄を操作できる。
-// 直前の書き込みは、トレースの最新の命令の行かトラップの行の MW から決まる（docs/design/frontend.md 4.3 節、4.4 節）。トラップの行なら積んだ 4 ワード。
+// 直前の書き込みは、トレースの最新の命令の行かトラップの行の MW から決まる（docs/design/basic/frontend.md 2.3 節、2.4 節）。トラップの行なら積んだ 4 ワード。
 type Args = { state: FakeState; focused?: FocusedRegister };
 
 const GR0 = "0000,0000,0000,0000,0000,0000,0000,0000";
@@ -228,7 +228,7 @@ export const VectorTable: Story = {
   },
 };
 
-// ベクタ表の強調は優先がいちばん低い（frontend.md 4.3 節）。VTB = 0010 で、0010〜001F がベクタ表。
+// ベクタ表の強調は優先がいちばん低い（basic/frontend.md 2.3 節）。VTB = 0010 で、0010〜001F がベクタ表。
 // PR の命令（0010、0011）は青の枠だけで地は白。0010 は PR と VTB が指すので、左上の名前は「PR VTB」。直前の書き込み（0014）はオレンジ、SP（001E）は青の枠だけ。
 // ほかのベクタ表のワードは地が青。0020 からはベクタ表の外
 export const VectorTableOverlap: Story = {

@@ -6,7 +6,7 @@ import { EditorContext } from "#/hooks/useEditor";
 import { type FakeEditorState, fakeEditor } from "#/stories/fakeEditor";
 import { TICK_BUILD, TICK_BUILD_WITH_ERRORS, TICK_FILE_NAME } from "#/stories/tickProgram";
 
-// 画面のデザインの段階 4a の「ラベル」（エラーあり、アセンブル済み）。docs/design/frontend.md 5.6 節。
+// 画面のデザインの段階 4a の「ラベル」（エラーあり、アセンブル済み）。docs/design/basic/frontend.md 3.6 節。
 // 作り物の EditorView で描く（7.2 節）。ソースの編集がないので、行を押しても移らない。
 type Args = { editor: FakeEditorState };
 

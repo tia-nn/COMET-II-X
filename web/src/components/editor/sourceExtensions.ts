@@ -1,4 +1,4 @@
-// ソースの編集の部分（SourceEditor）に入れる CodeMirror の拡張（docs/design/frontend.md 5.5 節）。
+// ソースの編集の部分（SourceEditor）に入れる CodeMirror の拡張（docs/design/basic/frontend.md 3.5 節）。
 // - アセンブルの結果の印（エラーの行、波線、行の右の理由、エラーの印の列、番地の列）を StateField に持つ。
 //   新しい結果は setBuildMarks で入れ替え、それまでは書き換えに合わせて位置を写す（アセンブルし直すまでの 300ms のちらつきを避けるため）。
 // - 行の地（エラーの行は red-50、カーソルの行は blue-50。エラーが勝つ）は、選択の範囲より下の層に描く。

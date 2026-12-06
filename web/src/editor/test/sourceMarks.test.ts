@@ -1,5 +1,5 @@
-// ソースのパネルに出す印の計算（docs/design/frontend.md 5.5 節）。
-// 桁はアセンブラと同じく Unicode の符号位置で 1 から数え、タブも 1 桁（docs/design/casl2x.md 4.4 節）。
+// ソースのパネルに出す印の計算（docs/design/basic/frontend.md 3.5 節）。
+// 桁はアセンブラと同じく Unicode の符号位置で 1 から数え、タブも 1 桁（docs/design/basic/casl2x.md 4 章）。
 import { describe, expect, it } from "vitest";
 import {
   columnToOffset,

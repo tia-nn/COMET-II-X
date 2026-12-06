@@ -1,6 +1,6 @@
 ; 06_shift: SLA、SRA、SLL、SRL
 ;
-; tests/programs/06_shift.hex を CASL II/X で書き直したもの（docs/design/casl2x.md 5 章）。
+; tests/programs/06_shift.hex を CASL II/X で書き直したもの（docs/design/detail/casl2x.md 4 章）。
 ; アセンブルしてシミュレータで動かす。番地は元の .hex と違ってよい（リテラルは END の直前に置く）。
 ;
 ; シフト数 n は実効アドレスの値（番地の内容ではない）。結果と OF は 1 ビットシフトを n 回繰り返したもの。

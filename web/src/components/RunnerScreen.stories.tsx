@@ -6,7 +6,7 @@ import { type FakeEditorState, fakeEditor } from "#/stories/fakeEditor";
 import { type FakeState, fakeSim } from "#/stories/fakeSim";
 import { TICK_BUILD, TICK_FILE_NAME, TICK_SOURCE } from "#/stories/tickProgram";
 
-// 実行の画面の中身（ヘッダーの下）。docs/design/frontend.md 4 章。
+// 実行の画面の中身（ヘッダーの下）。docs/design/basic/frontend.md 2 章。
 // レジスタ、メモリのダンプ、イメージのパネルを 1 行に並べ（幅が足りなければ折り返す）、その下にディスプレイとトレースを置く。
 // 作り物の SimView と SimActions で描く。イメージのパネルの「エディタから読み込む」が EditorView を読むので、作り物の EditorView も入れる。
 type Args = { state: FakeState; editor: FakeEditorState };

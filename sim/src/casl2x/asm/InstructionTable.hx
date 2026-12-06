@@ -1,6 +1,6 @@
 package casl2x.asm;
 
-/** 機械語命令のオペランドの形（docs/design/casl2x.md 3.2 節）。 **/
+/** 機械語命令のオペランドの形（docs/design/detail/casl2x.md 3.2 節）。 **/
 enum Form {
 	/** `r,adr[,x]`。2 ワード **/
 	RAdrX;
@@ -33,7 +33,7 @@ typedef ControlRegisterDef = {
 }
 
 /**
-	機械語命令の表（docs/design/casl2x.md 3.1 節）。全体の仕様 2.4 節と CPU 仕様 6.1 節の表と、1 行ずつ見比べられるように並べる。
+	機械語命令の表（docs/design/detail/casl2x.md 3.1 節）。全体の仕様 2.4 節と CPU 仕様 6.1 節の表と、1 行ずつ見比べられるように並べる。
 	データだけを置き、形の選び方やエンコードは `Encoder` に置く。シミュレータの `Decoder` とは表を共有しない。
 **/
 class InstructionTable {

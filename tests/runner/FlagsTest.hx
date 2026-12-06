@@ -13,7 +13,7 @@ import utest.Test;
 	- リセット時は FR = 0。
 
 	トラップへの進入（CPU 仕様 2.5 節の手順 4）の FR は、IF ← 0、PL ← 0 にし、OF・SF・ZF は変えない
-	（docs/design/simulator.md 3.7 節の `forTrapEntry()`）。
+	（docs/design/detail/simulator.md 2.7 節の `forTrapEntry()`）。
 **/
 class FlagsTest extends Test {
 	static inline final PL = 0x10;

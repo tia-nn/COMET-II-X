@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { AssembledImage } from "#/components/editor/AssembledImage";
 import { TICK_BUILD } from "#/stories/tickProgram";
 
-// 画面のデザインの「コンポーネント集: エディタの画面」の「イメージの行」と、段階 4a のイメージ。docs/design/frontend.md 5.7 節。
+// 画面のデザインの「コンポーネント集: エディタの画面」の「イメージの行」と、段階 4a のイメージ。docs/design/basic/frontend.md 3.7 節。
 // 12px の等幅、行の高さ 20px。ワードは gray-900、@ の行と注釈は gray-500。
 
 const meta = {

@@ -3,9 +3,9 @@ import comet2x.loader.ReadMemH;
 import utest.Assert;
 
 /**
-	casl2x のテストで使う道具。`Casl2x.build`（docs/design/casl2x.md 4.1 節）だけを通して確かめる。
+	casl2x のテストで使う道具。`Casl2x.build`（docs/design/basic/casl2x.md 1 章）だけを通して確かめる。
 
-	- エラーは文面を見ず、行と列（`行:列`）で確かめる（docs/design/casl2x.md 4.4 節）。
+	- エラーは文面を見ず、行と列（`行:列`）で確かめる（docs/design/basic/casl2x.md 4 章）。
 	- ワードは、イメージを `ReadMemH` で読み戻して番地ごとに見る。
 **/
 class CaslRig {

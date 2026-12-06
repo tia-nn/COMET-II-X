@@ -4,7 +4,7 @@ import { inRange } from "#/viewModel/address";
 import { hexWord } from "#/viewModel/format";
 import { DUMP_COLUMNS } from "#/viewModel/memoryPanel";
 
-// メモリのダンプのスクロールと番地の欄（docs/design/frontend.md 4.3 節、3.7 節）。MemoryPanel から使う。
+// メモリのダンプのスクロールと番地の欄（docs/design/basic/frontend.md 2.3 節、detail/frontend.md 3.7 節）。MemoryPanel から使う。
 // - ダンプは 0000〜FFFF を縦にスクロールして見る。描くのは、見えている 8 行と前後の数行だけ。
 // - 番地の欄は、いちばん上に見えている行の番地を出す。番地を打つと、その番地を含む行がいちばん上に来るまでスクロールする。
 //   打った番地が見えているあいだは、打ったままにする（打っている途中で書き換えない）。

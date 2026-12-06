@@ -49,7 +49,7 @@ FF00 // 0010: 不正命令
 FF01
 `;
 
-/** ベクタ 0 が不正命令そのものを指す。命令が 1 つも完了しないまま、フォールトへの進入が続く（docs/design/simulator.md 3.5 節）。 */
+/** ベクタ 0 が不正命令そのものを指す。命令が 1 つも完了しないまま、フォールトへの進入が続く（docs/design/detail/simulator.md 2.5 節）。 */
 const FAULT_LOOP = `
 @0000
 0010 // 0000: ベクタ 0（不正命令）
@@ -532,7 +532,7 @@ describe("実行（3.2 節、3.3 節）", () => {
       expect(frames.pending).toBe(0);
     });
 
-    it("命令が完了しないフォールトの繰り返しでも、ステップで数えて進め、ループを続ける（docs/design/simulator.md 3.5 節）", () => {
+    it("命令が完了しないフォールトの繰り返しでも、ステップで数えて進め、ループを続ける（docs/design/detail/simulator.md 2.5 節）", () => {
       sim.open("fault-loop.hex", FAULT_LOOP);
       startRun(10);
       steps(10);
@@ -1109,7 +1109,7 @@ FF01
 
 const gr = (g1: number, g2 = 0) => [0, g1, g2, 0, 0, 0, 0, 0];
 
-describe("最新のステップの前のレジスタの値（frontend.md 3.8 節）", () => {
+describe("最新のステップの前のレジスタの値（detail/frontend.md 3.8 節）", () => {
   it("リセットの直後と、最初のステップの後は、比べる行がないので undefined", () => {
     sim.open("stc.hex", STC);
     expect(sim.getRegistersBeforeLatest()).toBeUndefined();
@@ -1275,7 +1275,7 @@ describe("最新のステップの前のレジスタの値（frontend.md 3.8 節
   });
 });
 
-// ---- 段階 3: 割り込み（CPU 仕様 2.7 節、5.4 節）と、待っている間のブレークポイント（frontend.md 3.5 節） ----
+// ---- 段階 3: 割り込み（CPU 仕様 2.7 節、5.4 節）と、待っている間のブレークポイント（detail/frontend.md 3.5 節） ----
 
 /**
  * タイマーに 5 を書き、EI と HLT で待つ。EI と HLT の完了で 5 → 3 になり、待っている間の 3 ステップ目で 0 になって、
@@ -1299,7 +1299,7 @@ FF01
 A000 // 0050: IRET
 `;
 
-describe("段階 3: HLT で待っている間のブレークポイント（frontend.md 3.5 節）", () => {
+describe("段階 3: HLT で待っている間のブレークポイント（detail/frontend.md 3.5 節）", () => {
   it("待っている間は、PR（HLT の次の番地）にブレークポイントがあっても止めない。割り込みから戻って、その命令の前で止める", () => {
     sim.open("wait.hex", WAIT);
     sim.toggleBreakpoint(0x0016);
@@ -1332,7 +1332,7 @@ describe("段階 3: HLT で待っている間のブレークポイント（front
     expect(sim.getMachine().waiting).toBe(true);
     expect(sim.getTrace().length).toBe(lines);
     sim.step(); // 2 → 1
-    sim.step(); // 1 → 0。要求が出るが、進入は次のステップの頭（simulator.md 3.5 節）
+    sim.step(); // 1 → 0。要求が出るが、進入は次のステップの頭（detail/simulator.md 2.5 節）
     expect(sim.getMachine().waiting).toBe(true);
     expect(sim.getTrace().length).toBe(lines);
     sim.step(); // 割り込みへ進入する

@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { TraceTable } from "#/components/trace/TraceTable";
 
 // トレースの表（画面のデザインの段階 3 の「トレース」）。行は使う側が決めて渡す。最新の行は地が orange-50。
-// 割り込み（ベクタ 8〜15）への進入の行は「割り込み 8（タイマー）」と書く（frontend.md 4.6 節）。
+// 割り込み（ベクタ 8〜15）への進入の行は「割り込み 8（タイマー）」と書く（basic/frontend.md 2.6 節）。
 const meta = {
   title: "Trace/TraceTable",
   component: TraceTable,
@@ -293,7 +293,7 @@ export const TrapFrameWraps: Story = {
 };
 
 // デザインの段階 3 と同じ: EI、HLT の後、待っている間にタイマーが 0 になり、割り込み 8 へ進入した。
-// 待っている間の行はない（frontend.md 4.6 節）
+// 待っている間の行はない（basic/frontend.md 2.6 節）
 export const Interrupt: Story = {
   args: {
     rows: [

@@ -1,4 +1,4 @@
-// メモリのダンプのワードの強調（docs/design/frontend.md 4.3 節）。React に依存しない。
+// メモリのダンプのワードの強調（docs/design/basic/frontend.md 2.3 節）。React に依存しない。
 // 強調の見た目の重なり方（どれが勝つか）は、ここでは決めない（components/memory/MemoryWord.tsx）。
 
 import { inRange } from "#/viewModel/address";

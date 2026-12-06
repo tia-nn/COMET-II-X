@@ -1,4 +1,4 @@
-// エディタのソースと React とのつなぎ（docs/design/frontend.md 5.3 節、2.3 節）。useSim と同じ形。
+// エディタのソースと React とのつなぎ（docs/design/basic/frontend.md 3.3 節、detail/frontend.md 2.3 節）。useSim と同じ形。
 // EditorView と EditorActions を Context で配り、版の番号を useSyncExternalStore で購読させる。
 
 import { createContext, useContext, useSyncExternalStore } from "react";

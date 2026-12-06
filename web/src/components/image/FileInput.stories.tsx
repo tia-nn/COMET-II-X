@@ -6,7 +6,7 @@ import { FileInput } from "#/components/image/FileInput";
 
 // 画面のデザインの「コンポーネント集」の「入力と表示の欄」のファイルに合わせる。
 // 置いた場所の幅いっぱいに伸びるので、デザインの見本と同じ幅 400px の箱に入れて描く。
-// 開けなかったときの見た目は docs/design/frontend.md 4.5 節。
+// 開けなかったときの見た目は docs/design/basic/frontend.md 2.5 節。
 
 const meta = {
   title: "Image/FileInput",
@@ -43,7 +43,7 @@ export const LongName: Story = {
   args: { fileName: "interrupt-timer-and-display-test.mem" },
 };
 
-// 「開く」の右に「エディタから読み込む」を置いた（イメージのパネル。docs/design/frontend.md 5.4 節）
+// 「開く」の右に「エディタから読み込む」を置いた（イメージのパネル。docs/design/basic/frontend.md 3.4 節）
 export const WithExtraButton: Story = {
   args: {
     fileName: "tick.hex",

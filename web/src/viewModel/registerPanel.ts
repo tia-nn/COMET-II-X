@@ -1,4 +1,4 @@
-// レジスタのパネルに出す値と強調（docs/design/frontend.md 2.4 節、4.2 節）。React に依存しない。
+// レジスタのパネルに出す値と強調（docs/design/detail/frontend.md 2.4 節、basic/frontend.md 2.2 節）。React に依存しない。
 // - focused のレジスタ（メモリのダンプが「PR へ」「SP へ」で追っているもの）の行だけ、メインカラーにする。
 // - 変わった値（SP、GR、FR のビット、制御レジスタ）は、最新のステップを実行する前の値（SimView の getRegistersBeforeLatest。3.8 節）と比べる。
 //   前の値がなければ、何も強調しない。PR は比べない。

@@ -1,7 +1,7 @@
 package casl2x;
 
 /**
-	アセンブルしたプログラム 1 つ（START〜END）。番地はプログラムの先頭からの相対番地（docs/design/casl2x.md 2.3 節）。
+	アセンブルしたプログラム 1 つ（START〜END）。番地はプログラムの先頭からの相対番地（docs/design/detail/casl2x.md 2.3 節）。
 	アセンブルが作り、リンクが読む。
 **/
 typedef ProgramObject = {

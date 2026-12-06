@@ -1,7 +1,7 @@
 import type { LabelRow } from "#/editor/labelTable";
 
 // ラベルの表（画面のデザインの段階 4a の「ラベル」と、「コンポーネント集: エディタの画面」の「ラベルの表」）。
-// docs/design/frontend.md 5.6 節。
+// docs/design/basic/frontend.md 3.6 節。
 // - 列は、名前（blue-800 の等幅の太字）、番地（等幅）、行（等幅の gray-500）、補足（gray-500 の 12px）。
 // - 行のどこを押しても onGoTo に定義の行を渡す。キーボードで選べるように、名前の欄をボタンにする。
 // - 件数が多ければ、表の中でスクロールする（高さの上限は 320px）。

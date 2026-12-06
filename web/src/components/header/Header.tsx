@@ -11,12 +11,12 @@ import { runControlsViewModel } from "#/viewModel/runControls";
 
 // 画面の上のヘッダー。どちらの画面でも、左に名前と画面の切り替えを置く。
 // 実行の画面（画面のデザインの段階 3 のヘッダー）: 真ん中に実行の操作、右に状態表示と実行した命令の数。
-//   ファイルの欄はイメージのパネルに置く（docs/design/frontend.md 4.5 節）。
+//   ファイルの欄はイメージのパネルに置く（docs/design/basic/frontend.md 2.5 節）。
 //   1 行に収まらない幅（xl 未満）では、実行の操作を 2 行目に回す（デザインの「ヘッダーの幅」）。
 //   表示するものは SimContext の SimView から読み、操作は SimActions に渡す。中の部品（Toolbar など）は props で受け取る。
 //   どのボタンを押せるか、状態表示に何を出すかは viewModel/runControls.ts で決める。
 // エディタの画面（画面のデザインの段階 4a のヘッダー）: 真ん中にソースのファイルの欄。
-//   実行の画面に合わせて真ん中に置く。アセンブルは自動で行うので、アセンブルの操作は置かない（docs/design/frontend.md 5.2 節）。
+//   実行の画面に合わせて真ん中に置く。アセンブルは自動で行うので、アセンブルの操作は置かない（docs/design/basic/frontend.md 3.2 節）。
 //   xl 未満では、ファイルの欄を 2 行目に回す。
 //   表示するものは EditorContext の EditorView から読み、操作は EditorActions に渡す。
 

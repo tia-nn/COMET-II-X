@@ -7,7 +7,7 @@ import comet2x.loader.ReadMemH;
 import comet2x.utils.Word;
 
 /**
-	フロントエンドの表示に要るものをまとめた API（docs/design/simulator.md 2.1 節）。
+	フロントエンドの表示に要るものをまとめた API（docs/design/basic/simulator.md 2 章）。
 	状態を持たない static の関数だけ。受け渡しはプレーンな値（数値、文字列、数値の配列）に限る。
 	`$readmemh` の解析は `ReadMemH`、デコードは `Decoder` を使い、表を 1 つに保つ。
 **/

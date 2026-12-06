@@ -1,4 +1,4 @@
-// casl2x.Casl2x（Casl2x.hx）の手書きの型定義。docs/design/casl2x.md 4 章、docs/design/simulator.md 4.3 節。
+// casl2x.Casl2x（Casl2x.hx）の手書きの型定義。docs/design/basic/casl2x.md、docs/design/basic/simulator.md 3 章。
 // 公開する API を変えたら、ここも直す。
 
 /** ソースファイル 1 つ。 */

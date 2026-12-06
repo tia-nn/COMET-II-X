@@ -1,4 +1,4 @@
-// エディタのソースの持ち主（docs/design/frontend.md 5.3 節、2.3 節）。
+// エディタのソースの持ち主（docs/design/basic/frontend.md 3.3 節、detail/frontend.md 2.3 節）。
 // ソースの中身、ファイルの名前、保存していない変更があるかを持ち、SimController と同じく
 // 版の番号と購読で React につなぐ（hooks/useEditor.ts）。
 // 確認の窓（confirm）とダウンロードはブラウザに頼るので、コンストラクタで関数を受け取る（Node.js でテストできるようにするため）。
@@ -13,10 +13,10 @@ import { hexFileName } from "#/editor/sourceMarks";
 /** 「新規」のあとのファイルの名前。開いたときも、この名前の空のソースから始める。 */
 export const UNTITLED_FILE_NAME = "untitled.cas";
 
-/** 書き換えてからアセンブルし直すまでに待つ間（ms）。書き換えるたびに数え直す（docs/design/frontend.md 5.4 節。仮置き）。 */
+/** 書き換えてからアセンブルし直すまでに待つ間（ms）。書き換えるたびに数え直す（docs/design/basic/frontend.md 3.4 節。仮置き）。 */
 export const ASSEMBLE_DELAY_MS = 300;
 
-/** ブラウザに残すときの localStorage の鍵（docs/design/frontend.md 5.3 節。仮置き）。 */
+/** ブラウザに残すときの localStorage の鍵（docs/design/basic/frontend.md 3.3 節。仮置き）。 */
 export const EDITOR_STORAGE_KEY = "comet2x.editor";
 
 /** ブラウザに残すもの。localStorage には JSON の文字列にして書く。 */
@@ -56,12 +56,12 @@ export interface EditorActions {
   /** エディタで書き換えたソース。中身が変わったら、保存していない変更があることにする。 */
   setSource(source: string): void;
   /**
-   * 今の結果のイメージを、ソースの名前の拡張子を .hex にした名前でダウンロードさせる（docs/design/frontend.md 5.7 節）。
+   * 今の結果のイメージを、ソースの名前の拡張子を .hex にした名前でダウンロードさせる（docs/design/basic/frontend.md 3.7 節）。
    * エラーがあるとき、書き換えた後まだアセンブルし直していないときは何もしない。保存していない変更の印は変えない。
    */
   downloadImage(): void;
   /**
-   * ファイルの名前を変える（docs/design/frontend.md 5.3 節）。前後の空白を落とし、拡張子がなければ .cas を足す。
+   * ファイルの名前を変える（docs/design/basic/frontend.md 3.3 節）。前後の空白を落とし、拡張子がなければ .cas を足す。
    * 空なら何もしない。変えたら今のソースをすぐにアセンブルし直す。保存していない変更の印は変えない。
    */
   rename(fileName: string): void;
@@ -256,7 +256,7 @@ export function storeSavedInBrowser(text: string): void {
   try {
     localStorage.setItem(EDITOR_STORAGE_KEY, text);
   } catch {
-    // 何も知らせずに続ける（docs/design/frontend.md 5.3 節。仮置き）
+    // 何も知らせずに続ける（docs/design/basic/frontend.md 3.3 節。仮置き）
   }
 }
 

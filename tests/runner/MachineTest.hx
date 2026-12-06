@@ -6,18 +6,18 @@ import utest.Assert;
 import utest.Test;
 
 /**
-	`comet2x.Machine`（外側の層に見せる API。docs/design/simulator.md 2 章）のテスト。
+	`comet2x.Machine`（外側の層に見せる API。docs/design/basic/simulator.md 1 章）のテスト。
 
 	期待値の基準:
 	- リセット時の状態: CPU 仕様 5.7 節。電源オフと終了コード: CPU 仕様 5.6 節。
 	- 段階 2 では不正命令は停止せず、ベクタ 0 番のトラップになる（CPU 仕様 2.4 節、5.6 節）。
 	- 段階 3 の停止は電源オフ（理由 1）と、IF が 0 のままの `HLT`（理由 2、トレースの `HALT DEADLOCK`。`HLT` の命令の行の後に出す）
-	  （シミュレータ仕様 2.2 節、docs/design/simulator.md 2 章）。IF が 1 のまま `HLT` で待っているのは停止ではない。
+	  （シミュレータ仕様 2.2 節、docs/design/basic/simulator.md 1 章）。IF が 1 のまま `HLT` で待っているのは停止ではない。
 	- `step()` と `run()` はステップで数える。1 ステップは命令 1 つ（`SVC` と受け付けた割り込みは進入まで含む）か、フォールトでの進入 1 回か、
-	  `HLT` で待っている間の 1 回分（docs/design/simulator.md 3.5 節）。待っている間のステップでは、割り込みを受け付けるまで行を出さない。
+	  `HLT` で待っている間の 1 回分（docs/design/detail/simulator.md 2.5 節）。待っている間のステップでは、割り込みを受け付けるまで行を出さない。
 	- タイマー（`0xFF00`、ベクタ 8 番）: CPU 仕様 5.4 節。電源オフの後は割り込みへ進入しない（5.6 節）。
-	- `isWaiting()`、`getIrqRequests()`（ビット n がベクタ n。電源オフでも隠さない）: docs/design/simulator.md 2 章。
-	- API の約束（戻り値、停止の理由の番号、`getVTB` などの範囲）: `Machine` のドキュメントコメントと docs/design/simulator.md 2 章。
+	- `isWaiting()`、`getIrqRequests()`（ビット n がベクタ n。電源オフでも隠さない）: docs/design/basic/simulator.md 1 章。
+	- API の約束（戻り値、停止の理由の番号、`getVTB` などの範囲）: `Machine` のドキュメントコメントと docs/design/basic/simulator.md 1 章。
 
 	メモリには `Bus` へ直接書く（`loadImage` のテストは LoadImageTest）。
 	トレースの行の形そのものは TraceTest で確かめる。
@@ -283,7 +283,7 @@ class MachineTest extends Test {
 
 	/**
 		`HLT` で待っている間もタイマーは 1 ステップごとに 1 減り、満了したら目覚めて割り込みへ進入する（CPU 仕様 5.4 節）。
-		進入は満了したステップではなく、次のステップの頭（docs/design/simulator.md 3.5 節）。
+		進入は満了したステップではなく、次のステップの頭（docs/design/detail/simulator.md 2.5 節）。
 		進入のステップでは命令の行を出さず、トラップの行だけを出す。積む PR は `HLT` の次。
 	**/
 	function testTimerWakesHlt() {
@@ -320,7 +320,7 @@ class MachineTest extends Test {
 		Assert.equals(0, m.getIrqRequests());
 	}
 
-	/** 割り込みを受け付けると、命令の行の後にトラップの行が出る。進入は、要求が出た命令の次のステップ（docs/design/simulator.md 3.5 節）。 **/
+	/** 割り込みを受け付けると、命令の行の後にトラップの行が出る。進入は、要求が出た命令の次のステップ（docs/design/detail/simulator.md 2.5 節）。 **/
 	function testInterruptIsItsOwnStep() {
 		final m = new Machine();
 		final lines = record(m);

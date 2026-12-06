@@ -1,4 +1,4 @@
-// ディスプレイのパネルに出す行（docs/design/frontend.md 4.7 節、CPU 仕様 5.3 節）。
+// ディスプレイのパネルに出す行（docs/design/basic/frontend.md 2.7 節、CPU 仕様 5.3 節）。
 // E000 +（行 × 128）+ 桁 のワードの下位 8 ビットを文字にして、80 桁 × 25 行。図形文字でない符号は空白。
 
 import { describe, expect, it } from "vitest";

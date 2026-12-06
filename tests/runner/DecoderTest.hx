@@ -40,7 +40,7 @@ private enum Form {
 	- 制御レジスタの番号（CPU 仕様 3.3 節）: 0 が `SP`、1 が `VTB`、2 が `KSP`、3 が `DSP`。4〜15 は割り当てがなく、不正命令。
 	- `SVC`（F0）は 2 ワード長で、x だけを使う（r は使わない。CPU 仕様 6.2 節）。
 	- 段階 3 の追加命令（CPU 仕様 6.1 節）: `EI`（A1）、`DI`（A2）、`HLT`（A3）は 1 ワード長で、フィールドを使わない（6.2 節）。
-	- `Decoder` はモードを知らない（docs/design/simulator.md 3.6 節）。特権違反は `Cpu` が判定するので、ここでは扱わない。
+	- `Decoder` はモードを知らない（docs/design/detail/simulator.md 2.6 節）。特権違反は `Cpu` が判定するので、ここでは扱わない。
 **/
 class DecoderTest extends Test {
 	/** IPA 仕様の命令表。期待値はここから作る。 **/

@@ -1,4 +1,4 @@
-// トレースのパネルに出す行（docs/design/frontend.md 3.7 節、web/src/viewModel/tracePanel.ts のドキュメントコメント）。
+// トレースのパネルに出す行（docs/design/detail/frontend.md 3.7 節、web/src/viewModel/tracePanel.ts のドキュメントコメント）。
 // 描くのはリングバッファの最新の 200 行だけ。表の行の決まりは traceRows.test.ts で確かめる。
 
 import { describe, expect, it } from "vitest";

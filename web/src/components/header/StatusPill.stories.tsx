@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { StatusPill } from "#/components/header/StatusPill";
 
-// 画面のデザインの「状態表示のバリエーション」のうち、段階 3 までに出るもの（frontend.md 4.1 節）。
+// 画面のデザインの「状態表示のバリエーション」のうち、段階 3 までに出るもの（basic/frontend.md 2.1 節）。
 
 const meta = {
   title: "Header/StatusPill",

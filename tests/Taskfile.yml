@@ -2,7 +2,7 @@
 
 # テストのタスク。ルートのTaskfile.ymlから`tests`という名前空間でincludeされ、
 # `task tests:test`のように呼ぶ。作業ディレクトリはinclude側の`dir`でtests/に固定される。
-# テストはNode.js（JSターゲット）で動かす（docs/design/simulator.md 1.2節）。
+# テストはNode.js（JSターゲット）で動かす（docs/design/detail/simulator.md 1.2節）。
 version: "3"
 
 output:

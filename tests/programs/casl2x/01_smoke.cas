@@ -1,6 +1,6 @@
 ; 01_smoke: 最小のプログラム
 ;
-; tests/programs/01_smoke.hex を CASL II/X で書き直したもの（docs/design/casl2x.md 5 章）。
+; tests/programs/01_smoke.hex を CASL II/X で書き直したもの（docs/design/detail/casl2x.md 4 章）。
 ; アセンブルしてシミュレータで動かす。番地は元の .hex と違ってよい（リテラルは END の直前に置く）。
 ;
 ; LAD で値を作り、CPL と JNZ で確かめ、電源（#FF01）に書いて終える。

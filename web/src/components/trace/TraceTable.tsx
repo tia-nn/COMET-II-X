@@ -6,7 +6,7 @@ import type { TraceRow, TraceTrapRow } from "#/viewModel/traceRows";
 // トレースの表（画面のデザインの段階 3 の「トレース」の表）。
 // 列は #、モード、PR、IW、命令、更新、FR、MW。新しい行が下で、最新の行は地を orange-50 にする。
 // トラップの行は、#、PR、IW を空にし、「命令」欄に「トラップ 4（SVC）」の形で原因を出す。見た目は命令の行と同じ。
-// 割り込み（ベクタ 8〜15。段階 3）への進入の行は、「割り込み 8（タイマー）」の形にする（docs/design/frontend.md 4.6 節）。
+// 割り込み（ベクタ 8〜15。段階 3）への進入の行は、「割り込み 8（タイマー）」の形にする（docs/design/basic/frontend.md 2.6 節）。
 // 列の見出しはスクロールしても上に残す。どの行を並べ、何を出すかは、使う側（TracePanel）が決めて rows で渡す（行は viewModel/tracePanel.ts と viewModel/traceRows.ts で作る）。
 
 export type TraceTableProps = {

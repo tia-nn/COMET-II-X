@@ -8,8 +8,8 @@ import { type FakeEditorState, fakeEditor } from "#/stories/fakeEditor";
 import { type FakeState, fakeSim } from "#/stories/fakeSim";
 
 // 画面のデザインの段階 3 のヘッダー（実行の画面）と段階 4a のヘッダー（エディタの画面）。
-// 実行の画面の状態は「状態表示のバリエーション」の段階 3 までの状態。ファイルの欄はイメージのパネルにある（frontend.md 4.5 節）。
-// 作り物の SimView と EditorView で描く（docs/design/frontend.md 7.2 節）。押せるボタンは状態から決まる（frontend.md 3.3 節）。
+// 実行の画面の状態は「状態表示のバリエーション」の段階 3 までの状態。ファイルの欄はイメージのパネルにある（basic/frontend.md 2.5 節）。
+// 作り物の SimView と EditorView で描く（docs/design/detail/frontend.md 5.2 節）。押せるボタンは状態から決まる（detail/frontend.md 3.3 節）。
 // 画面の切り替えのタブを押すと、story の中でモードが変わる。
 type Args = { state: FakeState; mode: AppMode; editor: FakeEditorState };
 
@@ -75,7 +75,7 @@ export const EditorSaved: Story = {
   args: { mode: "editor" },
 };
 
-// エディタの画面で、tick.cas に保存していない変更がある。未保存の印は出さない（frontend.md 5.2 節）ので、見た目は EditorSaved と同じ
+// エディタの画面で、tick.cas に保存していない変更がある。未保存の印は出さない（basic/frontend.md 3.2 節）ので、見た目は EditorSaved と同じ
 export const EditorDirty: Story = {
   args: { mode: "editor", editor: { fileName: "tick.cas", dirty: true } },
 };
@@ -88,7 +88,7 @@ export const EditorLongName: Story = {
   },
 };
 
-// 段階 3: HLT で割り込みを待っている（実行中でも割り込み待ちと出す。frontend.md 4.1 節）
+// 段階 3: HLT で割り込みを待っている（実行中でも割り込み待ちと出す。basic/frontend.md 2.1 節）
 export const Waiting: Story = {
   args: { state: { fileName: "tick.hex", controlState: "running", waiting: true, instructionCount: 58, speed: 5 } },
 };

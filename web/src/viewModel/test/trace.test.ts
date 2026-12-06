@@ -1,4 +1,4 @@
-// トレースの行の解析（docs/design/frontend.md 3.6 節、シミュレータ仕様 2 章）。
+// トレースの行の解析（docs/design/detail/frontend.md 3.6 節、シミュレータ仕様 2 章）。
 import { describe, expect, it } from "vitest";
 import { TraceBuffer } from "#/sim/TraceBuffer";
 import {
@@ -64,7 +64,7 @@ describe("parseTraceLine", () => {
   });
 });
 
-// 直前の書き込み（docs/design/frontend.md 4.3 節、4.4 節、3.6 節）
+// 直前の書き込み（docs/design/basic/frontend.md 2.3 節、2.4 節、detail/frontend.md 3.6 節）
 describe("latestWrites", () => {
   const entry = "TRAP V=04 PR=0040 SP=CFFC FR=00 MW=CFFF:E000,CFFE:0010,CFFD:0104,CFFC:0001";
 
@@ -106,7 +106,7 @@ describe("latestWrites", () => {
   });
 });
 
-// 「更新」欄（docs/design/frontend.md 3.6 節）
+// 「更新」欄（docs/design/detail/frontend.md 3.6 節）
 describe("instructionUpdates", () => {
   function inst(line: string): InstructionLine {
     const parsed = parseTraceLine(line);
@@ -272,7 +272,7 @@ describe("isInterrupt", () => {
   });
 });
 
-describe("latestInterrupt（frontend.md 4.3 節）", () => {
+describe("latestInterrupt（basic/frontend.md 2.3 節）", () => {
   const GR = "0000,0000,0000,0000,0000,0000,0000,0000";
   const INST = `#5 PR=0016 IW=1221,0001 GR=${GR} SP=E000 FR=08 MW=-`;
   const TIMER = "TRAP V=08 PR=0050 SP=DFFC FR=00 MW=DFFF:E000,DFFE:0008,DFFD:0018,DFFC:0000";

@@ -1,4 +1,4 @@
-// EditorController の自動のアセンブル（docs/design/frontend.md 5.4 節）。
+// EditorController の自動のアセンブル（docs/design/basic/frontend.md 3.4 節）。
 // 開いたとき、「新規」「開く」の後はすぐに、書き換えたら 300ms 空いてからアセンブルし直す。前に成功した結果は残さない。
 // アセンブラは sim/dist/ の本物の Casl2x を使い、タイマーは Vitest の作り物で進める。
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

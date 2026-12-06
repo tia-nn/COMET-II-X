@@ -9,7 +9,7 @@ import casl2x.syntax.Parser;
 import casl2x.syntax.Statement;
 
 /**
-	ソースファイル 1 つをアセンブルして、プログラム（START〜END）ごとのオブジェクトにする（docs/design/casl2x.md 2.2 節）。
+	ソースファイル 1 つをアセンブルして、プログラム（START〜END）ごとのオブジェクトにする（docs/design/detail/casl2x.md 2.2 節）。
 	文を 1 回だけなめてワードを置き、番地の決まっていないところは `END` で後埋めする。
 	プログラムの外の状態（今どのプログラムの中か）をここで持ち、プログラムの中の状態は `ProgramBuilder` が持つ。
 **/

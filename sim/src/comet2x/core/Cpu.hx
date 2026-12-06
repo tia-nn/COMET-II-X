@@ -16,7 +16,7 @@ import comet2x.core.register.Flags;
 import comet2x.utils.Word;
 import haxe.Exception;
 
-/** トラップへ進入するときのベクタ番号と付随情報。`Cpu` の中だけで使う（docs/design/simulator.md 3.7 節）。 **/
+/** トラップへ進入するときのベクタ番号と付随情報。`Cpu` の中だけで使う（docs/design/detail/simulator.md 2.7 節）。 **/
 private typedef TrapRequest = {
 	final vector:Int;
 	final info:Word;
@@ -28,7 +28,7 @@ private enum Fetched {
 	Faulted(request:TrapRequest);
 }
 
-/** レジスタと、1 ステップの実行と反映（docs/design/simulator.md 3.5〜3.8 節）。 **/
+/** レジスタと、1 ステップの実行と反映（docs/design/detail/simulator.md 2.5〜2.8 節）。 **/
 class Cpu {
 	/** ベクタ番号（CPU 仕様 2.4 節）。 **/
 	static inline final VECTOR_ILLEGAL = 0;
@@ -53,11 +53,11 @@ class Cpu {
 
 	final bus:Bus;
 
-	/** 装置との信号（tick、割り込みの要求、受領通知。docs/design/simulator.md 3.9 節）。 **/
+	/** 装置との信号（tick、割り込みの要求、受領通知。docs/design/detail/simulator.md 2.9 節）。 **/
 	final signals:Signals;
 
 	/**
-		`HLT` で割り込みを待っているか（docs/design/simulator.md 3.5 節）。待っている間の `step()` は、命令を読まずに tick し、割り込みを受け付けられれば進入する。
+		`HLT` で割り込みを待っているか（docs/design/detail/simulator.md 2.5 節）。待っている間の `step()` は、命令を読まずに tick し、割り込みを受け付けられれば進入する。
 		IF が 0 のままでも立ったままになる（`DEADLOCK` の判定は `Machine` が行う）。
 	**/
 	public var isWaiting(default, null):Bool;
@@ -114,7 +114,7 @@ class Cpu {
 	}
 
 	/**
-		1 ステップ進める（docs/design/simulator.md 3.5 節）。割り込みへ進入するか、命令を 1 つ実行して変更をまとめて反映するか、
+		1 ステップ進める（docs/design/detail/simulator.md 2.5 節）。割り込みへ進入するか、命令を 1 つ実行して変更をまとめて反映するか、
 		フォールトでトラップへ進入するか、`HLT` で待っている間の 1 回分を進める。
 		割り込みはステップの頭で判定し、受け付けたらそのステップは進入だけにする（tick しない）。
 		`SVC` は命令を完了させてから、同じステップで進入する（3.7 節）。
@@ -172,7 +172,7 @@ class Cpu {
 		return {instruction: record, trap: request == null ? null : enterTrap(request)};
 	}
 
-	/** `effects` を状態に反映する。PR、SP、FR、GR、制御レジスタ、メモリの順（docs/design/simulator.md 3.5 節）。 **/
+	/** `effects` を状態に反映する。PR、SP、FR、GR、制御レジスタ、メモリの順（docs/design/detail/simulator.md 2.5 節）。 **/
 	function applyEffects() {
 		PR = effects.nextPr;
 		if (effects.SP != null) {
@@ -214,7 +214,7 @@ class Cpu {
 
 	/**
 		PR から命令を読んでデコードし、`effects.nextPr` を次の命令の番地にする。
-		調べる順は docs/design/simulator.md 3.6 節（CPU 仕様 2.4 節のアクセスの順序、3.2 節の判定の順序、6.2 節）。
+		調べる順は docs/design/detail/simulator.md 2.6 節（CPU 仕様 2.4 節のアクセスの順序、3.2 節の判定の順序、6.2 節）。
 		状態は変えない。
 	**/
 	function fetch():Fetched {

@@ -1,4 +1,4 @@
-// EditorController.rename と normalizeFileName（docs/design/frontend.md 5.2 節、5.3 節）。
+// EditorController.rename と normalizeFileName（docs/design/basic/frontend.md 3.2 節、3.3 節）。
 // 前後の空白を落とし、拡張子がなければ .cas を足す。空なら何もしない。変えたらすぐにアセンブルし直す。
 // 保存していない変更の印は変えず、確認の窓も出さない。アセンブラは本物の Casl2x、タイマーは作り物。
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

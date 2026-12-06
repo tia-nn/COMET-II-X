@@ -1,4 +1,4 @@
-// メモリのダンプのワードの強調（docs/design/frontend.md 4.3 節、web/src/viewModel/memoryMarks.ts のドキュメントコメント）。
+// メモリのダンプのワードの強調（docs/design/basic/frontend.md 2.3 節、web/src/viewModel/memoryMarks.ts のドキュメントコメント）。
 import { describe, expect, it } from "vitest";
 import { type MemoryMarkSource, memoryMarks } from "#/viewModel/memoryMarks";
 

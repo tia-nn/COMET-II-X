@@ -7,7 +7,7 @@ import { StepIcon } from "#/components/icon/StepIcon";
 import type { Speed } from "#/sim/types";
 
 // ヘッダーの実行の操作（リセット、ステップ、実行、一時停止、速さ）。
-// どのボタンを押せるかは使う側が決めて渡す（viewModel/runControls.ts。docs/design/frontend.md 3.3 節）。
+// どのボタンを押せるかは使う側が決めて渡す（viewModel/runControls.ts。docs/design/detail/frontend.md 3.3 節）。
 
 export type ToolbarProps = {
   speed: Speed;

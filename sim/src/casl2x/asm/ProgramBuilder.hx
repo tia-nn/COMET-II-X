@@ -60,7 +60,7 @@ private typedef Fixup = {
 }
 
 /**
-	プログラム 1 つ（START〜END）をアセンブルする間の状態と、END での処理（docs/design/casl2x.md 2.2 節）。
+	プログラム 1 つ（START〜END）をアセンブルする間の状態と、END での処理（docs/design/detail/casl2x.md 2.2 節）。
 	プログラムの外の状態（今どのプログラムの中か）は `Assembler` が持つ。
 **/
 class ProgramBuilder {

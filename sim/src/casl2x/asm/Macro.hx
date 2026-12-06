@@ -12,7 +12,7 @@ typedef Expanded = {
 }
 
 /**
-	マクロ命令の展開（docs/design/casl2x.md 3.5 節、CASL II/X 仕様 1.7 節）。
+	マクロ命令の展開（docs/design/detail/casl2x.md 3.5 節、CASL II/X 仕様 1.7 節）。
 	展開した文は、機械語命令と同じ表、同じ処理に通す。`IN` / `OUT` は段階 5 まで扱わない（`Assembler` がエラーにする）。
 **/
 class Macro {

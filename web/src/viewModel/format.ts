@@ -1,4 +1,4 @@
-// 値の表示の形（docs/design/frontend.md 2.2 節）。React に依存しない。
+// 値の表示の形（docs/design/detail/frontend.md 2.2 節）。React に依存しない。
 
 /** 16 進数の大文字で、digits 桁に 0 で詰める。 */
 export function hex(value: number, digits: number): string {
@@ -17,7 +17,7 @@ export function signedDecimal(value: number): string {
 }
 
 /**
- * 1 ワードの下位 8 ビットを JIS X 0201 の 1 文字にする（docs/design/frontend.md 4.3 節、4.7 節）。上位 8 ビットは無視する。
+ * 1 ワードの下位 8 ビットを JIS X 0201 の 1 文字にする（docs/design/basic/frontend.md 2.3 節、2.7 節）。上位 8 ビットは無視する。
  * 表示できない符号（制御文字、0x7F〜0xA0、0xE0〜0xFF）は notGraphic（メモリのダンプは "."、ディスプレイは空白）。
  * 0x5C は「¥」、0x7E は「‾」、0xA1〜0xDF は半角カナ。
  */

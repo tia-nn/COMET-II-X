@@ -1,4 +1,4 @@
-// CASL II/X の色分け（docs/design/frontend.md 5.5 節）。CodeMirror の StreamLanguage で、字句を簡単に分けて付ける。
+// CASL II/X の色分け（docs/design/basic/frontend.md 3.5 節）。CodeMirror の StreamLanguage で、字句を簡単に分けて付ける。
 // - 行の頭から空白までがラベル、次の語が命令、その後がオペランド
 // - `'` で囲んだところが文字定数（中の `''` は `'`）、引用の外の `;` から後が注釈
 // - `;` で始まる行（前に空白があってもよい）は全体が注釈

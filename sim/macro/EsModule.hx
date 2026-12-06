@@ -8,7 +8,7 @@ import sys.FileSystem;
 import sys.io.File;
 
 /**
-	Haxe の JS の出力を ES モジュールで包むマクロ（docs/design/simulator.md 4.3 節）。`web.hxml` から呼ぶ。
+	Haxe の JS の出力を ES モジュールで包むマクロ（docs/design/basic/simulator.md 3 章）。`web.hxml` から呼ぶ。
 
 	- `@:expose` の付いたクラスを集め、包んだファイルの最後に `export const 名前 = ...;` を 1 行ずつ出す。名前はパスの最後の部分。
 	- 各クラスの `.hx` の横にある手書きの `.d.ts` をつなげて、型定義のファイルを作る。
@@ -45,7 +45,7 @@ class EsModule {
 		Context.onAfterGenerate(function() {
 			var source = File.getContent(Compiler.getOutput());
 			var module = new StringBuf();
-			module.add("// EsModule.hx が Haxe の出力を ES モジュールで包んだもの（docs/design/simulator.md 4.3 節）。手で直さない。\n");
+			module.add("// EsModule.hx が Haxe の出力を ES モジュールで包んだもの（docs/design/basic/simulator.md 3 章）。手で直さない。\n");
 			module.add("const __hx = (function () { var exports = {};\n");
 			module.add(source);
 			module.add("return exports; })();\n");
@@ -55,7 +55,7 @@ class EsModule {
 			}
 
 			var declarations = new StringBuf();
-			declarations.add("// EsModule.hx が手書きの .d.ts をつなげたもの（docs/design/simulator.md 4.3 節）。手で直さない。\n");
+			declarations.add("// EsModule.hx が手書きの .d.ts をつなげたもの（docs/design/basic/simulator.md 3 章）。手で直さない。\n");
 			for (e in exposed) {
 				declarations.add('\n// ---- ${e.declaration} ----\n');
 				declarations.add(File.getContent(e.declaration));

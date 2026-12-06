@@ -13,7 +13,7 @@ import utest.Test;
 	- CASL II/X 仕様 1.3 節（`ORG` と `DS` の範囲）、1.4 節（`LDC` / `STC`）、1.5 節（`ORG`、重なり、大きさ）、
 	  1.6 節（リテラル）、1.7 節（マクロ）、1.8 節（プログラムとラベル、実行開始番地）
 	- 全体の仕様 2.2.2 節、2.2.3 節（`START`、`END`、`DS`、`DC` の書き方）
-	- docs/design/casl2x.md 2.2 節（エラーからの続け方）、2.3 節（アセンブルのエラーがあれば 0x0010 の検査を飛ばす）、4.4 節（エラーの行と列）
+	- docs/design/detail/casl2x.md 2.2 節（エラーからの続け方）、2.3 節（アセンブルのエラーがあれば 0x0010 の検査を飛ばす）、4.4 節（エラーの行と列）
 
 	`program` の本体は 3 行目から（1 行目が START、2 行目が `ORG 16`）。番地は 0x0010 から。
 **/
@@ -173,7 +173,7 @@ class CaslAssemblerTest extends Test {
 		assertErrors(program(["A       DS    0", "A       DC    1"]), ["4:1"]);
 	}
 
-	/** 入口名と同じ名前をプログラムの中で定義するとエラー。中で定義したラベルの行と列（docs/design/casl2x.md 4.4 節）。 **/
+	/** 入口名と同じ名前をプログラムの中で定義するとエラー。中で定義したラベルの行と列（docs/design/basic/casl2x.md 4 章）。 **/
 	function testLabelSameAsEntryName() {
 		assertErrors(program(["MAIN    NOP"]), ["3:1"]);
 	}
@@ -264,14 +264,14 @@ class CaslAssemblerTest extends Test {
 
 	// --- エラーからの続け方 ---
 
-	/** エラーのある文でもラベルは定義する。参照する行が連係のエラーにならない（docs/design/casl2x.md 2.2 節）。 **/
+	/** エラーのある文でもラベルは定義する。参照する行が連係のエラーにならない（docs/design/detail/casl2x.md 2.2 節）。 **/
 	function testLabelDefinedOnErrorLine() {
 		assertErrors(program(["X       LD    GR1", "        JUMP  X"]), ["3:9"]);
 		assertErrors(program(["X       FOO   GR1", "        JUMP  X"]), ["3:9"]);
 		assertErrors(program(["X       DC    #12", "        JUMP  X"]), ["3:15"]);
 	}
 
-	/** アセンブルのエラーがあっても、連係のエラーも報告する（docs/design/casl2x.md 2.3 節）。 **/
+	/** アセンブルのエラーがあっても、連係のエラーも報告する（docs/design/detail/casl2x.md 2.3 節）。 **/
 	function testLinkErrorsWithAssemblyErrors() {
 		assertErrors(program(["        LD    GR1", "        JUMP  NOWHERE"]), ["3:9", "4:15"]);
 	}

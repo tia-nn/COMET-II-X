@@ -1,6 +1,6 @@
 ; 08_stack: PUSH、POP、CALL、RET
 ;
-; tests/programs/08_stack.hex を CASL II/X で書き直したもの（docs/design/casl2x.md 5 章）。
+; tests/programs/08_stack.hex を CASL II/X で書き直したもの（docs/design/detail/casl2x.md 4 章）。
 ; アセンブルしてシミュレータで動かす。番地は元の .hex と違ってよい（リテラルは END の直前に置く）。
 ;
 ; リセット直後の SP は #E000。積むと #DFFF から下へ伸びる。

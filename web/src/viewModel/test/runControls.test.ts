@@ -1,4 +1,4 @@
-// ヘッダーの実行の操作と状態表示（docs/design/frontend.md 3.3 節、4.1 節、web/src/viewModel/runControls.ts のドキュメントコメント）。
+// ヘッダーの実行の操作と状態表示（docs/design/detail/frontend.md 3.3 節、basic/frontend.md 2.1 節、web/src/viewModel/runControls.ts のドキュメントコメント）。
 // 状態表示は、コアの停止、割り込み待ち、制御の状態の順に見る。
 // ステップはコアが停止したら押せない。実行はコアが停止したときと実行中は押せない。一時停止は実行中だけ押せる。
 

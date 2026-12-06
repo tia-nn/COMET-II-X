@@ -5,7 +5,7 @@ import { DisplayScreen } from "#/components/display/DisplayScreen";
 import { useSim } from "#/hooks/useSim";
 import { displayPanelViewModel } from "#/viewModel/displayPanel";
 
-// ディスプレイのパネル（画面のデザインの段階 3 の「ディスプレイ」。docs/design/frontend.md 4.7 節）。
+// ディスプレイのパネル（画面のデザインの段階 3 の「ディスプレイ」。docs/design/basic/frontend.md 2.7 節）。
 // useSim で SimView につなぎ、表示する行は viewModel/displayPanel.ts で作る（描くたびにディスプレイの領域を読む）。
 // 「桁と行の目盛りを出す」は、このパネルの useState に持ち、保存しない。
 

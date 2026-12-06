@@ -5,7 +5,7 @@ import type { SourceEditorHandle } from "#/components/editor/SourceEditor";
 import { labelRows } from "#/editor/labelTable";
 import { useEditor } from "#/hooks/useEditor";
 
-// ラベルの表のパネル（画面のデザインの段階 4a の「ラベル」）。docs/design/frontend.md 5.6 節。
+// ラベルの表のパネル（画面のデザインの段階 4a の「ラベル」）。docs/design/basic/frontend.md 3.6 節。
 // - 今の結果（EditorView.getBuild()）の labels を表にする。書き換えてからアセンブルし直すまでは、前の結果のまま。
 // - 行を押すと、定義の行の頭にカーソルを置き、エディタにフォーカスを移す。
 //   「行と桁へ移る」関数は SourceEditor が ref で出し、ソースのパネルと分け合う（5.5 節）。

@@ -1,6 +1,6 @@
 ; 10_loop: 後ろへの分岐とループ
 ;
-; tests/programs/10_loop.hex を CASL II/X で書き直したもの（docs/design/casl2x.md 5 章）。
+; tests/programs/10_loop.hex を CASL II/X で書き直したもの（docs/design/detail/casl2x.md 4 章）。
 ; アセンブルしてシミュレータで動かす。番地は元の .hex と違ってよい（リテラルは END の直前に置く）。
 ;
 ; これまでの検査は前への分岐だけなので、後ろへ戻る分岐でループを作って確かめる。

@@ -1,4 +1,4 @@
-// React とのつなぎ（docs/design/frontend.md 3.1 節、2.3 節）。
+// React とのつなぎ（docs/design/detail/frontend.md 3.1 節、2.3 節）。
 // SimView と SimActions を Context で配り、版の番号を useSyncExternalStore で購読させる。
 
 import { createContext, useContext, useSyncExternalStore } from "react";

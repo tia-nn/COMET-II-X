@@ -17,7 +17,7 @@ enum RegOrMem {
 	Mem(ea:Ea);
 }
 
-/** デコードした命令。形式ではなく意味で分ける（docs/design/simulator.md 3.4 節）。 **/
+/** デコードした命令。形式ではなく意味で分ける（docs/design/detail/simulator.md 2.4 節）。 **/
 enum Instruction {
 	Nop; // 00
 	Ld(r:GrIndex, src:RegOrMem); // 10, 14

@@ -1,4 +1,4 @@
-// メモリのパネルの値と強調（docs/design/frontend.md 3.7 節、4.3 節、web/src/viewModel/memoryPanel.ts のドキュメントコメント）。
+// メモリのパネルの値と強調（docs/design/detail/frontend.md 3.7 節、basic/frontend.md 2.3 節、web/src/viewModel/memoryPanel.ts のドキュメントコメント）。
 // ワードごとの強調の決まりそのものは memoryMarks.test.ts で確かめるので、ここではつなぎ方を確かめる。
 
 import { describe, expect, it } from "vitest";

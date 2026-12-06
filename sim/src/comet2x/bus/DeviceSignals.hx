@@ -3,7 +3,7 @@ package comet2x.bus;
 import comet2x.core.Signals;
 
 /**
-	`Signals` の実装。タイマーと電源をつなぐ（docs/design/simulator.md 3.9 節）。
+	`Signals` の実装。タイマーと電源をつなぐ（docs/design/detail/simulator.md 2.9 節）。
 	段階 7 の装置（ベクタ 9〜15）は、ここに足す。
 **/
 class DeviceSignals implements Signals {

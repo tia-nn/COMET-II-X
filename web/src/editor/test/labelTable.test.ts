@@ -1,4 +1,4 @@
-// ラベルの表の行（docs/design/frontend.md 5.6 節）。
+// ラベルの表の行（docs/design/basic/frontend.md 3.6 節）。
 import { describe, expect, it } from "vitest";
 import { ENTRY_NOTE, labelRows } from "#/editor/labelTable";
 

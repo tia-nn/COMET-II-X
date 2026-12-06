@@ -3,7 +3,7 @@ import utest.Assert;
 import utest.Test;
 
 /**
-	`Casl2x.assemble` が出す CXO（CASL II/X 仕様 3 章、docs/design/casl2x.md 2.5 節、4.1 節）。
+	`Casl2x.assemble` が出す CXO（CASL II/X 仕様 3 章、docs/design/detail/casl2x.md 2.5 節、basic/casl2x.md 1 章）。
 	期待値は仕様と設計書から決める。番地はプログラムの先頭からの相対番地で、補正と連係の前の値。
 **/
 /** 読み戻した CXO のうち、テストで見る欄。 **/

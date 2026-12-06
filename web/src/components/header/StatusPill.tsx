@@ -1,7 +1,7 @@
 import { twMerge } from "tailwind-merge";
 
 // ヘッダーの状態表示（画面のデザインの「状態表示のバリエーション」）。右上の丸い表示。
-// 段階 3 までの状態を持つ（docs/design/frontend.md 4.1 節）。説明の行（PR=0018 など）は、今は出さない。
+// 段階 3 までの状態を持つ（docs/design/basic/frontend.md 2.1 節）。説明の行（PR=0018 など）は、今は出さない。
 
 /** 状態表示の種類。waiting は HLT で割り込みを待っている、deadlock は IF が 0 のままの HLT で止まった（どちらも段階 3）。 */
 export type Status =

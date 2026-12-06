@@ -17,7 +17,7 @@ typedef Encoded = {
 	/** エラーがなければ true。 **/
 	final ok:Bool;
 
-	/** 命令の長さ。エラーのある文でも、形が決まればその長さ（docs/design/casl2x.md 2.2 節）。決まらなければ 0。 **/
+	/** 命令の長さ。エラーのある文でも、形が決まればその長さ（docs/design/detail/casl2x.md 2.2 節）。決まらなければ 0。 **/
 	final length:Int;
 
 	final first:Int;
@@ -44,7 +44,7 @@ private enum Slot {
 }
 
 /**
-	形を選び、オペランドを確かめて、機械語命令をワードにする（docs/design/casl2x.md 3.2〜3.4 節）。
+	形を選び、オペランドを確かめて、機械語命令をワードにする（docs/design/detail/casl2x.md 3.2〜3.4 節）。
 	第 1 ワードは `OP << 8 | A << 4 | B`、第 2 ワードは `adr`。使わないフィールドは 0。
 **/
 class Encoder {

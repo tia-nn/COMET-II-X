@@ -21,12 +21,12 @@ private typedef Case = {
 }
 
 /**
-	命令のエンコードと、シミュレータの `Decoder` との突き合わせ（docs/design/casl2x.md 5.3 節）。
+	命令のエンコードと、シミュレータの `Decoder` との突き合わせ（docs/design/detail/casl2x.md 4.3 節）。
 
 	命令の表は、アセンブラの表を読まず、ここで書き起こす。基準:
 	- 全体の仕様 2.4 節 参考 1（IPA の命令の OP と構成。第 1 ワードは OP、r/r1、x/r2 の順に 8、4、4 ビット）
 	- CPU 仕様 6.1 節（追加命令の OP とフィールド）、3.3 節（制御レジスタの番号）、6.2 節（使わないフィールドは 0）
-	- docs/design/casl2x.md 3.2 節（形）、3.3 節（第 2 オペランドが GR の名前なら `r1,r2`）、3.4 節（形のエラーの列）
+	- docs/design/detail/casl2x.md 3.2 節（形）、3.3 節（第 2 オペランドが GR の名前なら `r1,r2`）、3.4 節（形のエラーの列）
 
 	アセンブルしたワードを、期待した値と比べ、さらに `WebTools`（`Decoder` を使う）で長さと逆アセンブルの文字列に戻して比べる。
 **/
@@ -112,7 +112,7 @@ class CaslEncodingTest extends Test {
 		assertErrors(program(["        JUMP  #0001,GR0"]), ["3:21"]);
 	}
 
-	/** 形のエラーの列: 最初に合わなかったオペランドの先頭。足りなければ命令コードの先頭（docs/design/casl2x.md 3.4 節）。 **/
+	/** 形のエラーの列: 最初に合わなかったオペランドの先頭。足りなければ命令コードの先頭（docs/design/detail/casl2x.md 3.4 節）。 **/
 	function testFormErrors() {
 		assertErrors(program(["        LD    GR1"]), ["3:9"]); // 形が決まらない
 		assertErrors(program(["        LD"]), ["3:9"]);

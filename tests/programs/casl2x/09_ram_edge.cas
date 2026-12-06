@@ -1,6 +1,6 @@
 ; 09_ram_edge: RAM の末尾にある命令
 ;
-; tests/programs/09_ram_edge.hex を CASL II/X で書き直したもの（docs/design/casl2x.md 5 章）。
+; tests/programs/09_ram_edge.hex を CASL II/X で書き直したもの（docs/design/detail/casl2x.md 4 章）。
 ; アセンブルしてシミュレータで動かす。番地は元の .hex と違ってよい（リテラルは END の直前に置く）。
 ;
 ; 命令は #0000〜#DFFF から読める。第 2 ワードが #DFFF の 2 ワード長の命令と、#DFFF の 1 ワード長の命令は実行できる。

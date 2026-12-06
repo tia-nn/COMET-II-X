@@ -1,4 +1,4 @@
-// comet2x.web.WebTools（WebTools.hx）の手書きの型定義。docs/design/simulator.md 2.1 節、4.3 節。
+// comet2x.web.WebTools（WebTools.hx）の手書きの型定義。docs/design/basic/simulator.md 2 章、3 章。
 // 公開する API を変えたら、ここも直す。
 
 /** `$readmemh` の形式の誤り（`Machine.loadImage` と `WebTools.imageLineAddresses` が投げる）。 */

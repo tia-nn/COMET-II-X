@@ -1,4 +1,4 @@
-// 実行のループ（docs/design/frontend.md 3.2 節）。requestAnimationFrame で 1 フレームごとに進める。
+// 実行のループ（docs/design/detail/frontend.md 3.2 節）。requestAnimationFrame で 1 フレームごとに進める。
 // ここは時間の計算だけを受け持ち、命令の実行は渡された関数に任せる。
 
 import type { Speed } from "#/sim/types";

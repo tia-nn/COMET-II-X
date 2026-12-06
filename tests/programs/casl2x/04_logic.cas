@@ -1,6 +1,6 @@
 ; 04_logic: AND、OR、XOR
 ;
-; tests/programs/04_logic.hex を CASL II/X で書き直したもの（docs/design/casl2x.md 5 章）。
+; tests/programs/04_logic.hex を CASL II/X で書き直したもの（docs/design/detail/casl2x.md 4 章）。
 ; アセンブルしてシミュレータで動かす。番地は元の .hex と違ってよい（リテラルは END の直前に置く）。
 ;
 ; r,adr,x の形と r1,r2 の形の両方で確かめる。SF・ZF は結果で決まり、OF は 0。

@@ -11,7 +11,7 @@ import utest.Test;
 	  tick で 1 減り、1 から 0 に減ったときだけ要求を出す。0 以外の N を書くと N で数え直し、出ている要求は残す。0 を書くと止まり、要求も下りる。
 	  読むと残りの命令数。リセット時は 0（停止）。
 	- CPU 仕様 5.5 節: 要求は 1 ビットで、受領通知で下りる。
-	- docs/design/simulator.md 3.9 節: `tick()`、`write`、`read` / `peek`、`ack()`、`reset()` の動作。
+	- docs/design/detail/simulator.md 2.9 節: `tick()`、`write`、`read` / `peek`、`ack()`、`reset()` の動作。
 	  同じ命令の中では `tick()` が先、書き込みが後に来る。
 **/
 class TimerDeviceTest extends Test {

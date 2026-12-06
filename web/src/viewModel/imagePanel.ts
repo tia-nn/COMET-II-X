@@ -1,4 +1,4 @@
-// イメージのパネルに出す行と強調（docs/design/frontend.md 2.4 節、3.5 節、4.5 節）。React に依存しない。
+// イメージのパネルに出す行と強調（docs/design/detail/frontend.md 2.4 節、3.5 節、basic/frontend.md 2.5 節）。React に依存しない。
 // 2 段に分ける:
 // - imageIndex: 開いたイメージの文字列から、行、行の番地、番地を書く最後の行、行の値を作る。文字列が変わったときだけ作り直す（使う側の useMemo）。
 // - imagePanelViewModel: 描くたびに、行ごとの PR の強調、ブレークポイント、今の値、上書きを決める。

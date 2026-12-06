@@ -1,4 +1,4 @@
-// TraceBuffer（docs/design/frontend.md 3.6 節）: 最新の N 行を、受け取った文字列のまま持つ。
+// TraceBuffer（docs/design/detail/frontend.md 3.6 節）: 最新の N 行を、受け取った文字列のまま持つ。
 import { describe, expect, it } from "vitest";
 import { TraceBuffer } from "#/sim/TraceBuffer";
 

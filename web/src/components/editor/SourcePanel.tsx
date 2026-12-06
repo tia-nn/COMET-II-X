@@ -9,7 +9,7 @@ import { SourceStatusBar } from "#/components/editor/SourceStatusBar";
 import { imageWordCount, instructionWord } from "#/editor/sourceMarks";
 import { useEditor } from "#/hooks/useEditor";
 
-// ソースのパネル（画面のデザインの段階 4a の「ソース」。docs/design/frontend.md 5.5 節）。
+// ソースのパネル（画面のデザインの段階 4a の「ソース」。docs/design/basic/frontend.md 3.5 節）。
 // 見出しの行（アセンブルの結果の印、タブの幅、番地を出す）、ソースの編集、状態の行、問題の一覧を縦に並べる。
 // - ソースとアセンブルの結果は EditorContext の EditorView から読み、書き換えは EditorActions.setSource に渡す。
 // - タブの幅（4 か 8。初めは 8）と「番地を出す」（初めは入れる）は、ここの useState に持ち、保存しない。

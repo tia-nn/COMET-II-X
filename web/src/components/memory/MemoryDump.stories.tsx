@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type DumpRow, MemoryDump } from "#/components/memory/MemoryDump";
 
-// 画面のデザインの段階 3 の「メモリ」の表。8 ワード × 8 行と文字の列（docs/design/frontend.md 4.3 節）。
+// 画面のデザインの段階 3 の「メモリ」の表。8 ワード × 8 行と文字の列（docs/design/basic/frontend.md 2.3 節）。
 // 強調は使う側が決めるので、ここでは決めた値を渡す。
 
 type Options = { pr?: readonly number[]; sp?: number; focused?: "PR" | "SP"; written?: number };

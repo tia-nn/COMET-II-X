@@ -1,6 +1,6 @@
 ; 02_load_store: LD、ST、LAD と実効アドレス
 ;
-; tests/programs/02_load_store.hex を CASL II/X で書き直したもの（docs/design/casl2x.md 5 章）。
+; tests/programs/02_load_store.hex を CASL II/X で書き直したもの（docs/design/detail/casl2x.md 4 章）。
 ; アセンブルしてシミュレータで動かす。番地は元の .hex と違ってよい（リテラルは END の直前に置く）。
 ;
 ; 実効アドレスは adr + (x) を 16 ビットで回り込ませたもの。x = 0 は指標なし（GR0 は足さない）。

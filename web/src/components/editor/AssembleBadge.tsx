@@ -1,7 +1,7 @@
 import { twMerge } from "tailwind-merge";
 
 // アセンブルの結果の印（画面のデザインの「コンポーネント集: エディタの画面」の「アセンブルの結果の印」）。
-// ソースのパネルの見出しの右に置く（docs/design/frontend.md 5.5 節）。
+// ソースのパネルの見出しの右に置く（docs/design/basic/frontend.md 3.5 節）。
 // エラーがあれば「エラー N 件」（red-50 の地、red-600 の点、red-800 の文字）、
 // なければ「アセンブル済み · N ワード」（blue-50 の地、blue-600 の点、blue-900 の文字。ワード数は等幅）。
 

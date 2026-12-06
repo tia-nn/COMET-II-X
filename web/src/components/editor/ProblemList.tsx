@@ -3,7 +3,7 @@ import { ErrorIcon } from "#/components/icon/ErrorIcon";
 import type { Casl2xError } from "#/core/index";
 
 // 問題の一覧（画面のデザインの段階 4a の「問題」と、「コンポーネント集: エディタの画面」の「問題の一覧」）。
-// ソースのパネルの下に置く（docs/design/frontend.md 5.5 節）。
+// ソースのパネルの下に置く（docs/design/basic/frontend.md 3.5 節）。
 // - 見出し「問題」と件数（1 件以上は red-50 / red-800、0 は gray-100 / gray-500）。0 件なら「問題はありません。」の文。
 // - 並びは errors の順（アセンブラの並び）。1 件を 1 つのボタンにし、`名前:行:桁`、理由、右端にその行の命令の語を出す。桁が 0 なら `名前:行`。
 // - 押すと onGoTo にその行と桁を渡す（エディタのその位置へ移る）。

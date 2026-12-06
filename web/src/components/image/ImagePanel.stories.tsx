@@ -6,8 +6,8 @@ import { type FakeEditorState, fakeEditor } from "#/stories/fakeEditor";
 import { type FakeState, fakeSim } from "#/stories/fakeSim";
 import { TICK_BUILD, TICK_FILE_NAME } from "#/stories/tickProgram";
 
-// 画面のデザインの段階 3 の「イメージ（$readmemh）」。見出しの下にファイルの欄がある（docs/design/frontend.md 4.5 節）。
-// 作り物の SimView で描く（frontend.md 7.2 節）。
+// 画面のデザインの段階 3 の「イメージ（$readmemh）」。見出しの下にファイルの欄がある（docs/design/basic/frontend.md 2.5 節）。
+// 作り物の SimView で描く（detail/frontend.md 5.2 節）。
 // 行の番地はコアの WebTools.imageLineAddresses で決まる。PR の命令の長さは、作り物のメモリの PR のワードで決まる。
 // 「エディタから読み込む」を押せるかは、作り物の EditorView のアセンブルの結果で決まる（5.4 節）。
 type Args = { state: FakeState; editor?: FakeEditorState };
@@ -132,7 +132,7 @@ export const SelfModified: Story = {
   },
 };
 
-// 開けなかったファイル: ファイルの欄に開けなかった名前を誤りの見た目で出す。中身は前のファイルのまま（frontend.md 4.5 節、3.3 節）
+// 開けなかったファイル: ファイルの欄に開けなかった名前を誤りの見た目で出す。中身は前のファイルのまま（basic/frontend.md 2.5 節、detail/frontend.md 3.3 節）
 export const FileInvalid: Story = {
   args: {
     state: {

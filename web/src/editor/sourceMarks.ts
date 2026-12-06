@@ -1,5 +1,5 @@
-// ソースのパネルに出す印の計算（docs/design/frontend.md 5.5 節）。React と CodeMirror を知らない関数にして、Node.js でテストする。
-// - アセンブラの桁（Unicode の符号位置で 1 から。docs/design/casl2x.md 4.4 節）と、行の文字列の UTF-16 の位置との直し
+// ソースのパネルに出す印の計算（docs/design/basic/frontend.md 3.5 節）。React と CodeMirror を知らない関数にして、Node.js でテストする。
+// - アセンブラの桁（Unicode の符号位置で 1 から。docs/design/basic/casl2x.md 4 章）と、行の文字列の UTF-16 の位置との直し
 // - エラーの波線を引く項の終わり
 // - 番地の列の表と、行ごとのエラー
 // - 問題の一覧の右端に出す、その行の命令の語

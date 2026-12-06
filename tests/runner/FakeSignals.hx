@@ -1,7 +1,7 @@
 import comet2x.core.Signals;
 
 /**
-	要求を自由に出せる偽の `Signals`（テストの道具。docs/design/test.md 5.3 節）。
+	要求を自由に出せる偽の `Signals`（テストの道具。docs/design/detail/test.md 5.3 節）。
 	呼ばれた順を `log` に残し、呼ばれた時点の状態を控えられるよう、呼ばれるたびに `onTick`、`onAck` を呼ぶ。
 **/
 class FakeSignals implements Signals {

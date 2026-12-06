@@ -1,7 +1,7 @@
 import { twMerge } from "tailwind-merge";
 import { imageLines, splitImageLine } from "#/viewModel/image";
 
-// エディタの画面のイメージの行（画面のデザインの段階 4a の「イメージ（$readmemh）」）。docs/design/frontend.md 5.7 節。
+// エディタの画面のイメージの行（画面のデザインの段階 4a の「イメージ（$readmemh）」）。docs/design/basic/frontend.md 3.7 節。
 // 12px の等幅、行の高さ 20px。ワードは gray-900、@ の行と注釈は gray-500。
 // 行は折り返さず、横にスクロールする。高さの上限は 360px で、中でスクロールする。
 // 行番号、番地、ブレークポイントの印は出さない（実行の画面のイメージの行 ImageLine とは別の部品）。

@@ -1,4 +1,4 @@
-// イメージのパネルの行と強調（docs/design/frontend.md 3.5 節、4.5 節、web/src/viewModel/imagePanel.ts のドキュメントコメント）。
+// イメージのパネルの行と強調（docs/design/detail/frontend.md 3.5 節、basic/frontend.md 2.5 節、web/src/viewModel/imagePanel.ts のドキュメントコメント）。
 
 import { describe, expect, it } from "vitest";
 import { fakeView } from "#/stories/fakeSim";

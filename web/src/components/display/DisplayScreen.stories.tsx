@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { DisplayScreen } from "#/components/display/DisplayScreen";
 
-// ディスプレイの画面（画面のデザインの段階 3 の「ディスプレイ」の中身。frontend.md 4.7 節）。
+// ディスプレイの画面（画面のデザインの段階 3 の「ディスプレイ」の中身。basic/frontend.md 2.7 節）。
 // 行は 80 文字の 25 行。目盛りを出すと、上に桁の目盛り 2 行、左に行の番号が付く。
 
 /** 先頭の行から順に文字を置き、残りを空白で埋めた 25 行。 */

@@ -6,7 +6,7 @@ import casl2x.link.Linker.LinkedProgram;
 import casl2x.syntax.Parser;
 import haxe.ds.ArraySort;
 
-/** ラベルの表の 1 行（docs/design/casl2x.md 4.2 節）。 **/
+/** ラベルの表の 1 行（docs/design/basic/casl2x.md 2 章）。 **/
 typedef LabelEntry = {
 	/** そのラベルを定義したプログラムの入口名。 **/
 	final program:String;
@@ -20,7 +20,7 @@ typedef LabelEntry = {
 	final line:Int;
 }
 
-/** 行の表の 1 行（docs/design/casl2x.md 4.3 節）。 **/
+/** 行の表の 1 行（docs/design/basic/casl2x.md 3 章）。 **/
 typedef LineEntry = {
 	final address:Int;
 	final file:String;
@@ -45,7 +45,7 @@ private typedef Item = {
 }
 
 /**
-	`$readmemh` の形式でイメージを書く（docs/design/casl2x.md 2.4 節、CASL II/X 仕様 2.3 節）。
+	`$readmemh` の形式でイメージを書く（docs/design/detail/casl2x.md 2.4 節、CASL II/X 仕様 2.3 節）。
 	コメントは、オブジェクトの文の記録（`statements`）から種類ごとに組み立てる。
 **/
 class ImageWriter {
@@ -135,7 +135,7 @@ class ImageWriter {
 		return result;
 	}
 
-	/** 記録の番地のワードに付けるコメント。付けなければ null（docs/design/casl2x.md 2.4 節）。 **/
+	/** 記録の番地のワードに付けるコメント。付けなければ null（docs/design/detail/casl2x.md 2.4 節）。 **/
 	static function wordComment(object:ProgramObject, st:StatementAt):Null<String> {
 		return switch (st.kind) {
 			case Instruction: displayText(st.text);

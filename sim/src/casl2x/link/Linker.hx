@@ -18,7 +18,7 @@ typedef LinkedProgram = {
 }
 
 /**
-	プログラムを並べて連係する（docs/design/casl2x.md 2.3 節、CASL II/X 仕様 2.1 節、2.2 節）。
+	プログラムを並べて連係する（docs/design/detail/casl2x.md 2.3 節、CASL II/X 仕様 2.1 節、2.2 節）。
 	段階 4a では、1 つのファイルのプログラムを、ファイルに書いた順に渡す。
 **/
 class Linker {

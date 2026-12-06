@@ -5,7 +5,7 @@ import { labelRows } from "#/editor/labelTable";
 import { TICK_BUILD } from "#/stories/tickProgram";
 
 // 画面のデザインの「コンポーネント集: エディタの画面」の「ラベルの表」と、段階 4a の「ラベル」の表。
-// docs/design/frontend.md 5.6 節。行を押すと onGoTo に定義の行を渡す。
+// docs/design/basic/frontend.md 3.6 節。行を押すと onGoTo に定義の行を渡す。
 
 const meta = {
   title: "Editor/LabelTable",

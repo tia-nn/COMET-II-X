@@ -1,5 +1,5 @@
-# コア（comet2xパッケージ）とアセンブラ（casl2xパッケージ。docs/design/casl2x.md 1.2 節）全体を型検査し、JSに出力する。
-# フロントエンド向けにESモジュールで包む手順は web.hxml にある（docs/design/simulator.md 4.3節）。
+# コア（comet2xパッケージ）とアセンブラ（casl2xパッケージ。docs/design/detail/casl2x.md 1.2 節）全体を型検査し、JSに出力する。
+# フロントエンド向けにESモジュールで包む手順は web.hxml にある（docs/design/basic/simulator.md 3章）。
 --class-path src
 --dce full
 --js dist/comet2x.js

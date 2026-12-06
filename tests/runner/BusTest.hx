@@ -76,7 +76,7 @@ class BusTest extends Test {
 	}
 
 	/**
-		`peek` は副作用を起こさずに読む（docs/design/simulator.md 2 章の `peekMemory`、3.9 節）。
+		`peek` は副作用を起こさずに読む（docs/design/basic/simulator.md 1 章の `peekMemory`、3.9 節）。
 		読むと状態が変わる装置でも、装置の `peek` を使い、`read` は呼ばない。
 	**/
 	function testPeekUsesDevicePeek() {

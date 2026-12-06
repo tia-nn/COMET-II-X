@@ -3,7 +3,7 @@ package casl2x.output;
 import casl2x.ProgramObject;
 
 /**
-	ソースファイル 1 つ分のオブジェクトを、CXO（CASL II/X 仕様 3 章）の JSON の文字列にする（docs/design/casl2x.md 2.5 節）。
+	ソースファイル 1 つ分のオブジェクトを、CXO（CASL II/X 仕様 3 章）の JSON の文字列にする（docs/design/detail/casl2x.md 2.5 節）。
 	同じソースから同じ文字列を出すため、欄の順と改行を決めて手で組み立てる。文字列のエスケープだけ `haxe.Json` に任せる。
 **/
 class CxoWriter {

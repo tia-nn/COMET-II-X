@@ -6,9 +6,9 @@ import { SaveIcon } from "#/components/icon/SaveIcon";
 
 // ソースのファイルの欄（画面のデザインの「コンポーネント集: エディタの画面」）。高さ 44px。
 // 左に名前（幅 208px）、右に「新規」「開く」「保存」を 1 つの枠にまとめる。名前が収まらなければ … で省略する。
-// 未保存の印は出さない（docs/design/frontend.md 5.2 節。ソースはブラウザに自動で保存するため）。
+// 未保存の印は出さない（docs/design/basic/frontend.md 3.2 節。ソースはブラウザに自動で保存するため）。
 // 「開く」はブラウザのファイルの選択を出し、選んだファイルを onOpen で渡す。読み込みはしない。
-// onRename を渡すと、名前を入力欄にする（docs/design/frontend.md 5.2 節）。打つ間はここで持ち、
+// onRename を渡すと、名前を入力欄にする（docs/design/basic/frontend.md 3.2 節）。打つ間はここで持ち、
 // Enter とフォーカスが外れたときに onRename に渡す。Esc は元の名前に戻してフォーカスを外す（渡さない）。
 // 渡した名前をどう直すかは受け取る側が決め、欄は渡された fileName を出し直す。
 

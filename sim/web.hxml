@@ -1,4 +1,4 @@
-# フロントエンド向けのビルド。build.hxmlと同じ設定でビルドし、出力をESモジュールで包む（docs/design/simulator.md 4.3節）。
+# フロントエンド向けのビルド。build.hxmlと同じ設定でビルドし、出力をESモジュールで包む（docs/design/basic/simulator.md 3章）。
 # dist/comet2x.js に加えて、包んだ dist/comet2x.mjs と、手書きの.d.tsをつなげた dist/comet2x.d.mts を出す。
 build.hxml
 --class-path macro

@@ -1,4 +1,4 @@
-// EditorController のブラウザへの自動の保存（docs/design/frontend.md 5.3 節）と、
+// EditorController のブラウザへの自動の保存（docs/design/basic/frontend.md 3.3 節）と、
 // 保存していない変更があっても中身が空なら「新規」「開く」で確かめないこと。
 // localStorage の読み書きは作り物に差し替える。タイマーは Vitest の作り物で進める。
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

@@ -1,7 +1,7 @@
 import { columnRuler } from "#/viewModel/display";
 
 // ディスプレイの画面（画面のデザインの段階 3 の「ディスプレイ」の中身）。80 桁 × 25 行の文字を、暗い地に出す。
-// 目盛りを出すときは、上に桁の目盛り 2 行、左に行の番号（00〜24）を薄い文字で添える（docs/design/frontend.md 4.7 節）。
+// 目盛りを出すときは、上に桁の目盛り 2 行、左に行の番号（00〜24）を薄い文字で添える（docs/design/basic/frontend.md 2.7 節）。
 // 幅が足りなければ、使う側の箱で横にスクロールする。
 
 export type DisplayScreenProps = {

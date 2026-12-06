@@ -1,4 +1,4 @@
-// シミュレータと画面の間の約束（型だけ。docs/design/frontend.md 2.1 節）。React に依存しない。
+// シミュレータと画面の間の約束（型だけ。docs/design/detail/frontend.md 2.1 節）。React に依存しない。
 // 画面（components/、hooks/）と story の作り物は、SimController ではなくここから型を import する。
 
 /** 停止の理由。0 が停止していない、1 が電源オフ、2 が IF が 0 のままの HLT（HALT DEADLOCK）。 */

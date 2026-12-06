@@ -1,4 +1,4 @@
-// トレースのリングバッファ（docs/design/frontend.md 3.6 節）。
+// トレースのリングバッファ（docs/design/detail/frontend.md 3.6 節）。
 // コアから受け取った文字列のまま、最新の capacity 行を持つ。解析は表に見えている行だけを描画のときに行う。
 
 import type { TraceView } from "#/sim/types";

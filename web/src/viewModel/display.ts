@@ -1,4 +1,4 @@
-// ディスプレイ（CPU 仕様 5.3 節、docs/design/frontend.md 4.7 節）の文字を組み立てる。React に依存しない。
+// ディスプレイ（CPU 仕様 5.3 節、docs/design/basic/frontend.md 2.7 節）の文字を組み立てる。React に依存しない。
 
 import { jisX0201Char } from "#/viewModel/format";
 

@@ -15,7 +15,7 @@ import utest.Test;
 	- `IRET`: CPU 仕様 2.6 節（SP + 0〜SP + 3 を読み、PR、FR（bit4〜0）、SP を戻す。メモリは書かない）。
 	- `SVC`: CPU 仕様 2.8 節（ベクタ 4 番、付随情報は実効アドレス。積む PR は次の命令）。
 	- 特権違反: CPU 仕様 3.2 節（ユーザーモードで OP[7:4] が 9〜E なら、ほかのフィールドを見ずにベクタ 1 番）。
-	- 命令の記録とトラップの記録: docs/design/simulator.md 3.5 節。ダブルフォルトは段階 6 なので扱わない。
+	- 命令の記録とトラップの記録: docs/design/detail/simulator.md 2.5 節。ダブルフォルトは段階 6 なので扱わない。
 **/
 class TrapTest extends Test {
 	static inline final PL = 0x10;

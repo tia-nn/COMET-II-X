@@ -3,7 +3,7 @@ import { hexWord, signedDecimal } from "#/viewModel/format";
 
 // レジスタのパネルの 1 行（PR、SP、GR0〜7）。名前と 16 進の値を出し、GR には符号付き 10 進を添える。
 // focused ならメインカラーの行（地 blue-50、値 blue-600）、changed なら値をアクセントカラー（orange-700）にする。
-// 両方なら、値はアクセントカラーを優先する（docs/design/frontend.md 4.2 節）。
+// 両方なら、値はアクセントカラーを優先する（docs/design/basic/frontend.md 2.2 節）。
 
 export type RegisterRowProps = {
   name: string;

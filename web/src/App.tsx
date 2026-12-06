@@ -5,7 +5,7 @@ import { type Editor, EditorContext } from "#/hooks/useEditor";
 import { type Sim, SimContext } from "#/hooks/useSim";
 import { SimController } from "#/sim/SimController";
 
-// 画面の土台。SimController を 1 つ作り、SimView と SimActions として Context で配る（docs/design/frontend.md 2.3 節）。
+// 画面の土台。SimController を 1 つ作り、SimView と SimActions として Context で配る（docs/design/detail/frontend.md 2.3 節）。
 // エディタのソースも同じく、EditorController を 1 つ作って EditorView と EditorActions として配る（5.3 節）。
 export function App() {
   const [simController] = useState(() => new SimController());

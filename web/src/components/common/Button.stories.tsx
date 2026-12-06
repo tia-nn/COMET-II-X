@@ -61,7 +61,7 @@ export const Toolbar: Story = {
   ),
 };
 
-// 電源オフなどでコアが止まったとき: ステップと実行は押せない（frontend.md 3.3 節）
+// 電源オフなどでコアが止まったとき: ステップと実行は押せない（detail/frontend.md 3.3 節）
 export const ToolbarHalted: Story = {
   render: () => (
     <div className="flex items-center gap-2">

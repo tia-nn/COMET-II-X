@@ -8,7 +8,7 @@ import utest.Test;
 	`comet2x.bus.DeviceSignals` のテスト。
 
 	期待値の基準:
-	- docs/design/simulator.md 3.9 節: `tick` はタイマーへ、`ack(8)` はタイマーの要求の取り下げへ渡す。
+	- docs/design/detail/simulator.md 2.9 節: `tick` はタイマーへ、`ack(8)` はタイマーの要求の取り下げへ渡す。
 	  `irqRequest()` は出ている要求のうち最も小さいベクタ番号で、なければ -1。電源がオフなら -1。
 	  `Machine.getIrqRequests()` 用の要求のビット列（ビット n がベクタ n）は、電源で隠さない。
 	- CPU 仕様 5.5 節: タイマーはベクタ 8 番。

@@ -8,7 +8,7 @@ import haxe.iterators.StringIteratorUnicode;
 typedef Report = (column:Int, message:String) -> Void;
 
 /**
-	1 行を `Statement` にする（docs/design/casl2x.md 2.1 節）。
+	1 行を `Statement` にする（docs/design/detail/casl2x.md 2.1 節）。
 	1 文字ずつ読む手書きの走査で切り、正規表現は使わない。文字は Unicode の符号位置で数える。
 **/
 class Parser {
@@ -241,7 +241,7 @@ class Parser {
 		return Dec(low, Std.int(Math.min(magnitude, 65536)));
 	}
 
-	/** GR の名前かラベル。GR の名前とみなすのは `GR0`〜`GR7` だけ（docs/design/casl2x.md 2.1 節）。 **/
+	/** GR の名前かラベル。GR の名前とみなすのは `GR0`〜`GR7` だけ（docs/design/detail/casl2x.md 2.1 節）。 **/
 	static function parseName(text:String, column:Int, report:Report):Operand {
 		if (isReserved(text)) {
 			return Gr(codePoints(text)[2] - "0".code);

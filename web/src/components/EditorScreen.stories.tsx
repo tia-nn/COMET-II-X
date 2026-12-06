@@ -4,7 +4,7 @@ import { EditorContext } from "#/hooks/useEditor";
 import { type FakeEditorState, fakeEditor } from "#/stories/fakeEditor";
 import { TICK_BUILD, TICK_BUILD_WITH_ERRORS, TICK_FILE_NAME, TICK_SOURCE, TICK_SOURCE_WITH_ERRORS } from "#/stories/tickProgram";
 
-// エディタの画面の中身（ヘッダーの下。デザインの段階 4a）。docs/design/frontend.md 5 章。
+// エディタの画面の中身（ヘッダーの下。デザインの段階 4a）。docs/design/basic/frontend.md 3 章。
 // パネルの高さは画面の高さに合わせるので、Screen と同じく画面の高さの縦の箱に入れる（ヘッダーはない）。
 // 作り物の EditorView で描く。書き換えは記録するだけで、アセンブルし直さない。
 type Args = { editor: FakeEditorState };

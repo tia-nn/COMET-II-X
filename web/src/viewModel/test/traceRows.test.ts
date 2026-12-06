@@ -1,4 +1,4 @@
-// トレースの表の行（docs/design/frontend.md 3.6 節、4.6 節、web/src/viewModel/traceRows.ts のドキュメントコメント）。
+// トレースの表の行（docs/design/detail/frontend.md 3.6 節、basic/frontend.md 2.6 節、web/src/viewModel/traceRows.ts のドキュメントコメント）。
 import { describe, expect, it } from "vitest";
 import { TraceBuffer } from "#/sim/TraceBuffer";
 import { traceRows } from "#/viewModel/traceRows";

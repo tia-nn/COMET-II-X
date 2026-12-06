@@ -1,4 +1,4 @@
-// EditorController.downloadImage（docs/design/frontend.md 5.7 節）: 今の結果のイメージを、
+// EditorController.downloadImage（docs/design/basic/frontend.md 3.7 節）: 今の結果のイメージを、
 // ソースの名前の拡張子を .hex にした名前でダウンロードさせる。エラーがあるとき、アセンブルし直す前は何もしない。
 // 保存していない変更の印は変えない。アセンブラは本物の Casl2x を使い、タイマーとダウンロードは作り物にする。
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

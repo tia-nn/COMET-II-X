@@ -3,7 +3,7 @@ import { fn } from "storybook/test";
 import { SourceFileField } from "#/components/header/SourceFileField";
 
 // ソースのファイルの欄（画面のデザインの「コンポーネント集: エディタの画面」）。
-// デザインにある未保存の印は出さない（docs/design/frontend.md 5.2 節）ので、その状態の story は置かない。
+// デザインにある未保存の印は出さない（docs/design/basic/frontend.md 3.2 節）ので、その状態の story は置かない。
 
 const meta = {
   title: "Header/SourceFileField",

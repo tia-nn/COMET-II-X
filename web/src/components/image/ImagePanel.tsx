@@ -9,15 +9,15 @@ import { useSim } from "#/hooks/useSim";
 import { imageIndex, imagePanelViewModel } from "#/viewModel/imagePanel";
 
 // イメージのパネル（画面のデザインの段階 3 の「イメージ（$readmemh）」）。
-// 見出しの下にファイルの欄を置き、開いたファイルの名前と「開く」を出す（docs/design/frontend.md 4.5 節）。
+// 見出しの下にファイルの欄を置き、開いたファイルの名前と「開く」を出す（docs/design/basic/frontend.md 2.5 節）。
 // 「開く」の右に「エディタから読み込む」を置く（5.4 節）。EditorContext の EditorView からアセンブルの結果を読み、
 // 押すとそのイメージを、ソースの名前の拡張子を .hex にした名前で SimActions.open に渡す。
 // 今のソースにエラーがあるとき、書き換えた後まだアセンブルし直していないときは押せない。
-// 開いたイメージの文字列を 1 行ずつ出し、行の左を押すとブレークポイントを置くか外す（docs/design/frontend.md 3.5 節）。
+// 開いたイメージの文字列を 1 行ずつ出し、行の左を押すとブレークポイントを置くか外す（docs/design/detail/frontend.md 3.5 節）。
 // - 行ごとの強調（PR、ブレークポイント、今の値、上書き）は viewModel/imagePanel.ts で決める。
 //   行と番地（imageIndex）は、開いたイメージが変わったときだけ作り直す。
 // - 箱の高さを決めて縦にスクロールする。PR が変わってその行が見えている範囲から出たら、
-//   その行が上から 1/3 あたりに来るまでスクロールする（docs/design/frontend.md 4.5 節）。
+//   その行が上から 1/3 あたりに来るまでスクロールする（docs/design/basic/frontend.md 2.5 節）。
 // - まだ何も開いていなければ、案内の文を出す。
 // 値は SimContext の SimView から読み、開くとブレークポイントの切り替えは SimActions に渡す。中の行（ImageLine）は props で受け取る。
 

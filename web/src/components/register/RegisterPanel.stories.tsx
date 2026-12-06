@@ -4,8 +4,8 @@ import { SimContext } from "#/hooks/useSim";
 import { type FakeState, fakeSim } from "#/stories/fakeSim";
 
 // 画面のデザインの段階 3 の「レジスタ」と、コンポーネント集の「レジスタ」の状態。
-// 作り物の SimView で描く（docs/design/frontend.md 7.2 節）。
-// 変わった値は、今の値と、最新のステップを実行する前の値（state.before。frontend.md 3.8 節）を比べて決まる（4.2 節）。
+// 作り物の SimView で描く（docs/design/detail/frontend.md 5.2 節）。
+// 変わった値は、今の値と、最新のステップを実行する前の値（state.before。detail/frontend.md 3.8 節）を比べて決まる（basic/frontend.md 2.2 節）。
 // before で省略したレジスタは、今の値と同じ（変わっていない）。before を省略すると、比べるものがなく何も強調しない。
 // focused は、メモリのパネルで「PR へ」「SP へ」を押した状態。
 type Args = { state: FakeState; focused?: FocusedRegister };

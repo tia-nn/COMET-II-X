@@ -14,7 +14,7 @@ typedef SourceFile = {
 	final text:String;
 }
 
-/** `Casl2x.build` の結果（docs/design/casl2x.md 4.1 節）。 **/
+/** `Casl2x.build` の結果（docs/design/basic/casl2x.md 1 章）。 **/
 typedef BuildResult = {
 	/** `$readmemh` の形式のイメージ。エラーがあれば null。 **/
 	final image:Null<String>;
@@ -29,7 +29,7 @@ typedef BuildResult = {
 	final errors:Array<Diagnostic>;
 }
 
-/** `Casl2x.assemble` の結果（docs/design/casl2x.md 4.1 節）。 **/
+/** `Casl2x.assemble` の結果（docs/design/basic/casl2x.md 1 章）。 **/
 typedef AssembleResult = {
 	/** CXO の JSON（CASL II/X 仕様 3 章）。エラーがあれば null。 **/
 	final object:Null<String>;
@@ -39,7 +39,7 @@ typedef AssembleResult = {
 }
 
 /**
-	外側の層（フロントエンド、テストの実行器）に見せる CASL II/X の API（docs/design/casl2x.md 4 章）。
+	外側の層（フロントエンド、テストの実行器）に見せる CASL II/X の API（docs/design/basic/casl2x.md）。
 	状態を持たない static の関数だけ。ファイルは読まず、文字列を受け取って返す。受け渡しはプレーンな値に限る。
 **/
 @:expose

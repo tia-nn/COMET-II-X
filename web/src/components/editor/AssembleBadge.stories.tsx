@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { AssembleBadge } from "#/components/editor/AssembleBadge";
 
-// 画面のデザインの「コンポーネント集: エディタの画面」の「アセンブルの結果の印」。docs/design/frontend.md 5.5 節。
+// 画面のデザインの「コンポーネント集: エディタの画面」の「アセンブルの結果の印」。docs/design/basic/frontend.md 3.5 節。
 
 const meta = {
   title: "Editor/AssembleBadge",

@@ -31,7 +31,7 @@ export type FakeState = {
   breakpoints?: readonly number[];
   trace?: readonly string[];
   /**
-   * 最新のステップを実行する前のレジスタの値（getRegistersBeforeLatest。frontend.md 3.8 節）。
+   * 最新のステップを実行する前のレジスタの値（getRegistersBeforeLatest。detail/frontend.md 3.8 節）。
    * 省略すると undefined（比べるものがなく、何も強調しない）。中で省略したレジスタは、今の値と同じ（変わっていない）にする。
    */
   before?: Partial<RegisterSnapshot>;

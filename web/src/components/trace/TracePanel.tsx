@@ -5,7 +5,7 @@ import { useSim } from "#/hooks/useSim";
 import { tracePanelViewModel } from "#/viewModel/tracePanel";
 
 // トレースのパネル（画面のデザインの段階 3 の「トレース」）。実行した命令を表で見せる。
-// - 描くのは、リングバッファの最新の 200 行だけ（docs/design/frontend.md 3.7 節）。解析も、その行だけを描画のときに行う（3.6 節）。
+// - 描くのは、リングバッファの最新の 200 行だけ（docs/design/detail/frontend.md 3.7 節）。解析も、その行だけを描画のときに行う（3.6 節）。
 //   描く行は viewModel/tracePanel.ts、表の行（「更新」欄やモードの列を前の行と比べて作る決まり）は viewModel/traceRows.ts で作る。
 // - 表には命令の行とトラップの行を並べ、停止の行（HALT …）は出さない。停止はヘッダーの状態表示で分かる。
 // - 箱の高さを決めて縦にスクロールする。いちばん下を見ているあいだは、行が増えたら下へ追う。上へスクロールしていたら動かさない。

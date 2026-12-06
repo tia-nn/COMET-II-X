@@ -10,7 +10,7 @@ import utest.Test;
 	期待値の基準:
 	- CASL II/X 仕様 1.3 節（空白にタブ、英大文字だけ、文字定数の符号、数の書き方）、1.4 節（オペランドのない命令のコメントに `;`）
 	- 全体の仕様 2.2.1 節（行の形、ラベルの綴り）、2.2.3 節（定数）、2.2.5 節（リテラル）
-	- docs/design/casl2x.md 2.1 節（`GR8` はラベル、10 進定数の `+`、CRLF、列は Unicode の符号位置で数える）
+	- docs/design/detail/casl2x.md 2.1 節（`GR8` はラベル、10 進定数の `+`、CRLF、列は Unicode の符号位置で数える）
 
 	`program` の本体は 3 行目から（1 行目が START、2 行目が `ORG 16`）。番地は 0x0010 から。
 **/
@@ -54,7 +54,7 @@ class CaslParserTest extends Test {
 		assertErrors(program(["        LAD   GR1,A_B"]), ["3:19"]);
 	}
 
-	/** `GR0`〜`GR7` は予約語。`GR8` はふつうのラベルで、`LD GR1,GR8` は `r,adr` の形になる（docs/design/casl2x.md 2.1 節）。 **/
+	/** `GR0`〜`GR7` は予約語。`GR8` はふつうのラベルで、`LD GR1,GR8` は `r,adr` の形になる（docs/design/detail/casl2x.md 2.1 節）。 **/
 	function testReservedWords() {
 		assertErrors(program(["GR0     NOP"]), ["3:1"]);
 		assertErrors(program(["GR7     NOP"]), ["3:1"]);
@@ -149,7 +149,7 @@ class CaslParserTest extends Test {
 	}
 
 	/**
-		回帰テスト: `=` だけのリテラルのエラーは、`=` の列を指し、1 つだけ出る（docs/design/casl2x.md 4.4 節の「問題のある項の先頭」）。
+		回帰テスト: `=` だけのリテラルのエラーは、`=` の列を指し、1 つだけ出る（docs/design/basic/casl2x.md 4 章の「問題のある項の先頭」）。
 		前は `=` の次の列（空の項）を指していた。オペランドの位置、後ろに続く項、タブによらない。
 	**/
 	function testEmptyLiteralColumn() {
@@ -164,7 +164,7 @@ class CaslParserTest extends Test {
 
 	// --- 列の数え方 ---
 
-	/** 列は Unicode の符号位置で数える。BMP の外の文字も 1 文字（docs/design/casl2x.md 4.4 節）。 **/
+	/** 列は Unicode の符号位置で数える。BMP の外の文字も 1 文字（docs/design/basic/casl2x.md 4 章）。 **/
 	function testColumnCountsCodePoints() {
 		// 'X' の中の絵文字のエラー（15 列）と、その後ろの #12 のエラー（19 列。UTF-16 なら 20 列になる）
 		assertErrors(program(["        DC    '😀',#12"]), ["3:15", "3:19"]);

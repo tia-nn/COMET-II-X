@@ -7,7 +7,7 @@ import utest.Test;
 
 	期待値の基準:
 	- CASL II/X 仕様 2.3 節（コメントを付けるワード、元の行の整え方、マクロ、リテラル、`START`・`DS`・`ORG` の行、先頭の表、区切りの行、`@番地`）
-	- docs/design/casl2x.md 2.4 節（同じ番地では 1 行のコメントを先に、ワードは 16 進数の大文字 4 桁、行の区切りは `\n`、
+	- docs/design/detail/casl2x.md 2.4 節（同じ番地では 1 行のコメントを先に、ワードは 16 進数の大文字 4 桁、行の区切りは `\n`、
 	  ファイルの終わりにも `\n`、先頭の表の欄の幅）、4.2 節（ラベルの表）、4.3 節（行の表）
 **/
 class CaslImageTest extends Test {
@@ -124,7 +124,7 @@ class CaslImageTest extends Test {
 		Assert.same(["0027", "0042", "FFFF // 0017: =-1"], lines.slice(i + 1, i + 4));
 	}
 
-	/** 全ラベルとその番地。入口名は実行開始番地。違うプログラムの同じ名前も別に入れる（docs/design/casl2x.md 4.2 節）。 **/
+	/** 全ラベルとその番地。入口名は実行開始番地。違うプログラムの同じ名前も別に入れる（docs/design/basic/casl2x.md 2 章）。 **/
 	function testLabels() {
 		final r = CaslRig.build(SOURCE);
 		final actual = [for (l in r.labels) '${hex(l.address)} ${l.program}.${l.name}'];
@@ -142,7 +142,7 @@ class CaslImageTest extends Test {
 		Assert.same([for (l in r.labels) l.address], [for (s in sorted) Std.parseInt("0x" + s.substr(0, 4))]);
 	}
 
-	/** ラベルを定義したファイルと行。入口名は `START` の行（docs/design/casl2x.md 4.2 節）。 **/
+	/** ラベルを定義したファイルと行。入口名は `START` の行（docs/design/basic/casl2x.md 2 章）。 **/
 	function testLabelLines() {
 		final r = CaslRig.build(SOURCE);
 		final actual = [for (l in r.labels) '${l.program}.${l.name} ${l.file}:${l.line}'];
@@ -157,7 +157,7 @@ class CaslImageTest extends Test {
 		], actual);
 	}
 
-	/** 命令の第 1 ワードと、`DC` の各定数の最初のワード。マクロは元の行。リテラルは入れない（docs/design/casl2x.md 4.3 節）。 **/
+	/** 命令の第 1 ワードと、`DC` の各定数の最初のワード。マクロは元の行。リテラルは入れない（docs/design/basic/casl2x.md 3 章）。 **/
 	function testLines() {
 		final r = CaslRig.build(SOURCE);
 		final actual = [for (l in r.lines) '${hex(l.address)} ${l.file}:${l.line}'];

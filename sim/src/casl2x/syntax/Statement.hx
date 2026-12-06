@@ -1,7 +1,7 @@
 package casl2x.syntax;
 
 /**
-	ソースの 1 行を、ラベル、命令コード、オペランドに切ったもの（docs/design/casl2x.md 2.1 節）。
+	ソースの 1 行を、ラベル、命令コード、オペランドに切ったもの（docs/design/detail/casl2x.md 2.1 節）。
 	空行と注釈行は `Statement` にしない。列はどれも 1 から、Unicode の符号位置で数える。
 **/
 typedef Statement = {

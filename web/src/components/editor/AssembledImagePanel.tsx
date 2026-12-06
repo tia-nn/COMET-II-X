@@ -4,7 +4,7 @@ import { DownloadIcon } from "#/components/icon/DownloadIcon";
 import { hexFileName } from "#/editor/sourceMarks";
 import { useEditor } from "#/hooks/useEditor";
 
-// エディタの画面のイメージのパネル（画面のデザインの段階 4a の「イメージ（$readmemh）」）。docs/design/frontend.md 5.7 節。
+// エディタの画面のイメージのパネル（画面のデザインの段階 4a の「イメージ（$readmemh）」）。docs/design/basic/frontend.md 3.7 節。
 // - 見出しに、ソースの名前の拡張子を .hex にした名前を出す。
 // - 今の結果（EditorView.getBuild()）の image を 1 行ずつ出す。書き換えてからアセンブルし直すまでは、前の結果のまま。
 //   エラーがあるとき（image が null）は、イメージの代わりに案内の文を出す。

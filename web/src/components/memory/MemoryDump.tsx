@@ -3,9 +3,9 @@ import { hexWord, jisX0201Char } from "#/viewModel/format";
 import { DUMP_COLUMNS } from "#/viewModel/memoryPanel";
 
 // メモリのダンプの表（画面のデザインの段階 3 の「メモリ」の表）。
-// 行ごとに、先頭の番地、8 ワードの値、文字の列（下位 8 ビットを JIS X 0201 として。docs/design/frontend.md 4.3 節）。
+// 行ごとに、先頭の番地、8 ワードの値、文字の列（下位 8 ビットを JIS X 0201 として。docs/design/basic/frontend.md 2.3 節）。
 // どの番地を読み、どう強調するかは、使う側（MemoryPanel）が viewModel/memoryPanel.ts で決めて rows で渡す。
-// 64K ワードを全部は描かない（docs/design/frontend.md 3.7 節）。使う側は、スクロールして見えている行と前後の数行だけを rows で渡し、
+// 64K ワードを全部は描かない（docs/design/detail/frontend.md 3.7 節）。使う側は、スクロールして見えている行と前後の数行だけを rows で渡し、
 // その上と下に隠れている行の数を before と after で渡す。隠れている行は、高さだけを持つ空の行で埋める。
 // 行の高さは DUMP_ROW_HEIGHT（px）で揃える。列の見出しはスクロールしても上に残す。
 

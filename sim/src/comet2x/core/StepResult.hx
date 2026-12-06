@@ -5,7 +5,7 @@ import comet2x.core.register.Flags;
 import comet2x.utils.Word;
 
 /**
-	`Cpu.step()` の 1 ステップで起きたことの記録（docs/design/simulator.md 3.5 節）。
+	`Cpu.step()` の 1 ステップで起きたことの記録（docs/design/detail/simulator.md 2.5 節）。
 	トラップへの進入は `Cpu` の中で済ませ、ここには結果だけを入れる。
 
 	| 場合 | `instruction` | `trap` |

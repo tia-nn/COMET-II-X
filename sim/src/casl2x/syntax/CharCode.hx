@@ -1,6 +1,6 @@
 package casl2x.syntax;
 
-/** 文字定数の文字の符号（CASL II/X 仕様 1.3 節）。符号への対応は、この関数だけに閉じ込める（docs/design/casl2x.md 2.1 節）。 **/
+/** 文字定数の文字の符号（CASL II/X 仕様 1.3 節）。符号への対応は、この関数だけに閉じ込める（docs/design/detail/casl2x.md 2.1 節）。 **/
 class CharCode {
 	/**
 		段階 4a では、間隔と ASCII の図形文字（`0x20`〜`0x7E`）をそのまま返す。

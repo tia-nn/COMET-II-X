@@ -1,4 +1,4 @@
-// レジスタのパネルの値と強調（docs/design/frontend.md 3.8 節、4.2 節、web/src/viewModel/registerPanel.ts のドキュメントコメント）。
+// レジスタのパネルの値と強調（docs/design/detail/frontend.md 3.8 節、basic/frontend.md 2.2 節、web/src/viewModel/registerPanel.ts のドキュメントコメント）。
 // focused のレジスタの行だけをメインカラーにする。変わった値は、最新のステップの前の値と比べる。前の値がなければ何も強調しない。PR は比べない。
 
 import { describe, expect, it } from "vitest";

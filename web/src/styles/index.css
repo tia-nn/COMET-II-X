@@ -1,4 +1,4 @@
-/* 画面全体の CSS の入口（docs/design/frontend.md 6 章）。main.tsx と .storybook/preview.ts から読む。
+/* 画面全体の CSS の入口（docs/design/basic/frontend.md 4 章）。main.tsx と .storybook/preview.ts から読む。
    色、大きさ、余白は Tailwind の組み込みのものを使い、新しいトークンは作らない。 */
 @import "tailwindcss";
 

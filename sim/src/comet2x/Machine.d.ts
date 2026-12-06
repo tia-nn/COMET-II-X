@@ -1,4 +1,4 @@
-// comet2x.Machine（Machine.hx）の手書きの型定義。docs/design/simulator.md 2 章、4.3 節。
+// comet2x.Machine（Machine.hx）の手書きの型定義。docs/design/basic/simulator.md 1 章、3 章。
 // 公開する API を変えたら、ここも直す。
 // loadImage が投げる ImageFormatError の型は web/WebTools.d.ts に書く（ビルドで 1 つのファイルにつなぐ）。
 

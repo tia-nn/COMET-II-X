@@ -1,4 +1,4 @@
-// PR の命令の強調にかけるワードの数（web/src/viewModel/instruction.ts の instructionWords、docs/design/frontend.md 4.3 節）。
+// PR の命令の強調にかけるワードの数（web/src/viewModel/instruction.ts の instructionWords、docs/design/basic/frontend.md 2.3 節）。
 // 命令の長さ（1 か 2）の分。不正命令（長さ 0）なら PR の 1 ワードだけなので 1。
 import { describe, expect, it } from "vitest";
 import { instructionWords } from "#/viewModel/instruction";

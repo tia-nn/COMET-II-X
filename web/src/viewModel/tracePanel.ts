@@ -1,4 +1,4 @@
-// トレースのパネルに出す行（docs/design/frontend.md 2.4 節、3.6 節、3.7 節）。React に依存しない。
+// トレースのパネルに出す行（docs/design/detail/frontend.md 2.4 節、3.6 節、3.7 節）。React に依存しない。
 // 描くのは、リングバッファの最新の 200 行だけ。解析も、その行だけを描画のときに行う（表の行の決まりは traceRows.ts）。
 
 import type { SimView } from "#/sim/types";

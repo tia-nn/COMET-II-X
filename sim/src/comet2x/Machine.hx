@@ -9,7 +9,7 @@ import comet2x.loader.ReadMemH;
 import comet2x.trace.TraceFormat;
 
 /**
-	外側の層（フロントエンド、テストの実行器）に見せるコアの API（docs/design/simulator.md 2 章）。
+	外側の層（フロントエンド、テストの実行器）に見せるコアの API（docs/design/basic/simulator.md 1 章）。
 	`Cpu` と `Bus` を組み立てる。受け渡しはプレーンな値（数値、文字列）に限り、Haxe の enum や独自の型は見せない。
 **/
 @:expose
@@ -69,7 +69,7 @@ class Machine {
 	}
 
 	/**
-		1 ステップ進める（docs/design/simulator.md 3.5 節）。1 ステップは、命令を 1 つ実行する（`SVC` や、受け付けた割り込みなら、その後のトラップへの進入まで含める）か、
+		1 ステップ進める（docs/design/detail/simulator.md 2.5 節）。1 ステップは、命令を 1 つ実行する（`SVC` や、受け付けた割り込みなら、その後のトラップへの進入まで含める）か、
 		フォールトでトラップへ 1 回進入するか、`HLT` で待っている間の 1 回分か。停止していたら何もしない。
 		IF が 0 のまま `HLT` を実行したら、そのステップで `DEADLOCK` で停止する。
 		@return 進めたら true、停止していたら false

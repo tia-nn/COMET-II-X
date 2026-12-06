@@ -8,7 +8,7 @@ import { type FakeState, fakeSim } from "#/stories/fakeSim";
 import { TICK_BUILD_WITH_ERRORS, TICK_FILE_NAME, TICK_SOURCE_WITH_ERRORS } from "#/stories/tickProgram";
 
 // 画面全体（ヘッダーと、モードで切り替わる中身）。App は SimController（コア）を作るので、story ではその中身の Screen を、
-// 作り物の SimView と EditorView で描く（docs/design/frontend.md 2.1 節）。
+// 作り物の SimView と EditorView で描く（docs/design/detail/frontend.md 2.1 節）。
 // 画面のモードは Screen が持つので、エディタの画面はヘッダーのタブを押して出す（5.1 節）。
 // 中身のパネルの状態の違いは RunnerScreen と EditorScreen の story で見る。
 type Args = { state: FakeState; editor: FakeEditorState };

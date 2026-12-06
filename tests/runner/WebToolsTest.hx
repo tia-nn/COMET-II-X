@@ -6,7 +6,7 @@ import utest.Test;
 /**
 	`comet2x.web.WebTools`（フロントエンド向けの API）のテスト。
 
-	期待値の基準は docs/design/simulator.md 2.1 節:
+	期待値の基準は docs/design/basic/simulator.md 2 章:
 	- `instructionLength` は 1 か 2、不正命令なら 0。不正かどうかは第 1 ワードだけで決まる。
 	- `disassemble` は `LAD GR1,#0041`、`ADDA GR1,GR2`、`LD GR1,#0060,GR2` の形。番地は `#` 付きの 16 進 4 桁、指標が 0 なら書かない。
 	  段階 2 の命令は `SVC #0001`、`LDC GR1,SP`、`STC GR2,VTB`、`IRET` の形（制御レジスタは CPU 仕様 3.3 節の名前）。

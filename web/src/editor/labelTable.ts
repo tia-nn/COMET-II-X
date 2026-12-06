@@ -1,4 +1,4 @@
-// ラベルの表の行（docs/design/frontend.md 5.6 節）。React を知らない関数にして、Node.js でテストする。
+// ラベルの表の行（docs/design/basic/frontend.md 3.6 節）。React を知らない関数にして、Node.js でテストする。
 
 import type { Casl2xLabel } from "#/core/index";
 import { hexWord } from "#/viewModel/format";

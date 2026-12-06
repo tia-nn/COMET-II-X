@@ -2,7 +2,7 @@ package casl2x;
 
 import haxe.ds.ArraySort;
 
-/** アセンブルとリンクのエラー 1 つ（docs/design/casl2x.md 4.4 節）。 **/
+/** アセンブルとリンクのエラー 1 つ（docs/design/basic/casl2x.md 4 章）。 **/
 typedef Diagnostic = {
 	final file:String;
 
@@ -16,7 +16,7 @@ typedef Diagnostic = {
 	final message:String;
 }
 
-/** エラーを集める。例外は投げず、見つけたものをすべて溜めて返す（docs/design/casl2x.md 4.1 節）。 **/
+/** エラーを集める。例外は投げず、見つけたものをすべて溜めて返す（docs/design/basic/casl2x.md 1 章）。 **/
 class Diagnostics {
 	final list:Array<Diagnostic>;
 
@@ -38,7 +38,7 @@ class Diagnostics {
 	}
 
 	/**
-		ファイルの順、行、列の順に並べたもの（docs/design/casl2x.md 4.4 節）。同じ位置のエラーは見つけた順。
+		ファイルの順、行、列の順に並べたもの（docs/design/basic/casl2x.md 4 章）。同じ位置のエラーは見つけた順。
 		@param files ファイルの名前の並び。ここにないファイルは最後に回す
 	**/
 	public function sorted(files:Array<String>):Array<Diagnostic> {

@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { ProblemList } from "#/components/editor/ProblemList";
 
-// 画面のデザインの「コンポーネント集: エディタの画面」の「問題の一覧」と、段階 4a の「問題」。docs/design/frontend.md 5.5 節。
+// 画面のデザインの「コンポーネント集: エディタの画面」の「問題の一覧」と、段階 4a の「問題」。docs/design/basic/frontend.md 3.5 節。
 
 const WORDS: Record<number, string> = { 8: "LAD", 22: "ld" };
 

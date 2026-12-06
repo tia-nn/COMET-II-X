@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { RegisterRow } from "#/components/register/RegisterRow";
 
 // レジスタのパネルの 1 行（コンポーネント集の「レジスタ」の行の状態）。
-// focused はメインカラーの行、changed は変わった値のアクセントカラー（docs/design/frontend.md 4.2 節）。
+// focused はメインカラーの行、changed は変わった値のアクセントカラー（docs/design/basic/frontend.md 2.2 節）。
 const meta = {
   title: "Register/RegisterRow",
   component: RegisterRow,

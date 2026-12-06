@@ -5,7 +5,7 @@ import { addressGutter, buildMarks, setBuildMarks, sourceExtensions } from "#/co
 import type { Casl2xResult } from "#/core/index";
 import { columnToOffset, offsetToColumn } from "#/editor/sourceMarks";
 
-// ソースの編集の部分（docs/design/frontend.md 5.5 節）。CodeMirror 6 を包む。
+// ソースの編集の部分（docs/design/basic/frontend.md 3.5 節）。CodeMirror 6 を包む。
 // - CodeMirror の EditorView は、最初の描画のあとに 1 つ作り、アンマウントで壊す。
 // - 書き換えるたびに onChange に渡す。ソースの持ち主は EditorController のまま（5.3 節）。
 // - 渡された source が CodeMirror の中身と違ったら（「新規」「開く」）、中身を置き換え、元に戻すの履歴を消し、カーソルを先頭に置く。
