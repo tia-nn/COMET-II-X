@@ -11,7 +11,7 @@ COMET II を OS 学習向けに拡張したシステム COMET II/X（名前は�
 | 全体の仕様 | [overview/](overview/) | 前提、IPA 仕様の要約、段階ごとに決めること、将来の展望 |
 | CPU 仕様 | [cpu/](cpu/) | COMET II/X Core。トラップ、特権、仮想メモリ、周辺機器、命令 |
 | シミュレータ仕様 | [sim/](sim/) | シミュレータの言語とターゲット、テストプログラム、トレース |
-| カーネル仕様 | [kernel/](kernel/) | カーネル（COS）。前提、ハンドラ、保存フレームとプロセス切り替え、ユーザープログラムの起動と終了 |
+| カーネル仕様 | [kernel/](kernel/) | カーネル（COS）。前提、ハンドラ、保存フレームとプロセス切り替え、ユーザープログラムの起動と終了、システムコール |
 | CASL II/X 仕様 | [casl2x/](casl2x/) | アセンブラ（CASL II/X）、リンカ、オブジェクトファイル形式（CXO）、実行ファイル形式（CXF） |
 
 各文書の章:
@@ -32,6 +32,7 @@ COMET II を OS 学習向けに拡張したシステム COMET II/X（名前は�
 | | 2 | [sim/2-trace.md](sim/2-trace.md) | トレース。命令の行、停止の行、トラップの行 |
 | カーネル仕様 | 1 | [kernel/1-about.md](kernel/1-about.md) | 前提。IPA 仕様との互換、IPA 仕様で決まっていないこと、変えないもの、書く範囲、入力を待つこと |
 | | 2 | [kernel/2-process.md](kernel/2-process.md) | トラップの扱いとプロセス。ハンドラの例、プロセス切り替え、ユーザープログラムの起動と終了 |
+| | 3 | [kernel/3-syscall.md](kernel/3-syscall.md) | システムコール。呼び出し規約、番号、`IN` / `OUT`、`EXIT` |
 | CASL II/X 仕様 | 1 | [casl2x/1-assembler.md](casl2x/1-assembler.md) | アセンブラ。道具の分け方、CASL II との違い、字句、追加命令、`ORG`、リテラル、マクロ、ラベル、エラー |
 | | 2 | [casl2x/2-linker.md](casl2x/2-linker.md) | リンカ。配置、連係、イメージの出力、エラー |
 | | 3 | [casl2x/3-cxo.md](casl2x/3-cxo.md) | オブジェクトファイル（CXO）。名前と書き方、中身、文の記録、並び |
