@@ -1,0 +1,123 @@
+; 09_task_switch: タイマー割り込みで 2 つのタスクを交互に動かす
+;
+; タスク 0 は 08_display_abc と同じく、画面全体に ABC を書き続ける。
+; タスク 1 は行 10（0 から数える。#E500）から行 24 まで、XYZ を書き続ける。
+; どちらも止まらないループで、自分では相手に譲らない。タイマー割り込みのハンドラ SWITCH が、
+; 一定の命令数ごとに CPU をもう一方のタスクへ渡す。行 10 から下では、2 つのタスクが互いの文字を上書きし合う。
+;
+; すべて特権モードで動く（ユーザーモードは使わない）。割り込みのトラップフレームは、そのとき動いていたタスクのスタックに積まれる。
+; タスク 0 のスタックはリセット時の SP（#E000 から下）、タスク 1 のスタックは #D000 から下。
+;
+; タスクフレーム（SWITCH の中に 2 つ。1 つ 12 ワード）:
+;   ハンドラの入口で GR を積んだ後のスタックと同じ並びにしてある。
+;   +0 GR0、+1 GR7、+2 GR6、…、+7 GR1（RPUSH の後に GR0 を積んだ並び）
+;   +8 付随情報、+9 PR、+10 FR、+11 SP（割り込みの進入で CPU が積んだトラップフレーム）
+;   保存は、スタックの 12 ワードをタスクフレームに写す。
+;   再開は、SP をタスクフレームの先頭に向け、POP、RPOP、IRET でそのまま取り出す。IRET が SP をタスクのスタックに戻す。
+;
+; 止まり方: 止まらない（一時停止で止める）。思わぬトラップ（不正命令など）が起きたら、電源オフ、終了コード 1。
+
+; ---- 起動とタスク 0 ----
+MAIN    START BOOT
+        DC    FAULT,FAULT,FAULT,FAULT,FAULT,FAULT,FAULT,FAULT   ; ベクタ 0〜7
+        DC    SWITCH                                            ; ベクタ 8: タイマー
+        DC    FAULT,FAULT,FAULT,FAULT,FAULT,FAULT,FAULT         ; ベクタ 9〜15
+BOOT    LAD   GR1,0
+        STC   GR1,VTB         ; ベクタ表は #0000
+        LAD   GR1,200
+        ST    GR1,#FF00       ; 200 命令後にタイマー割り込み
+        EI                    ; 割り込みを許可して、そのままタスク 0 へ
+
+; タスク 0: 画面全体に ABC を書き続ける（08_display_abc と同じ）
+TASK0   LAD   GR3,0           ; A から始める
+FRAME   LAD   GR1,#E000       ; 左上（行 0、桁 0）
+        LAD   GR4,25          ; 25 行
+ROW     LAD   GR2,80          ; 80 桁
+COL     LD    GR5,CHARS,GR3   ; GR5 = CHARS[GR3]
+        ST    GR5,0,GR1       ; 画面に書く
+        LAD   GR1,1,GR1       ; 右の桁へ
+        LAD   GR3,1,GR3       ; 次の文字へ
+        CPL   GR3,=3
+        JNZ   NEXT
+        LAD   GR3,0           ; C の次は A に戻る
+NEXT    SUBA  GR2,=1
+        JNZ   COL             ; 行の終わりまで繰り返す
+        LAD   GR1,48,GR1      ; 次の行の先頭へ（128 − 80 = 48）
+        SUBA  GR4,=1
+        JNZ   ROW             ; 25 行まで繰り返す
+        JUMP  FRAME           ; 左上に戻って書き続ける
+CHARS   DC    'ABC'
+
+; 思わぬトラップ。終了コード 1 で電源オフ
+FAULT   LAD   GR0,1
+        ST    GR0,#FF01
+        END
+
+; ---- タスク 1: 行 10 から下に XYZ を書き続ける ----
+TASK1   START
+        LAD   GR3,0           ; X から始める
+FRAME   LAD   GR1,#E500       ; 行 10 の先頭（#E000 + 10 × 128）
+        LAD   GR4,15          ; 行 10〜24 の 15 行
+ROW     LAD   GR2,80          ; 80 桁
+COL     LD    GR5,CHARS,GR3   ; GR5 = CHARS[GR3]
+        ST    GR5,0,GR1       ; 画面に書く
+        LAD   GR1,1,GR1       ; 右の桁へ
+        LAD   GR3,1,GR3       ; 次の文字へ
+        CPL   GR3,=3
+        JNZ   NEXT
+        LAD   GR3,0           ; Z の次は X に戻る
+NEXT    SUBA  GR2,=1
+        JNZ   COL             ; 行の終わりまで繰り返す
+        LAD   GR1,48,GR1      ; 次の行の先頭へ
+        SUBA  GR4,=1
+        JNZ   ROW             ; 15 行まで繰り返す
+        JUMP  FRAME           ; 行 10 に戻って書き続ける
+CHARS   DC    'XYZ'
+        END
+
+; ---- タイマー割り込みのハンドラ: タスクを切り替える ----
+; 進入した時点で、SP は今のタスクのトラップフレーム（付随情報）を指し、IF = 0。
+SWITCH  START
+; 今のタスクの GR をスタックに積む。ここでスタックがタスクフレームと同じ並びになる
+        RPUSH                 ; GR1〜GR7
+        LD    GR1,GR0
+        PUSH  0,GR1           ; GR0
+; スタックの 12 ワードを、今のタスクのタスクフレームに写す
+        LDC   GR1,SP          ; GR1 = 写すもと
+        LAD   GR3,FRAME0      ; GR3 = 写す先
+        LD    GR2,CURRENT
+        JZE   SAVE
+        LAD   GR3,FRAME1
+SAVE    LAD   GR4,12          ; GR4 = 残りのワード数
+SAVELP  LD    GR5,0,GR1
+        ST    GR5,0,GR3
+        LAD   GR1,1,GR1
+        LAD   GR3,1,GR3
+        SUBA  GR4,=1
+        JNZ   SAVELP
+; 次のタスクへ。CURRENT を 0 ↔ 1 と入れ替える
+        LD    GR2,CURRENT
+        XOR   GR2,=1
+        ST    GR2,CURRENT
+        LAD   GR3,FRAME0      ; GR3 = 次のタスクのタスクフレーム
+        JZE   REARM           ; XOR の結果が 0 ならタスク 0
+        LAD   GR3,FRAME1
+; タイマーはワンショットなので、次の割り込みのために書き直す
+REARM   LAD   GR1,200
+        ST    GR1,#FF00
+; 次のタスクのタスクフレームから、GR とトラップフレームを取り出す
+        STC   GR3,SP          ; SP をタスクフレームの先頭に向ける
+        POP   GR0
+        RPOP                  ; GR7〜GR1
+        IRET                  ; PR、FR（IF = 1）、SP をタスクに戻す
+
+CURRENT DC    0               ; 今のタスクの番号。最初はタスク 0
+; タスク 0 のタスクフレーム。最初の切り替えで埋まる
+FRAME0  DS    12
+; タスク 1 のタスクフレーム。まだ一度も動いていないので、最初の状態を置いておく
+FRAME1  DC    0,0,0,0,0,0,0,0 ; GR0、GR7〜GR1
+        DC    0               ; 付随情報（IRET が読み飛ばす）
+        DC    TASK1           ; PR: タスク 1 の入口
+        DC    #0008           ; FR: IF = 1（割り込み許可）、PL = 0（特権モード）
+        DC    #D000           ; SP: タスク 1 のスタック
+        END
