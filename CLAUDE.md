@@ -9,12 +9,12 @@ COMET II/X: IPA の COMET II を OS 向けに拡張したシステム。CPU（CO
 | 置き場所 | 内容 |
 |---|---|
 | [docs/spec/](docs/spec/README.md) | 仕様書。パーツの外から見える決まりの正本。全体の仕様（`overview/`）、CPU 仕様（`cpu/`）、シミュレータ仕様（`sim/`）、カーネル仕様（`kernel/`）、CASL II/X 仕様（`casl2x/`）の 5 つの文書に分け、章ごとにファイルを分けている。節番号は文書ごとに振り、ほかの文書の節は「CPU 仕様 2.4 節」のように文書の名前を付けて書く（[docs/spec/README.md](docs/spec/README.md)）。元になる IPA の COMET II / CASL II 仕様の要約は全体の仕様 2 章。段階と、段階ごとの未決事項は全体の仕様 1.1 節と 3 章 |
-| [docs/design/](docs/design/) | 実装の設計書。各パーツの内部の作り |
+| [docs/design/](docs/design/README.md) | 実装の設計書。基本設計（`basic/`。公開インタフェースと画面の設計）と詳細設計（`detail/`。その内側の作り）に分ける |
 | [docs/user/](docs/user/) | ユーザー向けドキュメント。実装しながら決まった仕様、ビルド、使い方、CASL II/X の書き方。仕様書に頼らず、それだけで読める |
 
 開発は、シミュレータの本線（段階 1〜7）と RTL の線（R1〜R7）に分かれる（全体の仕様 1.1 節）。今は段階 1（COMET II/X Core の CPU コア、シミュレータ）。
 
-- シミュレータ: Haxe。C++ ターゲット（CLI の候補）と JS ターゲット（Vite + React の Web のインタフェース）で動かす（シミュレータ仕様 1.1 節、docs/design/simulator.md）。シミュレータは Haxe の実装だけを扱う。
+- シミュレータ: Haxe。C++ ターゲット（CLI の候補）と JS ターゲット（Vite + React の Web のインタフェース）で動かす（シミュレータ仕様 1.1 節、docs/design/detail/simulator.md）。シミュレータは Haxe の実装だけを扱う。
 - RTL: SystemVerilog（CPU 仕様 1.2 節、全体の仕様 3.1R 節）。シミュレータとの突き合わせは、トレースのファイルを比べて行う。
 
 ## 役割の分担（必ず守る）
@@ -50,13 +50,13 @@ COMET II/X: IPA の COMET II を OS 向けに拡張したシステム。CPU（CO
 
 - 決定、仮置き、未決の表記を守る。ユーザーが同意したものだけを「決定」にする。
 - 仕様書では、決めたことは本文の該当する節に書き、全体の仕様 3 章の段階ごとの表からは消す。
-- 外から見える決まりの計画は仕様書に、1 つの実装の内部の作りは docs/design/ に書く。
+- 外から見える決まりの計画は仕様書に、1 つの実装の作りは docs/design/ に書く。実装の公開インタフェース（API、出力の渡し方、画面の設計）は基本設計（docs/design/basic/）に、その内側の作りは詳細設計（docs/design/detail/）に書く。
 - docs/user/ は、実装しながら決まった仕様と使い方を残す独立した文書にする。仕様書へは案内せず、必要な仕様も書いて、docs/user/ だけで読めるようにする。仕様書は実装前の計画にあたるので、docs/user/ と食い違ったら、まず仕様書の修正を検討する。
 - 文章は日本語で書く。
 
 ## その他
 
-- ディレクトリ構成（docs/design/simulator.md 4 章）:
+- ディレクトリ構成（docs/design/detail/simulator.md 3 章）:
   - `sim/`: Haxe のコア。JS の出力は `sim/dist/`（コミットしない）。
   - `web/`: Vite + React のフロントエンド。
   - `tests/`: テスト（Claude が書く）。`tests/programs/` に手書きのテストプログラム、`tests/runner/` に Haxe のテストの実行器。

@@ -60,7 +60,7 @@
 
 ### 5.1 進め方
 
-1. 本筋のコードに、`TimerDevice` と `Signals`（simulator.md 3.9 節）の型だけを先に足してもらう。`CpuRig` が `new Cpu(bus, signals)` で組み立てられれば、テストがビルドできる。
+1. 本筋のコードに、`TimerDevice` と `Signals`（simulator.md 2.9 節）の型だけを先に足してもらう。`CpuRig` が `new Cpu(bus, signals)` で組み立てられれば、テストがビルドできる。
 2. Claude が、下の単体テストと手書きのテストプログラムを設計書から書く。
 3. 本体の実装を待ち、落ちたテストは、どの仕様と食い違うかを報告する。
 
