@@ -35,7 +35,7 @@ COMET II を OS 学習向けに拡張したシステム COMET II/X（名前は�
 | | 3 | [kernel/3-syscall.md](kernel/3-syscall.md) | システムコール。呼び出し規約、番号、`IN` / `OUT`、`EXIT` |
 | CASL II/X 仕様 | 1 | [casl2x/1-assembler.md](casl2x/1-assembler.md) | アセンブラ。道具の分け方、CASL II との違い、字句、追加命令、`ORG`、リテラル、マクロ、ラベル、エラー |
 | | 2 | [casl2x/2-linker.md](casl2x/2-linker.md) | リンカ。配置、連係、イメージの出力、エラー |
-| | 3 | [casl2x/3-cxo.md](casl2x/3-cxo.md) | オブジェクトファイル（CXO）。名前と書き方、中身、文の記録、並び |
+| | 3 | [casl2x/3-cxo.md](casl2x/3-cxo.md) | オブジェクトファイル（CXO）。名前と書き方、中身、文の記録、並び、リンカの読み込み |
 | | 4 | [casl2x/4-cxf.md](casl2x/4-cxf.md) | CXF（未着手） |
 
 ## 参照の書き方

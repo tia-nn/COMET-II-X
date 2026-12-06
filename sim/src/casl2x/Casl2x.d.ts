@@ -8,6 +8,14 @@ export interface Casl2xSource {
 	text: string;
 }
 
+/** CXO（オブジェクトファイル）1 つ。 */
+export interface Casl2xObjectFile {
+	/** CXO のファイルの名前（例: `main.cxo.json`）。CXO として読めないときのエラーの `file` にだけ使う。ほかのファイル名は、CXO の中の `source` を使う。 */
+	name: string;
+	/** CXO の JSON。 */
+	text: string;
+}
+
 /** ラベルの表の 1 行。 */
 export interface Casl2xLabel {
 	/** そのラベルを定義したプログラムの入口名。 */
@@ -62,10 +70,7 @@ export interface Casl2xAssembleResult {
 export declare class Casl2x {
 	private constructor();
 
-	/**
-	 * アセンブルし、ファイルの中のプログラムを並べて連係して、イメージにする。
-	 * 段階 4a では、ソースは 1 つだけ。2 つ以上ならアセンブルせずにエラーを返す。
-	 */
+	/** ソースを渡された順にアセンブルし、プログラムを並べて連係して、イメージにする。 */
 	static build(sources: Casl2xSource[]): Casl2xResult;
 
 	/**
@@ -73,4 +78,7 @@ export declare class Casl2x {
 	 * 連係とプログラムの番地の決定はしない。
 	 */
 	static assemble(source: Casl2xSource): Casl2xAssembleResult;
+
+	/** CXO を渡された順に並べて連係し、イメージにする。結果の形は `build` と同じ。 */
+	static link(objects: Casl2xObjectFile[]): Casl2xResult;
 }

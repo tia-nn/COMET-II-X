@@ -19,6 +19,7 @@ class Parser {
 	static inline final COMMA = 0x2C;
 
 	static inline final LABEL_RULE = "ラベルは 1〜8 文字で、先頭は英大文字、2 文字目以降は英大文字か数字";
+	static inline final PARAM_RULE = "仮引数は & の後に、ラベルと同じ規則の名前（GR0〜GR7 を除く）を書く";
 
 	/**
 		@param line 1 から数えた行番号
@@ -104,9 +105,11 @@ class Parser {
 			if (c != COMMA || (inQuote && i < end)) {
 				continue;
 			}
+			final text = slice(cps, termStart, i);
 			result.push({
-				operand: parseTerm(slice(cps, termStart, i), termStart + 1, report),
-				column: termStart + 1
+				operand: parseTerm(text, termStart + 1, report),
+				column: termStart + 1,
+				text: text
 			});
 			termStart = i + 1;
 		}
@@ -135,6 +138,9 @@ class Parser {
 		}
 		if (isUpper(c)) {
 			return parseName(text, column, report);
+		}
+		if (c == "&".code) {
+			return parseParam(text, column, report);
 		}
 		report(column, "オペランドの書き方が分からない");
 		return Invalid;
@@ -213,7 +219,7 @@ class Parser {
 
 	/**
 		符号（`+` か `-`）つきの 10 進数。範囲は決めない。
-		下位 16 ビットと、−65537〜65536 に切り詰めた値を、1 桁ごとに作り直す（`Int` があふれないように）。
+		下位 16 ビットと、−65537〜65537 に切り詰めた値を、1 桁ごとに作り直す（`Int` があふれないように）。
 	**/
 	static function parseDecimal(cps:Array<Int>, column:Int, report:Report):Operand {
 		final negative = cps[0] == "-".code;
@@ -238,7 +244,7 @@ class Parser {
 		if (negative) {
 			return Dec((-low) & 0xFFFF, -magnitude);
 		}
-		return Dec(low, Std.int(Math.min(magnitude, 65536)));
+		return Dec(low, magnitude);
 	}
 
 	/** GR の名前かラベル。GR の名前とみなすのは `GR0`〜`GR7` だけ（docs/design/detail/casl2x.md 2.1 節）。 **/
@@ -251,6 +257,21 @@ class Parser {
 			return Invalid;
 		}
 		return Label(text);
+	}
+
+	/** `&` の後の名前は、ラベルと同じ規則（CASL II/X 仕様 1.7 節）。 **/
+	static function parseParam(text:String, column:Int, report:Report):Operand {
+		final name = text.substr(1);
+		if (isReserved(name) || !isLabel(name)) {
+			report(column, PARAM_RULE);
+			return Invalid;
+		}
+		return Param(name);
+	}
+
+	/** マクロ名と仮引数の名前に使う。ラベルの規則に合い、`GR0`〜`GR7` でないか。 **/
+	public static function isName(name:String):Bool {
+		return !isReserved(name) && isLabel(name);
 	}
 
 	static function isReserved(name:String):Bool {

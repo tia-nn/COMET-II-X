@@ -85,12 +85,12 @@ class Encoder {
 				return null;
 			}
 			final item = st.operands[i];
+			if (item.operand == Invalid) {
+				return null; // 字句の段で報告済み。余分な項でも、同じ項のエラーを重ねない
+			}
 			if (i >= slots.length) {
 				report(item.column, formMessage(st.op, defs));
 				return null;
-			}
-			if (item.operand == Invalid) {
-				return null; // 字句の段で報告済み
 			}
 			final slot = slots[i];
 			if (slot == SAdr) {

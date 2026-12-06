@@ -74,10 +74,25 @@ class CaslGlobalTest extends Test {
 		Assert.equals(0x10, labelAddress(text, "MAIN", "X"));
 	}
 
-	/** `START` の次の行が `GLOBAL` なら、実行開始番地はその行の番地（プログラムの先頭）。 **/
+	/**
+		実行開始番地を書かなかったとき、`START` の次の `GLOBAL` の行は数えず、その次の行を見る（CASL II/X 仕様 1.8 節）。
+		MAIN は 0x0000〜0x0012 なので、SUB は 0x0013 から。
+	**/
 	function testEntryAfterGlobal() {
-		final text = program(["        CALL  SUB", "        RET"]) + "SUB     START\n        GLOBAL H\n        DS    2\nH       RET\n        END\n";
-		assertWords(text, 0x10, [0x8000, 0x0013]);
+		final main = program(["        CALL  SUB", "        RET"]);
+		// GLOBAL の次が DS なら、DS の行の番地（相対 0）
+		final ds = main + "SUB     START\n        GLOBAL H\n        DS    2\nH       RET\n        END\n";
+		assertWords(ds, 0x10, [0x8000, 0x0013]);
+		Assert.equals(0x13, labelAddress(ds, "SUB", "SUB"));
+		// GLOBAL の次が ORG なら、ORG で指定した番地（相対 4）
+		final org = main + "SUB     START\n        GLOBAL H\n        ORG   4\nH       RET\n        END\n";
+		assertWords(org, 0x10, [0x8000, 0x0017]);
+		Assert.equals(0x17, labelAddress(org, "SUB", "SUB"));
+		// GLOBAL の行が続いても、すべて飛ばす
+		final twice = main + "SUB     START\n        GLOBAL H\n        GLOBAL I\n        ORG   4\nH       RET\nI       RET\n        END\n";
+		assertWords(twice, 0x10, [0x8000, 0x0017]);
+		// GLOBAL の後に END が来れば、空のプログラムと同じく相対 0
+		Assert.equals(0x13, labelAddress(main + "SUB     START\n        GLOBAL SUB\n        END\n", "SUB", "SUB"));
 	}
 
 	/** `GLOBAL` の行は、イメージに書かない（CASL II/X 仕様 2.3 節）。 **/

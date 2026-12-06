@@ -3,6 +3,7 @@ import CaslRig.assertErrors;
 import CaslRig.assertWords;
 import CaslRig.labelAddress;
 import CaslRig.program;
+import casl2x.Casl2x;
 import utest.Assert;
 import utest.Test;
 
@@ -214,10 +215,45 @@ class CaslAssemblerTest extends Test {
 		assertErrors("MAIN    START\n        ORG   16\n        LD    GR1\n", ["1:0", "3:9"]);
 	}
 
-	/** `START` が 1 つもなければエラー（行 0）。 **/
+	/** `START` が 1 つもなければ、リンクのエラー（行 0、列 0）。アセンブルのエラーではない（CASL II/X 仕様 1.1 節）。 **/
 	function testNoProgram() {
 		assertErrors("", ["0:0"]);
 		assertErrors("; 注釈だけ\n\n", ["0:0"]);
+	}
+
+	// --- 相対番地の上限 ---
+
+	/**
+		置いたワードか DS の領域が相対番地 65535 を超えるとエラー（CASL II/X 仕様 1.5 節）。
+		アセンブルだけで捕まえ、CXO を出さない。指すのは置こうとした行の命令コード、リテラルならそのリテラル（基本設計 4 章）。
+	**/
+	function testAddressLimit() {
+		assertAssembleErrors(["MAIN    START", "        ORG   #FFFF", "        LD    GR1,0", "        END"], ["3:9"]);
+		assertAssembleErrors(["MAIN    START", "        ORG   #FFFF", "        DS    2", "        END"], ["3:9"]);
+		// 1 つの文につき 1 回だけ
+		assertAssembleErrors(["MAIN    START", "        ORG   #FFFE", "        DC    1,2,3,4", "        END"], ["3:9"]);
+		// リテラルは END の直前に置くので、そこで超える
+		assertAssembleErrors(["MAIN    START", "        ORG   #FFFE", "        LD    GR1,=1", "        END"], ["3:19"]);
+		// マクロを展開した命令は、呼び出しの行の命令コード
+		assertAssembleErrors(["MAIN    START", "        ORG   #FFFC", "S       RPUSH", "        END"], ["3:9"]);
+	}
+
+	/** 相対番地 65535 までなら、アセンブルはエラーにならない（装置の領域にかかるかはリンカが調べる）。 **/
+	function testAddressLimitBoundary() {
+		assertAssembleErrors(["MAIN    START", "        ORG   #FFFF", "        RET", "        END"], []);
+		assertAssembleErrors(["MAIN    START", "        ORG   #FFFE", "        LD    GR1,0", "        END"], []);
+		assertAssembleErrors(["MAIN    START", "        DS    65536", "        END"], []);
+		assertAssembleErrors(["MAIN    START", "        DS    65537", "        END"], ["2:9"]);
+	}
+
+	static function assertAssembleErrors(lines:Array<String>, expected:Array<String>, ?pos:haxe.PosInfos):Void {
+		final r = Casl2x.assemble({name: "test.cas", text: lines.join("\n") + "\n"});
+		Assert.same(expected, [for (e in r.errors) '${e.line}:${e.column}'], [for (e in r.errors) e.message].join(" / "), pos);
+		if (expected.length > 0) {
+			Assert.isNull(r.object, pos);
+		} else {
+			Assert.notNull(r.object, pos);
+		}
 	}
 
 	// --- マクロ ---
@@ -234,7 +270,7 @@ class CaslAssemblerTest extends Test {
 		assertErrors(program(["        RPUSH GR1"]), ["3:15"]);
 	}
 
-	/** `IN` / `OUT` は段階 5 まで使えない。 **/
+	/** `IN` / `OUT` は段階 5 まで使えない（同じ名前のマクロを定義しなければ。定義したときは CaslMacroTest）。 **/
 	function testInOut() {
 		assertErrors(program(["        IN    BUF,LEN", "BUF     DS    256", "LEN     DS    1"]), ["3:9"]);
 		assertErrors(program(["        OUT   BUF,LEN", "BUF     DS    256", "LEN     DS    1"]), ["3:9"]);
@@ -269,6 +305,18 @@ class CaslAssemblerTest extends Test {
 		assertErrors(program(["X       LD    GR1", "        JUMP  X"]), ["3:9"]);
 		assertErrors(program(["X       FOO   GR1", "        JUMP  X"]), ["3:9"]);
 		assertErrors(program(["X       DC    #12", "        JUMP  X"]), ["3:15"]);
+	}
+
+	/**
+		字句の段で報告した項は、後の段で重ねて報告しない（docs/design/detail/casl2x.md 2.1 節）。
+		受け付ける項の数を超えた位置の項でも同じ。`;` のない注釈は、書き方の誤った項として 1 回だけ。
+	**/
+	function testInvalidTermReportedOnce() {
+		assertErrors(program(["        RET   comment"]), ["3:15"]);
+		assertErrors(program(["        RET   #12"]), ["3:15"]);
+		assertErrors(program(["        PUSH  0,GR1,#12"]), ["3:21"]);
+		// 書き方の正しい余分な項は、オペランドの形のエラー（docs/design/basic/casl2x.md 5.2 節）
+		assertErrors(program(["        RET   X"]), ["3:15"]);
 	}
 
 	/** アセンブルのエラーがあっても、連係のエラーも報告する（docs/design/detail/casl2x.md 2.3 節）。 **/

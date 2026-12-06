@@ -25,6 +25,9 @@ typedef Statement = {
 typedef OperandAt = {
 	final operand:Operand;
 	final column:Int;
+
+	/** 項の書き方そのまま（マクロを展開した命令の文字列に使う。CASL II/X 仕様 3.3 節）。 **/
+	final text:String;
 }
 
 /** オペランドの項。この段では、命令ごとのオペランドの形を見ない。 **/
@@ -32,7 +35,7 @@ enum Operand {
 	/** `GR0`〜`GR7` **/
 	Gr(n:Int);
 
-	/** 10 進定数。下位 16 ビットと、−65537〜65536 に切り詰めた値（CASL II/X 仕様 1.3 節）。 **/
+	/** 10 進定数。下位 16 ビットと、−65537〜65537 に切り詰めた値（CASL II/X 仕様 1.3 節、1.5 節。`DS` の 65537 以上を相対番地の上限で捕まえるため 65537 まで持つ）。 **/
 	Dec(low:Int, clamped:Int);
 
 	/** 16 進定数（`#` の後に 4 桁）。 **/
@@ -43,6 +46,9 @@ enum Operand {
 
 	/** `=` の後ろ（`Dec`、`Hex`、`Str` のどれか）。`text` は `=` を含む書き方（コメント用）。 **/
 	Literal(inner:Operand, text:String);
+
+	/** 仮引数（`&` の後の名前。`&` は含まない）。マクロの本体の中でだけ書ける（CASL II/X 仕様 1.7 節）。 **/
+	Param(name:String);
 
 	/** ラベル。制御レジスタの名前もここに入る（アセンブルで読み替える）。 **/
 	Label(name:String);

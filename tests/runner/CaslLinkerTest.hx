@@ -8,13 +8,13 @@ import utest.Assert;
 import utest.Test;
 
 /**
-	リンク（段階 4a では 1 つのファイルの中のプログラムを並べて連係する）のテスト。`Casl2x.build` を通して確かめる。
+	リンク（プログラムを並べて連係する）のテスト。`Casl2x.build` を通して確かめる。`link` と 2 つ以上のファイルは CaslObjectLinkTest。
 
 	期待値の基準:
-	- CASL II/X 仕様 1.1 節（段階 4a はファイル 1 つ。ほかのファイルは参照できない）、1.8 節（ラベルの有効範囲、入口名）
+	- CASL II/X 仕様 1.8 節（ラベルの有効範囲、入口名）
 	- CASL II/X 仕様 2.1 節（書いた順に `0x0000` から間を空けずに並べる、実行開始番地 `0x0010`、`0xE000` 以上はエラー、補正）、
 	  2.2 節（連係、入口名の重複）
-	- docs/design/basic/casl2x.md 1 章（ソースの数のエラー）、4.4 節（リンクのエラーの行、エラーの並び）
+	- docs/design/basic/casl2x.md 1 章、4 章（リンクのエラーの行、エラーの並び）
 **/
 class CaslLinkerTest extends Test {
 	/** 2 つ目のプログラムは 1 つ目の直後。中のラベルは先頭の番地で補正し、入口名は連係する。 **/
@@ -93,13 +93,13 @@ class CaslLinkerTest extends Test {
 
 	// --- ソースの数 ---
 
-	/** 段階 4a では、2 つ以上なら、どれもアセンブルせずにエラー（2 つ目のファイルの行 0）。 **/
+	/** 2 つ以上のソースは、どれもアセンブルして、エラーはファイルの順に並べる（基本設計 1 章、4 章）。 **/
 	function testTwoSources() {
 		final r = Casl2x.build([
-			{name: "a.cas", text: "MAIN    START\n        LD    GR1\n        END\n"},
-			{name: "b.cas", text: program(["        RET"])}
+			{name: "b.cas", text: program(["        LD    GR1"])},
+			{name: "a.cas", text: "SUB     START\n        LD    GR1\n        END\n"}
 		]);
-		Assert.same(["b.cas:0"], [for (e in r.errors) '${e.file}:${e.line}']);
+		Assert.same(["b.cas:3", "a.cas:2"], [for (e in r.errors) '${e.file}:${e.line}']);
 		Assert.isNull(r.image);
 		Assert.same([], r.labels);
 		Assert.same([], r.lines);

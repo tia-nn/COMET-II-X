@@ -2,6 +2,7 @@ package casl2x;
 
 import casl2x.Diagnostic.Diagnostics;
 import casl2x.asm.Assembler;
+import casl2x.link.CxoReader;
 import casl2x.link.Linker;
 import casl2x.output.CxoWriter;
 import casl2x.output.ImageWriter;
@@ -14,7 +15,16 @@ typedef SourceFile = {
 	final text:String;
 }
 
-/** `Casl2x.build` の結果（docs/design/basic/casl2x.md 1 章）。 **/
+/** CXO（オブジェクトファイル）1 つ。 **/
+typedef ObjectFile = {
+	/** CXO のファイルの名前。CXO として読めないときのエラーの `file` にだけ使う。ほかのファイル名は、CXO の中の `source` を使う。 **/
+	final name:String;
+
+	/** CXO の JSON。 **/
+	final text:String;
+}
+
+/** `Casl2x.build` と `Casl2x.link` の結果（docs/design/basic/casl2x.md 1 章）。 **/
 typedef BuildResult = {
 	/** `$readmemh` の形式のイメージ。エラーがあれば null。 **/
 	final image:Null<String>;
@@ -45,34 +55,19 @@ typedef AssembleResult = {
 @:expose
 class Casl2x {
 	/**
-		アセンブルし、ファイルの中のプログラムを並べて連係して、イメージにする。
-		段階 4a では、ソースは 1 つだけ。2 つ以上ならアセンブルせずにエラーを返す（CASL II/X 仕様 1.1 節）。
-		エラーは例外で投げず、すべて集めて返す。
+		ソースを渡された順にアセンブルし、プログラムを並べて連係して、イメージにする（docs/design/basic/casl2x.md 1 章）。
+		アセンブルしたものは、CXO の文字列に書かずにそのままリンクに渡す。エラーは例外で投げず、すべて集めて返す。
 	**/
 	public static function build(sources:Array<SourceFile>):BuildResult {
 		final diagnostics = new Diagnostics();
 		final files = [for (s in sources) s.name];
-		if (sources.length != 1) {
-			if (sources.length == 0) {
-				diagnostics.add("", 0, 0, "ソースがない");
-			} else {
-				diagnostics.add(sources[1].name, 0, 0, "段階 4a では、ソースは 1 つだけ");
+		final programs:Array<ProgramObject> = [];
+		for (source in sources) {
+			for (p in Assembler.assemble(source.name, source.text, diagnostics)) {
+				programs.push(p);
 			}
-			return failed(diagnostics, files);
 		}
-
-		final source = sources[0];
-		final programs = Assembler.assemble(source.name, source.text, diagnostics);
-		final linked = Linker.link(programs, diagnostics, !diagnostics.hasErrors());
-		if (diagnostics.hasErrors()) {
-			return failed(diagnostics, files);
-		}
-		return {
-			image: ImageWriter.image(source.name, linked),
-			labels: ImageWriter.labels(linked),
-			lines: ImageWriter.lines(linked),
-			errors: []
-		};
+		return linkAll(files, programs, diagnostics);
 	}
 
 	/**
@@ -86,6 +81,48 @@ class Casl2x {
 			return {object: null, errors: diagnostics.sorted([source.name])};
 		}
 		return {object: CxoWriter.write(source.name, programs), errors: []};
+	}
+
+	/**
+		CXO を渡された順に並べて連係し、イメージにする（段階 4b のリンカ。CASL II/X 仕様 2 章）。結果の形は `build` と同じ。
+		CXO の形を検査し（`CxoReader`）、読めないものが 1 つでもあれば連係しない。エラーは例外で投げず、すべて集めて返す。
+	**/
+	public static function link(objects:Array<ObjectFile>):BuildResult {
+		final diagnostics = new Diagnostics();
+		final files:Array<String> = [];
+		final programs:Array<ProgramObject> = [];
+		for (o in objects) {
+			final cxo = CxoReader.read(o.text, message -> diagnostics.add(o.name, 0, 0, message));
+			if (cxo == null) {
+				files.push(o.name);
+				continue;
+			}
+			files.push(cxo.source);
+			for (p in cxo.programs) {
+				programs.push(p);
+			}
+		}
+		if (diagnostics.hasErrors()) {
+			return failed(diagnostics, files);
+		}
+		return linkAll(files, programs, diagnostics);
+	}
+
+	/**
+		並べて連係し、結果にまとめる。`build` と `link` の共通の後半。
+		@param files エラーを並べるファイルの順と、イメージの先頭のコメントに書くファイルの名前
+	**/
+	static function linkAll(files:Array<String>, programs:Array<ProgramObject>, diagnostics:Diagnostics):BuildResult {
+		final linked = Linker.link(programs, diagnostics, !diagnostics.hasErrors());
+		if (diagnostics.hasErrors()) {
+			return failed(diagnostics, files);
+		}
+		return {
+			image: ImageWriter.image(files, linked),
+			labels: ImageWriter.labels(linked),
+			lines: ImageWriter.lines(linked),
+			errors: []
+		};
 	}
 
 	static function failed(diagnostics:Diagnostics, files:Array<String>):BuildResult {

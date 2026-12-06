@@ -41,6 +41,9 @@ private typedef LiteralDef = {
 	final text:String;
 	final line:Int;
 	final column:Int;
+
+	/** 置いた番地のエラーの報告先。マクロを展開した命令のリテラルなら、本体の行を添えるもの。 **/
+	final report:Report;
 }
 
 /** `GLOBAL` のオペランドに書いた名前 1 つ。 **/
@@ -64,6 +67,9 @@ private typedef Fixup = {
 	プログラムの外の状態（今どのプログラムの中か）は `Assembler` が持つ。
 **/
 class ProgramBuilder {
+	/** 置ける相対番地の上限 + 1（CASL II/X 仕様 1.5 節。CXO の番地は 0〜65535）。 **/
+	static inline final ADDRESS_LIMIT = 0x10000;
+
 	final file:String;
 	final name:Null<String>;
 	final startLine:Int;
@@ -71,11 +77,17 @@ class ProgramBuilder {
 	final entryColumn:Int;
 	final diagnostics:Diagnostics;
 
-	/** 次に置くワードの相対番地。16 ビットで回り込ませない（装置の領域の検査で捕まえる）。 **/
+	/** 次に置くワードの相対番地。16 ビットで回り込ませない（65535 を超えて置けば `occupy` がエラーにする）。 **/
 	var counter:Int;
 
 	/** ワードを置いたか `DS` で確保した区間。`DS 60000` を 1 番地ずつ持たないよう、区間で持つ。 **/
 	final occupied:Array<Interval>;
+
+	/**
+		相対番地 65535 を超えたエラーを報告した `行:列`。1 つの文につき 1 回だけ報告するため
+		（マクロを展開した命令は、どれも呼び出しの行と命令コードの列で置くので、まとめて 1 回になる）。
+	**/
+	final overflowReported:Array<String>;
 
 	final words:Array<PlacedWord>;
 	final spaces:Array<Space>;
@@ -110,6 +122,7 @@ class ProgramBuilder {
 		this.diagnostics = diagnostics;
 		counter = 0;
 		occupied = [];
+		overflowReported = [];
 		words = [];
 		spaces = [];
 		statements = [
@@ -147,10 +160,11 @@ class ProgramBuilder {
 
 	/**
 		文の始まり。ラベルがあれば `at` で定義する。`START` の次の文なら、`at` を実行開始番地の候補にする。
+		`GLOBAL` の文は番地に意味がないので数えず、その次の文を見る（CASL II/X 仕様 1.8 節）。
 		エラーのある文でも呼ぶ（ラベルが表にないと、参照する行のエラーが連鎖するため）。
 	**/
 	public function beginStatement(st:Statement, at:Int):Void {
-		if (implicitEntry == null) {
+		if (implicitEntry == null && st.op != "GLOBAL") {
 			implicitEntry = at;
 		}
 		final label = st.label;
@@ -169,10 +183,13 @@ class ProgramBuilder {
 		labelOrder.push(label);
 	}
 
-	/** 今の番地から、ワードを続けて置く。番地の入るワードは後埋めの表に積む。 **/
-	public function place(line:Int, column:Int, specs:Array<WordSpec>):Void {
+	/**
+		今の番地から、ワードを続けて置く。番地の入るワードは後埋めの表に積む。
+		@param report 置いた番地のエラー（重なり、65535 超え）の報告先。マクロを展開した命令なら、本体の行を添えるもの
+	**/
+	public function place(line:Int, column:Int, specs:Array<WordSpec>, report:Report):Void {
 		final start = counter;
-		occupy(start, specs.length, line, column);
+		occupy(start, specs.length, line, column, report);
 		for (i in 0...specs.length) {
 			final spec = specs[i];
 			final fixup = spec.fixup;
@@ -197,7 +214,7 @@ class ProgramBuilder {
 	public function reserve(count:Int, st:Statement):Void {
 		spaces.push({at: counter, size: count});
 		record(StatementKind.Ds, st.line, counter, st.source);
-		occupy(counter, count, st.line, st.opColumn);
+		occupy(counter, count, st.line, st.opColumn, (c, m) -> error(st.line, c, m));
 		counter += count;
 	}
 
@@ -224,15 +241,17 @@ class ProgramBuilder {
 
 	/**
 		リテラルを表に足す。ワードは `END` で置く。
+		@param report 定数のエラー（書けない文字）と、`END` で置いた番地のエラーの報告先。マクロを展開した命令なら、本体の行を添えるもの
 		@return リテラルの番号（`ToLiteral` に渡す）
 	**/
-	public function addLiteral(inner:Operand, text:String, line:Int, column:Int):Int {
-		final words = constantWords(inner, column, (c, m) -> error(line, c, m));
+	public function addLiteral(inner:Operand, text:String, line:Int, column:Int, report:Report):Int {
+		final words = constantWords(inner, column, report);
 		literals.push({
 			words: words,
 			text: text,
 			line: line,
-			column: column
+			column: column,
+			report: report
 		});
 		return literals.length - 1;
 	}
@@ -300,7 +319,7 @@ class ProgramBuilder {
 						fixup: null,
 						column: literal.column
 					}
-			]);
+			], literal.report);
 		}
 		return result;
 	}
@@ -396,16 +415,27 @@ class ProgramBuilder {
 		return result;
 	}
 
-	/** 番地を占める。すでに占めた番地と重なればエラー（CASL II/X 仕様 1.5 節）。 **/
-	function occupy(start:Int, length:Int, line:Int, column:Int):Void {
+	/**
+		番地を占める。相対番地 65535 を超えるか、すでに占めた番地と重なればエラー（CASL II/X 仕様 1.5 節）。
+		65535 を超えたエラーは、1 つの文につき 1 回だけ報告する（docs/design/basic/casl2x.md 4 章）。
+		重なりのエラーは、占めるたびに 1 回報告する（マクロの呼び出しでは、展開した命令ごとに出る）。
+		エラーは `report` に渡す。マクロを展開した命令なら、本体のどの行かが添わる（CASL II/X 仕様 1.7 節）。
+		@param line 65535 超えを 1 つの文につき 1 回にするための、文の行
+	**/
+	function occupy(start:Int, length:Int, line:Int, column:Int, report:Report):Void {
 		if (length <= 0) {
 			return;
 		}
 		final end = start + length;
+		final key = '$line:$column';
+		if (end > ADDRESS_LIMIT && !overflowReported.contains(key)) {
+			report(column, 'ワードか DS の領域が、相対番地 ${hex(ADDRESS_LIMIT - 1)} を超える');
+			overflowReported.push(key);
+		}
 		for (interval in occupied) {
 			if (start < interval.end && interval.start < end) {
 				final at = Std.int(Math.max(start, interval.start));
-				error(line, column, '相対番地 ${hex(at)} には、すでにワードを置いたか DS で確保している');
+				report(column, '相対番地 ${hex(at)} には、すでにワードを置いたか DS で確保している');
 				break;
 			}
 		}

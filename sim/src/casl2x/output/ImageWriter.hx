@@ -52,10 +52,10 @@ class ImageWriter {
 	/** 先頭のコメントの表で、入口名の欄の幅（「プログラム  」の見た目の幅。ラベルは 8 文字まで）。 **/
 	static inline final NAME_WIDTH = 12;
 
-	/** @param fileName アセンブルしたファイルの名前 **/
-	public static function image(fileName:String, linked:Array<LinkedProgram>):String {
+	/** @param fileNames アセンブルしたファイルの名前。リンカに渡した順（CASL II/X 仕様 2.3 節） **/
+	public static function image(fileNames:Array<String>, linked:Array<LinkedProgram>):String {
 		final out:Array<String> = [];
-		out.push('// CASL II/X: $fileName');
+		out.push('// CASL II/X: ${fileNames.join(", ")}');
 		out.push("//");
 		out.push("// プログラム  先頭  大きさ  実行開始");
 		for (p in linked) {

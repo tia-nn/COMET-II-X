@@ -19,7 +19,7 @@ typedef LinkedProgram = {
 
 /**
 	プログラムを並べて連係する（docs/design/detail/casl2x.md 2.3 節、CASL II/X 仕様 2.1 節、2.2 節）。
-	段階 4a では、1 つのファイルのプログラムを、ファイルに書いた順に渡す。
+	`Casl2x.build` はソースを渡された順に、`Casl2x.link` は CXO を渡された順に、その中はファイルに書いた順にプログラムを渡す。
 **/
 class Linker {
 	/** リセット後の PR（CPU 仕様 5.7 節）。最初のプログラムの実行開始番地はここ。 **/
@@ -33,6 +33,11 @@ class Linker {
 		（エラーのある文で番地がずれうるので、ずれた番地で誤ったエラーを出さないため）
 	**/
 	public static function link(programs:Array<ProgramObject>, diagnostics:Diagnostics, checkPlacement:Bool):Array<LinkedProgram> {
+		if (programs.length == 0) {
+			// ソースや CXO を 1 つも渡さないときと、渡したファイルがどれも START のないファイルのとき（CASL II/X 仕様 1.1 節）
+			diagnostics.add("", 0, 0, "プログラム（START〜END）が 1 つもない");
+			return [];
+		}
 		final bases = placeAll(programs);
 		final publics = publicTable(programs, bases, diagnostics);
 		final linked:Array<LinkedProgram> = [];
