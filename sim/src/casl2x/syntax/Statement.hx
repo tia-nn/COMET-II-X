@@ -8,7 +8,7 @@ typedef Statement = {
 	/** 1 から数えた行番号。 **/
 	final line:Int;
 
-	/** イメージのコメント用。タブを間隔 1 つにし、行末の空白を落とした元の行（CASL II/X 仕様 2.4 節）。 **/
+	/** イメージのコメント用。タブを間隔 1 つにし、行末の空白を落とした元の行（CASL II/X 仕様 2.3 節）。 **/
 	final source:String;
 
 	final label:Null<String>;

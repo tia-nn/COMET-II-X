@@ -58,7 +58,8 @@ IPA 仕様では、COMET II はハードウェア（CPU とその上の OS を�
 | CPU      | COMET II/X Core             | `comet2x_core`      | COMET II の CPU 部分を取り出し、特権・トラップ・割り込みなどを足したもの（CPU 仕様 2〜6 章）。段階 1 の CPU も同じ名前で呼ぶ     |
 | カーネル     | COS（COMET Operating System） | `cos`               | COMET II/X Core の上で動く、COMET II 互換のカーネル。IPA 仕様の「OS」（2.3 節）の役を担う（1.2 節。取り決めはカーネル仕様） |
 | アセンブラ    | CASL II/X                   | `casl2x`            | CASL II に、追加命令、プログラムの中の番地の指定（`ORG`）、リンクなどを足したもの（CASL II/X 仕様 1 章）                           |
-| 実行ファイル形式 | COF（COMET Object Format）    | 拡張子 `.cof`          | ユーザープログラムの実行ファイルの形式（CASL II/X 仕様 3 章）                                             |
+| オブジェクトファイル形式 | CXO（CASL II/X Object） | 拡張子 `.cxo.json` | アセンブラが出し、リンカが読むファイルの形式。中身は JSON（CASL II/X 仕様 3 章） |
+| 実行ファイル形式 | CXF（COMET eXecutable Format） | 拡張子 `.cxf`          | ユーザープログラムの実行ファイルの形式（CASL II/X 仕様 4 章）。将来、再配置できる形や共有ライブラリ（4.8 節）を足すときも、同じ形式の種類として含める                                             |
 
 - 名前に `/` や空白を含むものは、ファイル名や RTL のモジュール名には識別子の形を使う。
 - 拡張していない IPA 仕様のものは、そのまま COMET II、CASL II と呼ぶ。ユーザーモードのプログラムから見えるマシンは COMET II そのもの（1.2 節）。

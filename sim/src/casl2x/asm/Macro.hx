@@ -7,7 +7,7 @@ import casl2x.syntax.Statement;
 typedef Expanded = {
 	final statement:Statement;
 
-	/** イメージのコメントに書く展開形（`PUSH 0,GR1 (RPUSH)`。CASL II/X 仕様 2.4 節）。 **/
+	/** イメージのコメントに書く展開形（`PUSH 0,GR1 (RPUSH)`。CASL II/X 仕様 2.3 節）。 **/
 	final text:String;
 }
 

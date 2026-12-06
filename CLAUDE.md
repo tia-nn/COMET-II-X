@@ -2,7 +2,7 @@
 
 ## プロジェクト
 
-COMET II/X: IPA の COMET II を OS 向けに拡張したシステム。CPU（COMET II/X Core）、カーネル（COS）、アセンブラ（CASL II/X）、実行ファイル形式（COF）からなる。
+COMET II/X: IPA の COMET II を OS 向けに拡張したシステム。CPU（COMET II/X Core）、カーネル（COS）、アセンブラ（CASL II/X）、実行ファイル形式（CXF）からなる。
 
 ドキュメントは `docs/` の下に 3 つに分けて置く（分け方は [docs/design/README.md](docs/design/README.md)）。
 

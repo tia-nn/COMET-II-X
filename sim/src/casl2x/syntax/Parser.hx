@@ -304,7 +304,7 @@ class Parser {
 		return i;
 	}
 
-	/** タブを間隔 1 つにし、行末の空白を落とす（CASL II/X 仕様 2.4 節）。 **/
+	/** タブを間隔 1 つにし、行末の空白を落とす（CASL II/X 仕様 2.3 節）。 **/
 	static function sourceText(cps:Array<Int>):String {
 		var end = cps.length;
 		while (end > 0 && isBlank(cps[end - 1])) {

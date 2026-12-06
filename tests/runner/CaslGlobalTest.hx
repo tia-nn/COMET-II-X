@@ -14,7 +14,7 @@ import utest.Test;
 
 	期待値の基準:
 	- CASL II/X 仕様 1.8 節（`GLOBAL` の書き方、公開名、エラー、プログラムの中の定義が優先する仮置き）
-	- CASL II/X 仕様 2.2 節（公開名の連係と重複）、2.4 節（`GLOBAL` の行はイメージに書かない、全ラベルの表）
+	- CASL II/X 仕様 2.2 節（公開名の連係と重複）、2.3 節（`GLOBAL` の行はイメージに書かない、全ラベルの表）
 	- docs/design/casl2x.md 2.2 節（`GLOBAL` の行のラベルも定義する）、4.4 節（エラーの指す行と列）
 
 	`program` の行: 1 `MAIN START`、2 `ORG 16`、3 から本体、最後に `END`。本体は `0x0010` から置く。
@@ -80,7 +80,7 @@ class CaslGlobalTest extends Test {
 		assertWords(text, 0x10, [0x8000, 0x0013]);
 	}
 
-	/** `GLOBAL` の行は、イメージに書かない（2.4 節）。 **/
+	/** `GLOBAL` の行は、イメージに書かない（CASL II/X 仕様 2.3 節）。 **/
 	function testNotInImage() {
 		final r = build(program(["        GLOBAL X", "X       RET"]));
 		Assert.same([], positions(r), messages(r));

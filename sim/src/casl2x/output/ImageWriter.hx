@@ -42,7 +42,7 @@ private typedef Item = {
 }
 
 /**
-	`$readmemh` の形式でイメージを書く（docs/design/casl2x.md 2.4 節、CASL II/X 仕様 2.4 節）。
+	`$readmemh` の形式でイメージを書く（docs/design/casl2x.md 2.4 節、CASL II/X 仕様 2.3 節）。
 	コメントの中身はアセンブルで作ってあるので、ここでは番地を前に付けて並べるだけ。
 **/
 class ImageWriter {
