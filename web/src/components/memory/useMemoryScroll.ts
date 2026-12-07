@@ -51,23 +51,30 @@ export type MemoryScroll = {
   scrollTo: (address: number) => void;
 };
 
-/** @param follow 追う番地。追っていなければ undefined。 */
-export function useMemoryScroll(follow: number | undefined): MemoryScroll {
+/** @param follow 追う番地。追っていなければ undefined。 @param active 表示されているか。hidden から戻ったときにスクロール位置を保つ。 */
+export function useMemoryScroll(follow: number | undefined, active = true): MemoryScroll {
   // いちばん上に見えている行の番号。スクロールの位置から決まる
   const [top, setTop] = useState(0);
   const [text, setText] = useState(hexWord(0));
   const scroller = useRef<HTMLDivElement>(null);
+  const savedScrollTop = useRef(0);
+  const prevFollow = useRef<number | undefined>(undefined);
+  const pendingFollow = useRef(false);
 
   const scrollTo = (address: number) => {
-    if (scroller.current !== null) {
-      scroller.current.scrollTop = rowOf(address) * DUMP_ROW_HEIGHT;
+    const next = rowOf(address) * DUMP_ROW_HEIGHT;
+    savedScrollTop.current = next;
+    if (active && scroller.current !== null) {
+      scroller.current.scrollTop = next;
+      savedScrollTop.current = scroller.current.scrollTop;
     }
   };
 
   const onScroll = () => {
-    if (scroller.current === null) {
+    if (!active || scroller.current === null) {
       return;
     }
+    savedScrollTop.current = scroller.current.scrollTop;
     const row = Math.min(TOTAL_ROWS - 1, Math.max(0, Math.floor(scroller.current.scrollTop / DUMP_ROW_HEIGHT)));
     setTop(row);
     const typed = parseAddress(text);
@@ -86,11 +93,23 @@ export function useMemoryScroll(follow: number | undefined): MemoryScroll {
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: 手でスクロールしたときに引き戻さないため top を入れない。scrollTo は ref だけを使う
   useLayoutEffect(() => {
-    if (follow !== undefined && !isVisible(follow, top)) {
+    const followChanged = prevFollow.current !== follow;
+    prevFollow.current = follow;
+    if (!active) {
+      if (followChanged && follow !== undefined) {
+        pendingFollow.current = true;
+      }
+      return;
+    }
+    if (scroller.current !== null && scroller.current.scrollTop !== savedScrollTop.current) {
+      scroller.current.scrollTop = savedScrollTop.current;
+    }
+    if ((followChanged || pendingFollow.current) && follow !== undefined && !isVisible(follow, top)) {
+      pendingFollow.current = false;
       scrollTo(follow);
     }
     // top は入れない（手でスクロールしたときに引き戻さないため）
-  }, [follow]);
+  }, [follow, active]);
 
   return {
     scroller,

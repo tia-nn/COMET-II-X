@@ -1,6 +1,6 @@
 import { Compartment, EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { type Ref, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import { addressGutter, buildMarks, setBuildMarks, sourceExtensions } from "#/components/editor/sourceExtensions";
 import type { Casl2xResult } from "#/core/index";
 import { reconcileStates } from "#/editor/editorStates";
@@ -50,6 +50,8 @@ export type SourceEditorProps = {
   linked: boolean;
   /** タブの幅。見え方だけを変え、ソースの中身は変えない。 */
   tabSize: number;
+  /** エディタの画面が表示されているか。hidden から戻ったときに計測し直し、スクロール位置を戻す。 */
+  active?: boolean;
   onChange: (path: string, source: string) => void;
   onCursorChange: (cursor: SourceCursor) => void;
   /** ほかのファイルへ移るときに、そのファイルを選ぶ。 */
@@ -72,6 +74,7 @@ export function SourceEditor({
   showAddress,
   linked,
   tabSize,
+  active = true,
   onChange,
   onCursorChange,
   onSelect,
@@ -82,8 +85,8 @@ export function SourceEditor({
   const [tabSizeCompartment] = useState(() => new Compartment());
   const [addressCompartment] = useState(() => new Compartment());
   // CodeMirror の中から呼ぶものは、最新の props を ref で読む
-  const latest = useRef({ path, files, sourceOf, showAddress, linked, tabSize, onChange, onCursorChange, onSelect });
-  latest.current = { path, files, sourceOf, showAddress, linked, tabSize, onChange, onCursorChange, onSelect };
+  const latest = useRef({ path, files, sourceOf, showAddress, linked, tabSize, active, onChange, onCursorChange, onSelect });
+  latest.current = { path, files, sourceOf, showAddress, linked, tabSize, active, onChange, onCursorChange, onSelect };
   // 今出している印の元の結果（アセンブルし直すまでは前の結果）
   const shownBuild = useRef(build);
   // パスごとの EditorState。今出しているファイルのものは、入れ替えるときに view.state から書き戻す
@@ -92,6 +95,7 @@ export function SourceEditor({
   const shownPath = useRef<string | undefined>(undefined);
   // ほかのファイルへ移るときの、入れ替えた後に移る位置
   const pendingGoTo = useRef<{ path: string; line: number; column: number } | null>(null);
+  const savedScrollTop = useRef(0);
 
   const addressExtension = () => (latest.current.showAddress && latest.current.linked && shownBuild.current.lines.length > 0 ? addressGutter : []);
 
@@ -107,6 +111,11 @@ export function SourceEditor({
           // 書き換えられるのは今出しているファイルだけ
           if (update.docChanged) latest.current.onChange(latest.current.path, update.state.doc.toString());
           if (update.docChanged || update.selectionSet) latest.current.onCursorChange(cursorOf(update.state));
+        }),
+        EditorView.domEventHandlers({
+          scroll(_event, view) {
+            if (latest.current.active) savedScrollTop.current = view.scrollDOM.scrollTop;
+          },
         }),
       ],
     });
@@ -158,6 +167,7 @@ export function SourceEditor({
     if (view.state !== state) {
       view.setState(state);
       shownPath.current = path;
+      savedScrollTop.current = 0;
       applyBuild(view);
       latest.current.onCursorChange(cursorOf(view.state));
     } else if (shownPath.current !== path) {
@@ -217,6 +227,14 @@ export function SourceEditor({
   useEffect(() => {
     viewRef.current?.dispatch({ effects: tabSizeCompartment.reconfigure(EditorState.tabSize.of(tabSize)) });
   }, [tabSize, tabSizeCompartment]);
+
+  // hidden（display: none）から戻ったときに、計測し直してスクロール位置を戻す
+  useLayoutEffect(() => {
+    const view = viewRef.current;
+    if (!active || view === null) return;
+    view.requestMeasure();
+    view.scrollDOM.scrollTop = savedScrollTop.current;
+  }, [active]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: moveTo は DOM と引数だけを使い、ref の安定な関数として 1 回だけ作る
   useImperativeHandle(

@@ -39,12 +39,14 @@ export type MemoryPanelProps = {
   focused?: FocusedRegister;
   /** 「PR へ」「SP へ」を押したとき、番地を入力したときに呼ぶ。追うのをやめるときは undefined。 */
   onFocusChange: (focused: FocusedRegister | undefined) => void;
+  /** 表示されているか。hidden から戻ったときにスクロール位置を保つために使う。 */
+  active?: boolean;
 };
 
-export function MemoryPanel({ focused, onFocusChange }: MemoryPanelProps) {
+export function MemoryPanel({ focused, onFocusChange, active = true }: MemoryPanelProps) {
   const { view } = useSim();
   const { pr: PR, sp: SP, vtb: VTB } = view.getMachine();
-  const scroll = useMemoryScroll(focused === "PR" ? PR : focused === "SP" ? SP : undefined);
+  const scroll = useMemoryScroll(focused === "PR" ? PR : focused === "SP" ? SP : undefined, active);
   const vm = memoryPanelViewModel(view, { first: scroll.first, last: scroll.last, focused });
 
   const jumpTo = (register: FocusedRegister) => {

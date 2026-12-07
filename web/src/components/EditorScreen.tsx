@@ -6,7 +6,12 @@ import { LinkOrderPanel } from "#/components/editor/LinkOrderPanel";
 import type { SourceEditorHandle } from "#/components/editor/SourceEditor";
 import { SourcePanel } from "#/components/editor/SourcePanel";
 
-export function EditorScreen() {
+export type EditorScreenProps = {
+  /** この画面が表示されているか。hidden から戻ったときにエディタを計測し直すために使う。 */
+  active?: boolean;
+};
+
+export function EditorScreen({ active = true }: EditorScreenProps) {
   // ソースの編集の「行と桁へ移る」。問題の一覧とラベルの表で分け合う（docs/design/basic/frontend.md 3.5 節）
   const sourceEditor = useRef<SourceEditorHandle>(null);
 
@@ -21,7 +26,7 @@ export function EditorScreen() {
         <FileTreePanel />
         <LinkOrderPanel />
       </div>
-      <SourcePanel editorRef={sourceEditor} />
+      <SourcePanel editorRef={sourceEditor} active={active} />
       <div className="flex min-w-0 flex-[1_1_360px] flex-col gap-4">
         <LabelPanel editorRef={sourceEditor} />
         <AssembledImagePanel />

@@ -32,9 +32,11 @@ type TabSize = (typeof TAB_SIZES)[number]["value"];
 export type SourcePanelProps = {
   /** SourceEditor の操作を入れる ref。 */
   editorRef: RefObject<SourceEditorHandle | null>;
+  /** エディタの画面が表示されているか。hidden から戻ったときに計測し直すために使う。 */
+  active?: boolean;
 };
 
-export function SourcePanel({ editorRef }: SourcePanelProps) {
+export function SourcePanel({ editorRef, active = true }: SourcePanelProps) {
   const { view, actions } = useEditor();
   const selected = view.getSelected();
   const files = view.getFiles();
@@ -89,6 +91,7 @@ export function SourcePanel({ editorRef }: SourcePanelProps) {
               showAddress={showAddress}
               linked={linkOrder.includes(selected)}
               tabSize={Number(tabSize)}
+              active={active}
               onChange={(path, source) => actions.setSource(path, source)}
               onCursorChange={setCursor}
               onSelect={(path) => actions.select(path)}
