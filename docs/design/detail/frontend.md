@@ -352,7 +352,7 @@ web/
 
 ### 5.1 テスト
 
-- `sim/`、`viewModel/`、`editor/` の層のテストは、Claude が書く。
+- `sim/`、`viewModel/`、`editor/` の層のテストは、AI が書く。
 - 道具は Vitest。Vite と設定を共有できる。Vitest は `web/package.json` に入れる。
 - テストは `web/src/sim/test/`、`web/src/viewModel/test/`、`web/src/editor/test/` に `*.test.ts` として置く。
   - `sim/test/`: `SimController`、`RunLoop`、`TraceBuffer`、`traceLine`、`readMachine` など。`requestAnimationFrame` と `performance.now()` は差し替えて（`frames.ts`）、フレームを手で進める。コアは `sim/dist/` の本物の `Machine` を使う。コアの例外は、`Machine.prototype` の `step` と `run` を差し替えて起こす。
@@ -364,7 +364,7 @@ web/
 ### 5.2 Storybook
 
 - パネルを、ほかのパネルや実行の制御から切り離して見るために使う。Storybook 10 の `@storybook/react-vite` で、Vite の設定（`vite.config.ts`）をそのまま使う。
-- story は `*.stories.tsx` として、描くコンポーネントの横に置く。story は Claude が書く（CLAUDE.md の役割の分担）。見せる状態は、この文書と画面のデザイン（基本設計 1.1 節）から決める。
+- story は `*.stories.tsx` として、描くコンポーネントの横に置く。story は AI が書く（AGENTS.md の役割の分担）。見せる状態は、この文書と画面のデザイン（基本設計 1.1 節）から決める。
 - 書体と色は、`.storybook/preview-head.html`（Google Fonts）と `.storybook/preview.ts`（`index.css`）で、`index.html` と同じにする。
 - 使用状況の送信（telemetry）は切る（`.storybook/main.ts` の `core.disableTelemetry`）。
 - `@storybook/addon-docs` の autodocs を、すべての story ファイルで有効にする（`.storybook/preview.ts` の `tags: ["autodocs"]`）。story ファイルごとに、その story を全部並べた Docs のページができ、状態を見比べられる。

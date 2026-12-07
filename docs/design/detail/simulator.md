@@ -35,7 +35,7 @@ COMET II/X Core のシミュレータ（Haxe）の内部の作り。外側の層
 | 外側の層 | ターゲット | 用途 | 状態 |
 |---|---|---|---|
 | フロントエンド | JS | ブラウザで動かして、状態を見せる | 決定: Vite + React。内部の作りは [frontend.md](frontend.md) |
-| テストの実行器 | JS（Node.js で動かす） | 手書きテストを動かし、合否を出す | 決定。フロントエンドと同じ JS の出力をテストするので、ターゲットによる `Int` の違いを見逃さない。Haxe で書く（[基本設計](../basic/simulator.md) 3 章）。テストの道具なので Claude が書く。詳しくは [test.md](test.md) |
+| テストの実行器 | JS（Node.js で動かす） | 手書きテストを動かし、合否を出す | 決定。フロントエンドと同じ JS の出力をテストするので、ターゲットによる `Int` の違いを見逃さない。Haxe で書く（[基本設計](../basic/simulator.md) 3 章）。テストの道具なので AI が書く。詳しくは [test.md](test.md) |
 | CLI | — | 利用者がコマンドラインからプログラムを動かす | 当面は作らない（決定）。RTL との突き合わせでトレースのファイルが要るとき（R1）に、改めて考える |
 
 - CLI を作らないので、テストは、コアを直接呼び出すテストの実行器で動かす。トレースのファイルへの出力も、R1 までは要らない。
@@ -89,7 +89,7 @@ comet2x/
 
 理由:
 
-- **レジスタ名のフィールドを大文字にする**: 仕様、トレース、RTL と同じ綴りにすると、突き合わせや検索がしやすい。フィールドは `this.` や `effects.` を通して使うので、下の Haxe の落とし穴にかからない。checkstyle の設定も、フィールドに UPPER_CASE を許している（CLAUDE.md）。
+- **レジスタ名のフィールドを大文字にする**: 仕様、トレース、RTL と同じ綴りにすると、突き合わせや検索がしやすい。フィールドは `this.` や `effects.` を通して使うので、下の Haxe の落とし穴にかからない。checkstyle の設定も、フィールドに UPPER_CASE を許している（[lint.md](lint.md)）。
 - **ニーモニックを PascalCase にする**: Haxe で全部大文字の名前は定数を表すので、`ADDA` と書くと定数に見える。checkstyle の設定も、enum のコンストラクタを PascalCase にしている。仕様との対応は、大文字と小文字を区別しなければ 1 対 1 になる。アセンブラは文字列から表を引くので、識別子の綴りとニーモニックをそろえる必要はない。
 - **引数とローカル変数を小文字にする**: Haxe は、大文字で始まる識別子を型か enum のコンストラクタとして解決する。`switch` のパターンで `case Reg(R):` と書くと、`R` は値を受け取る変数ではなく、`R` という名前のコンストラクタとして探される。
 - **複合した名前では略語を単語として扱う**: `GREffect` のように略語を大文字のまま続けると、単語の切れ目が分からなくなる（「GRE + ffect」とも読める）。Haxe の標準ライブラリも `Json`、`Http`、`Xml` と書く。名前がレジスタ名だけのとき（`effects.SP`）は、1 行目の決まりで大文字のままにする。
@@ -392,7 +392,7 @@ new Cpu(bus, signals)
 ### 3.1 ディレクトリ（決定）
 
 ```
-sim/                 Haxe のコア（ユーザーが書くか、ユーザーの指示で Claude が書く）
+sim/                 Haxe のコア（ユーザーが書くか、ユーザーの指示で AI が書く）
   src/comet2x/       ソース（2.1 節）。手書きの型定義も、公開するクラスの .hx の横に置く（基本設計 3 章）
   src/casl2x/        アセンブラとリンカ（段階 4。ファイルの分け方は casl2x.md 1.3 節）。comet2x と一緒にビルドする
   build.hxml         ビルドの設定（型検査と JS の出力）
@@ -400,8 +400,8 @@ sim/                 Haxe のコア（ユーザーが書くか、ユーザーの
   macro/             ビルドで使うマクロ（EsModule.hx。基本設計 3 章）
   Taskfile.yml       sim:build（ルートの Taskfile.yml から include する）
   dist/              JS の出力（コミットしない）
-web/                 Vite + React のフロントエンド（ユーザーが書くか、ユーザーの指示で Claude が書く。frontend.md）
-tests/               テスト（Claude が書く。test.md）
+web/                 Vite + React のフロントエンド（ユーザーが書くか、ユーザーの指示で AI が書く。frontend.md）
+tests/               テスト（AI が書く。test.md）
   programs/          手書きのテストプログラム（$readmemh 形式）
     casl2x/          CASL II/X で書いたテストプログラム（.cas。casl2x.md 4.1 節）
   runner/            テストの実行器（Haxe）
@@ -421,7 +421,7 @@ tests/               テスト（Claude が書く。test.md）
 | タスクランナー | Task（`Taskfile.yml`。ルートから `sim/` と `tests/` の Taskfile を include する） |
 | Haxe のライブラリ | utest（テスト）、hxnodejs（テストの実行器から Node.js の API を使う）、formatter、checkstyle |
 
-コマンドの一覧と、フォーマッタ・リンターの設定の意図は CLAUDE.md に書く。
+コマンドの一覧は AGENTS.md に、フォーマッタ・リンターの設定の意図は [lint.md](lint.md) に書く。
 
 ---
 
