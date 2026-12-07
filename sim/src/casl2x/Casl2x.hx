@@ -6,6 +6,7 @@ import casl2x.link.CxoReader;
 import casl2x.link.Linker;
 import casl2x.output.CxoWriter;
 import casl2x.output.ImageWriter;
+import casl2x.output.ImageWriter.ProgramEntry;
 
 /** ソースファイル 1 つ。 **/
 typedef SourceFile = {
@@ -28,6 +29,9 @@ typedef ObjectFile = {
 typedef BuildResult = {
 	/** `$readmemh` の形式のイメージ。エラーがあれば null。 **/
 	final image:Null<String>;
+
+	/** プログラムの表。リンクで並べた順。エラーがあれば空。 **/
+	final programs:Array<ProgramEntry>;
 
 	/** エラーがあれば空。 **/
 	final labels:Array<LabelEntry>;
@@ -92,7 +96,7 @@ class Casl2x {
 		final files:Array<String> = [];
 		final programs:Array<ProgramObject> = [];
 		for (o in objects) {
-			final cxo = CxoReader.read(o.text, message -> diagnostics.add(o.name, 0, 0, message));
+			final cxo = CxoReader.read(o.text, message -> diagnostics.addLink(o.name, 0, 0, message));
 			if (cxo == null) {
 				files.push(o.name);
 				continue;
@@ -119,6 +123,7 @@ class Casl2x {
 		}
 		return {
 			image: ImageWriter.image(files, linked),
+			programs: ImageWriter.programs(linked),
 			labels: ImageWriter.labels(linked),
 			lines: ImageWriter.lines(linked),
 			errors: []
@@ -128,6 +133,7 @@ class Casl2x {
 	static function failed(diagnostics:Diagnostics, files:Array<String>):BuildResult {
 		return {
 			image: null,
+			programs: [],
 			labels: [],
 			lines: [],
 			errors: diagnostics.sorted(files)

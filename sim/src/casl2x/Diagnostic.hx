@@ -14,6 +14,17 @@ typedef Diagnostic = {
 
 	/** 日本語の文。 **/
 	final message:String;
+
+	/** アセンブルのエラーか、リンクのエラーか（docs/design/basic/casl2x.md 4 章）。 **/
+	final stage:DiagnosticStage;
+}
+
+/** エラーを見つけた段（docs/design/basic/casl2x.md 4 章）。JS からは文字列に見える。 **/
+enum abstract DiagnosticStage(String) to String {
+	var Assemble = "assemble";
+
+	/** リンクのエラー。CXO として読めないエラーも含む。 **/
+	var Link = "link";
 }
 
 /** エラーを集める。例外は投げず、見つけたものをすべて溜めて返す（docs/design/basic/casl2x.md 1 章）。 **/
@@ -24,12 +35,23 @@ class Diagnostics {
 		list = [];
 	}
 
+	/** アセンブルのエラーを足す。 **/
 	public function add(file:String, line:Int, column:Int, message:String):Void {
+		push(file, line, column, message, Assemble);
+	}
+
+	/** リンクのエラーを足す（docs/design/basic/casl2x.md 5.5 節。CXO として読めないエラーも）。 **/
+	public function addLink(file:String, line:Int, column:Int, message:String):Void {
+		push(file, line, column, message, Link);
+	}
+
+	function push(file:String, line:Int, column:Int, message:String, stage:DiagnosticStage):Void {
 		list.push({
 			file: file,
 			line: line,
 			column: column,
-			message: message
+			message: message,
+			stage: stage
 		});
 	}
 

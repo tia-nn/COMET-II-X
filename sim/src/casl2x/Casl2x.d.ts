@@ -27,6 +27,24 @@ export interface Casl2xLabel {
 	file: string;
 	/** 定義した行。1 から数える。入口名は START の行。 */
 	line: number;
+	/** 入口名は "entry"、GLOBAL で公開したラベルは "global"、ほかは "local"。 */
+	kind: "entry" | "global" | "local";
+}
+
+/** プログラムの表の 1 行。イメージの先頭のコメントの表と同じ中身。 */
+export interface Casl2xProgram {
+	/** 入口名。 */
+	name: string;
+	/** 定義したファイル。 */
+	file: string;
+	/** START の行。1 から数える。 */
+	line: number;
+	/** 先頭の番地。 */
+	base: number;
+	/** 大きさ（ワード数。DS の領域も含む）。 */
+	size: number;
+	/** 実行開始番地。 */
+	entry: number;
 }
 
 /** 行の表の 1 行。命令の第 1 ワードと、DC の各定数の最初のワード。 */
@@ -46,11 +64,15 @@ export interface Casl2xError {
 	column: number;
 	/** 日本語の文。 */
 	message: string;
+	/** アセンブルのエラーは "assemble"、リンクのエラー（CXO として読めないエラーも）は "link"。 */
+	stage: "assemble" | "link";
 }
 
 export interface Casl2xResult {
 	/** `$readmemh` の形式のイメージ。エラーがあれば null。 */
 	image: string | null;
+	/** リンクで並べた順。エラーがあれば空。 */
+	programs: Casl2xProgram[];
 	/** 番地の順。エラーがあれば空。 */
 	labels: Casl2xLabel[];
 	/** 番地の順。エラーがあれば空。 */

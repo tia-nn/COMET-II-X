@@ -18,6 +18,37 @@ typedef LabelEntry = {
 	final file:String;
 
 	final line:Int;
+
+	/** 入口名か、`GLOBAL` で公開したラベルか、ほかか。 **/
+	final kind:LabelKind;
+}
+
+/** ラベルの種類（docs/design/basic/casl2x.md 2 章）。JS からは文字列に見える。 **/
+enum abstract LabelKind(String) to String {
+	var Entry = "entry";
+	var Global = "global";
+	var Local = "local";
+}
+
+/** プログラムの表の 1 行（docs/design/basic/casl2x.md 1 章）。イメージの先頭のコメントの表と同じ中身。 **/
+typedef ProgramEntry = {
+	/** 入口名。 **/
+	final name:String;
+
+	/** 定義したファイル。 **/
+	final file:String;
+
+	/** `START` の行。 **/
+	final line:Int;
+
+	/** 先頭の番地。 **/
+	final base:Int;
+
+	/** 大きさ（ワード数。`DS` の領域も含む）。 **/
+	final size:Int;
+
+	/** 実行開始番地。 **/
+	final entry:Int;
 }
 
 /** 行の表の 1 行（docs/design/basic/casl2x.md 3 章）。 **/
@@ -174,18 +205,36 @@ class ImageWriter {
 	public static function labels(linked:Array<LinkedProgram>):Array<LabelEntry> {
 		final result:Array<LabelEntry> = [];
 		for (p in linked) {
+			final entryName = p.object.name;
+			final globals = [for (g in p.object.globals) g.name];
 			for (label in p.object.labels) {
 				result.push({
 					program: nameOf(p),
 					name: label.name,
 					address: (p.base + label.at) & 0xFFFF,
 					file: p.object.file,
-					line: label.line
+					line: label.line,
+					kind: label.name == entryName ? Entry : (globals.contains(label.name) ? Global : Local)
 				});
 			}
 		}
 		ArraySort.sort(result, (a, b) -> a.address - b.address);
 		return result;
+	}
+
+	/** プログラムの表。リンクで並べた順（docs/design/basic/casl2x.md 1 章）。 **/
+	public static function programs(linked:Array<LinkedProgram>):Array<ProgramEntry> {
+		return [
+			for (p in linked)
+				{
+					name: nameOf(p),
+					file: p.object.file,
+					line: Linker.startLine(p.object),
+					base: p.base,
+					size: p.object.size,
+					entry: p.entry
+				}
+		];
 	}
 
 	/** 命令の第 1 ワードと `DC` の各定数の最初のワードの、ソースの行。番地の順。 **/

@@ -27,6 +27,7 @@ class TestMain {
 			new CaslCxoTest(),
 			new CaslMacroTest(),
 			new CaslObjectLinkTest(),
+			new CaslResultTablesTest(),
 			new CaslProgramTest()
 		]);
 	}

@@ -35,7 +35,7 @@ class Linker {
 	public static function link(programs:Array<ProgramObject>, diagnostics:Diagnostics, checkPlacement:Bool):Array<LinkedProgram> {
 		if (programs.length == 0) {
 			// ソースや CXO を 1 つも渡さないときと、渡したファイルがどれも START のないファイルのとき（CASL II/X 仕様 1.1 節）
-			diagnostics.add("", 0, 0, "プログラム（START〜END）が 1 つもない");
+			diagnostics.addLink("", 0, 0, "プログラム（START〜END）が 1 つもない");
 			return [];
 		}
 		final bases = placeAll(programs);
@@ -73,14 +73,14 @@ class Linker {
 			final name = p.name;
 			if (name != null) {
 				if (table.exists(name)) {
-					diagnostics.add(p.file, startLine(p), 1, '入口名 $name が、ほかのプログラムの公開名と重なっている');
+					diagnostics.addLink(p.file, startLine(p), 1, '入口名 $name が、ほかのプログラムの公開名と重なっている');
 				} else {
 					table.set(name, bases[i] + p.entry);
 				}
 			}
 			for (g in p.globals) {
 				if (table.exists(g.name)) {
-					diagnostics.add(p.file, g.line, g.column, 'GLOBAL で公開したラベル ${g.name} が、ほかのプログラムの公開名と重なっている');
+					diagnostics.addLink(p.file, g.line, g.column, 'GLOBAL で公開したラベル ${g.name} が、ほかのプログラムの公開名と重なっている');
 				} else {
 					table.set(g.name, bases[i] + g.at);
 				}
@@ -108,7 +108,7 @@ class Linker {
 		for (ext in p.externals) {
 			final address = publics.get(ext.name);
 			if (address == null) {
-				diagnostics.add(p.file, ext.line, ext.column, 'ラベル ${ext.name} は、プログラムの中にも、どのプログラムの公開名にもない');
+				diagnostics.addLink(p.file, ext.line, ext.column, 'ラベル ${ext.name} は、プログラムの中にも、どのプログラムの公開名にもない');
 				continue;
 			}
 			final value:Int = address;
@@ -127,12 +127,12 @@ class Linker {
 		if (linked.length > 0) {
 			final first = linked[0];
 			if (first.entry != RESET_PR) {
-				diagnostics.add(first.object.file, startLine(first.object), 0, '最初のプログラムの実行開始番地が ${hex(first.entry)} になっている（${hex(RESET_PR)} にする）');
+				diagnostics.addLink(first.object.file, startLine(first.object), 0, '最初のプログラムの実行開始番地が ${hex(first.entry)} になっている（${hex(RESET_PR)} にする）');
 			}
 		}
 		for (p in linked) {
 			if (p.base + p.object.size > DEVICE_AREA) {
-				diagnostics.add(p.object.file, startLine(p.object), 0,
+				diagnostics.addLink(p.object.file, startLine(p.object), 0,
 					'プログラム ${p.object.name} が装置の領域（${hex(DEVICE_AREA)} 以降）にかかる（${hex(p.base)}〜${hex(p.base + p.object.size - 1)}）');
 			}
 		}

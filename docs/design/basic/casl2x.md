@@ -50,6 +50,24 @@ interface Casl2xLabel {
 	file: string;
 	/** 定義した行。1 から数える。入口名は START の行。 */
 	line: number;
+	/** 入口名は "entry"、GLOBAL で公開したラベルは "global"、ほかは "local"（段階 4b。2 章）。 */
+	kind: "entry" | "global" | "local";
+}
+
+/** プログラムの表の 1 行（段階 4b。1 章の「プログラムの表」）。 */
+interface Casl2xProgram {
+	/** 入口名。 */
+	name: string;
+	/** 定義したファイル。 */
+	file: string;
+	/** START の行。1 から数える。 */
+	line: number;
+	/** 先頭の番地。 */
+	base: number;
+	/** 大きさ（ワード数。DS の領域も含む）。 */
+	size: number;
+	/** 実行開始番地。 */
+	entry: number;
 }
 
 /** 行の表の 1 行（3 章）。命令の第 1 ワードと、DC の各定数の最初のワード。 */
@@ -69,12 +87,16 @@ interface Casl2xError {
 	column: number;
 	/** 日本語の文。 */
 	message: string;
+	/** アセンブルのエラーは "assemble"、リンクのエラーは "link"（段階 4b。4 章）。 */
+	stage: "assemble" | "link";
 }
 
 /** `build` と `link` の結果。 */
 interface Casl2xResult {
 	/** `$readmemh` の形式のイメージ。エラーがあれば null。 */
 	image: string | null;
+	/** リンクで並べた順。エラーがあれば空（段階 4b）。 */
+	programs: Casl2xProgram[];
 	/** 番地の順。エラーがあれば空。 */
 	labels: Casl2xLabel[];
 	/** 番地の順。エラーがあれば空。 */
@@ -104,7 +126,13 @@ declare class Casl2x {
 共通の決まり:
 
 - エラーは例外で投げず、すべて集めて返す（`Diagnostics`。エラーからの続け方は[詳細設計](../detail/casl2x.md) 2.2 節）。
-- エラーがあって `image` や `object` が `null` のときも、`labels` と `lines` は空の配列で返す。
+- エラーがあって `image` や `object` が `null` のときも、`programs`、`labels`、`lines` は空の配列で返す。
+
+段階 4b で足すもの（仮置き。Web のエディタの複数のファイル（[frontend.md](frontend.md) 3 章）のため）:
+
+- `Casl2xResult` の `programs`（プログラムの表）。イメージの先頭のコメントの表（CASL II/X 仕様 2.3 節）と同じ中身を、リンクで並べた順に返す。Web のリンクの順に先頭の番地を出す（frontend.md 3.11 節）ため。
+- `Casl2xLabel` の `kind`（2 章）。ラベルの表の補足に「公開」を出すため（frontend.md 3.6 節）。
+- `Casl2xError` の `stage`（4 章）。問題の一覧でリンクのエラーに印を付けるため（frontend.md 3.5 節）。
 
 入口ごとの決まり:
 
@@ -123,6 +151,7 @@ declare class Casl2x {
 - CASL II/X 仕様 2.3 節の「全ラベルとその番地の表」。`program` は、そのラベルを定義したプログラムの入口名。ラベルの有効範囲はプログラムの中なので（CASL II/X 仕様 1.8 節）、違うプログラムに同じ名前があってよい。
 - `file` と `line` は、そのラベルを定義した行（`START` のラベルなら `START` の行）。Web のインタフェースのラベルの表で、定義の行へ移るため（[frontend.md](frontend.md) 3.5 節）。
 - `START` のラベル（入口名）も入れる。番地は実行開始番地。
+- `kind` は、入口名なら `"entry"`、`GLOBAL` で公開したラベルなら `"global"`、ほかは `"local"`（段階 4b。仮置き）。`link` では、CXO の `globals`（CASL II/X 仕様 3.2 節）にある名前を `"global"` にする。
 - `build` では `ProgramObject` の `labels`（[詳細設計](../detail/casl2x.md) 2.3 節）から、`link` では CXO の `labels`（CASL II/X 仕様 3.2 節）から作る。中身は同じ。
 - 並びは番地の順。
 
@@ -144,6 +173,7 @@ declare class Casl2x {
 - JS のエディタ（CodeMirror など）は、ふつう UTF-16 の位置で列を数える。ずれるのは、行の中で、指す項より前に BMP の外の文字（絵文字など）があるときだけ。合わせ方は frontend.md で決める。
 - マクロを展開した命令のエラーは、呼び出しの行で報告する（CASL II/X 仕様 1.7 節）。`file`、`line`、`column` は呼び出しの行と、その行の項を指し、本体のどの行かは `message` に書く（例: 「…（マクロ SAVE2 の本体の 3 行目）」）。標準のマクロファイルには、ユーザーから見えるファイル名がないため、欄にはしない。リンクのエラー（本体に書いたラベルを連係できないときなど）は、呼び出しの行とその命令コードを指すだけで、本体の行は `message` に書かない（CASL II/X 仕様 1.7 節）。
 - リンクのエラーにも行を付ける。
+- `stage` は、5.5 節のリンクのエラーなら `"link"`、ほかは `"assemble"`（段階 4b。仮置き）。CXO として読めないエラーも `"link"`。
 
 | リンクのエラー | 指す行 |
 |---|---|
