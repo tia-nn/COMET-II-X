@@ -93,7 +93,9 @@ export const TICK_BUILD: Casl2xResult = (() => {
     if (d.org !== undefined) image.push("@" + hex4(d.org));
     if (d.words === undefined || d.address === undefined) return;
     const address = d.address;
-    d.words.forEach((w, j) => image.push(j === 0 ? `${hex4(w)} // ${hex4(address)}: ${format(d.parts)}` : hex4(w)));
+    d.words.forEach((w, j) => {
+      image.push(j === 0 ? `${hex4(w)} // ${hex4(address)}: ${format(d.parts)}` : hex4(w));
+    });
     // DC は定数ごと（ベクタ表は 1 ワードずつ、文字定数は 1 つ）、命令は第 1 ワードだけ
     const firsts = d.parts[1] === "DC" ? (d.parts[2]?.startsWith("'") ? [0] : d.words.map((_, j) => j)) : [0];
     for (const j of firsts) lines.push({ address: address + j, file: TICK_FILE_NAME, line: i + 1 });

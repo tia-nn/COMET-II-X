@@ -26,9 +26,11 @@ export type MemoryDumpProps = {
   after?: number;
 };
 
+const COLUMN_OFFSETS = Array.from({ length: DUMP_COLUMNS }, (_, i) => i);
+
 /** 隠れている行の代わりに、高さだけを持つ空の行。 */
 function Spacer({ count }: { count: number }) {
-  return count > 0 ? <tr aria-hidden="true" style={{ height: count * DUMP_ROW_HEIGHT }} /> : null;
+  return count > 0 ? <tr style={{ height: count * DUMP_ROW_HEIGHT }} /> : null;
 }
 
 export function MemoryDump({ rows, before = 0, after = 0 }: MemoryDumpProps) {
@@ -40,7 +42,7 @@ export function MemoryDump({ rows, before = 0, after = 0 }: MemoryDumpProps) {
           <th scope="col" className="pr-2.5 text-left font-medium">
             番地
           </th>
-          {Array.from({ length: DUMP_COLUMNS }, (_, c) => (
+          {COLUMN_OFFSETS.map((c) => (
             <th key={c} scope="col" className="text-center font-medium">
               +{c}
             </th>

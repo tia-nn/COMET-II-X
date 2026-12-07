@@ -62,10 +62,9 @@ export function FileInput({ fileName, onSelect, invalid = false, accept, "aria-l
   const inputRef = useRef<HTMLInputElement>(null);
 
   return (
-    <div
-      role="group"
+    <fieldset
       aria-label={label}
-      className={twMerge("flex h-10 w-full overflow-hidden rounded-md border border-gray-300", invalid && "border-orange-700")}
+      className={twMerge("flex h-10 w-full min-w-0 overflow-hidden rounded-md border border-gray-300", invalid && "border-orange-700")}
     >
       {/* 名前の部分は残りの幅を使い、収まらない名前は ... で省略する。省略した名前はホバーで全部見られる */}
       <div className={twMerge("flex min-w-0 flex-1 items-center gap-2 px-3 bg-gray-50 text-sm", invalid && "bg-orange-50")} title={fileName}>
@@ -98,6 +97,6 @@ export function FileInput({ fileName, onSelect, invalid = false, accept, "aria-l
           if (file !== undefined) onSelect(file);
         }}
       />
-    </div>
+    </fieldset>
   );
 }

@@ -174,6 +174,7 @@ export function SourceEditor({
   };
 
   // 最初の描画のあとに 1 つ作り、アンマウントで壊す
+  // biome-ignore lint/correctness/useExhaustiveDependencies: sync は latest の ref 経由で読むため、作り直しは初回の 1 回だけにする
   useEffect(() => {
     if (parent.current === null) return;
     const view = new EditorView({ state: EditorState.create(), parent: parent.current });
@@ -190,6 +191,7 @@ export function SourceEditor({
 
   // 選び直したとき、ファイルが増えたり減ったりしたとき、外から中身が変わったとき（「新規」「開く」）
   const source = sourceOf(path);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: sync は latest の ref 経由で読むが、対象が変わったときだけ走らせる
   useEffect(() => {
     const view = viewRef.current;
     if (view === null) return;
@@ -197,6 +199,7 @@ export function SourceEditor({
   }, [path, files, source]);
 
   // アセンブルし直したら、印を作り直す。待っている間は、前の結果の印を写したまま
+  // biome-ignore lint/correctness/useExhaustiveDependencies: applyBuild は最新の ref を読むため、build と buildStale だけを監視する
   useEffect(() => {
     const view = viewRef.current;
     if (view === null || buildStale || shownBuild.current === build) return;
@@ -205,6 +208,7 @@ export function SourceEditor({
   }, [build, buildStale]);
 
   // 「番地を出す」の付け外し。リンクの順に入れたり外したりしたときも
+  // biome-ignore lint/correctness/useExhaustiveDependencies: addressExtension は latest の ref を読み、compartment は安定しているため
   useEffect(() => {
     viewRef.current?.dispatch({ effects: addressCompartment.reconfigure(addressExtension()) });
   }, [showAddress, linked]);
@@ -214,6 +218,7 @@ export function SourceEditor({
     viewRef.current?.dispatch({ effects: tabSizeCompartment.reconfigure(EditorState.tabSize.of(tabSize)) });
   }, [tabSize, tabSizeCompartment]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: moveTo は DOM と引数だけを使い、ref の安定な関数として 1 回だけ作る
   useImperativeHandle(
     ref,
     () => ({

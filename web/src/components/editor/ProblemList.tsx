@@ -48,7 +48,7 @@ export function ProblemList({ errors, selected, cursorLine, instructionAt, onGoT
         <p className="m-0 px-3.5 pb-3.5 text-sm text-gray-500">問題はありません。</p>
       ) : (
         <ul className="m-0 max-h-60 list-none overflow-auto px-1.5 pb-2.5">
-          {errors.map((e, i) => {
+          {errors.map((e) => {
             const located = e.line >= 1;
             const location = !located ? undefined : e.column >= 1 ? `${e.file}:${e.line}:${e.column}` : `${e.file}:${e.line}`;
             const content = (
@@ -70,7 +70,7 @@ export function ProblemList({ errors, selected, cursorLine, instructionAt, onGoT
             );
             const current = located && e.file === selected && e.line === cursorLine;
             return (
-              <li key={i}>
+              <li key={`${e.file}:${e.line}:${e.column}:${e.stage}:${e.message}`}>
                 {located ? (
                   <button
                     type="button"

@@ -84,6 +84,7 @@ export function useMemoryScroll(follow: number | undefined): MemoryScroll {
     }
   };
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: 手でスクロールしたときに引き戻さないため top を入れない。scrollTo は ref だけを使う
   useLayoutEffect(() => {
     if (follow !== undefined && !isVisible(follow, top)) {
       scrollTo(follow);

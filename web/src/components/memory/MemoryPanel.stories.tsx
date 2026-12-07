@@ -17,7 +17,9 @@ const GR0 = "0000,0000,0000,0000,0000,0000,0000,0000";
 function memoryOf(...blocks: [number, readonly number[]][]): Map<number, number> {
   const memory = new Map<number, number>();
   for (const [start, words] of blocks) {
-    words.forEach((w, i) => memory.set((start + i) & 0xffff, w));
+    words.forEach((w, i) => {
+      memory.set((start + i) & 0xffff, w);
+    });
   }
   return memory;
 }

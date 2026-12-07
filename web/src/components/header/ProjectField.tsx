@@ -47,7 +47,7 @@ export function ProjectField({ name, onNew, onOpen, onSave, onRename }: ProjectF
   const cancelled = useRef(false);
 
   return (
-    <div role="group" aria-label="プロジェクト" className="flex h-11 overflow-hidden rounded-md border border-gray-300">
+    <fieldset aria-label="プロジェクト" className="flex h-11 min-w-0 overflow-hidden rounded-md border border-gray-300">
       {/* 省略した名前はホバーで全部見られる */}
       <div className="flex w-52 grow items-center gap-2 bg-gray-50 px-3 text-sm" title={name}>
         <FolderIcon className="shrink-0 text-gray-500" />
@@ -103,6 +103,6 @@ export function ProjectField({ name, onNew, onOpen, onSave, onRename }: ProjectF
           if (file !== undefined) onOpen(file);
         }}
       />
-    </div>
+    </fieldset>
   );
 }

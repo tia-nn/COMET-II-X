@@ -52,7 +52,8 @@ tasks:
       - npm exec haxelib run checkstyle -- --exitcode --nostyle -s sim -s tests
 
   lint:
-    desc: Check formatting and run checkstyle
+    desc: Check formatting, run checkstyle, and lint the frontend
     deps:
       - format-check
       - checkstyle
+      - web:lint
