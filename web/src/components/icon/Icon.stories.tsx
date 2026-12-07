@@ -1,21 +1,31 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ComponentType } from "react";
 import { twMerge } from "tailwind-merge";
+import { AddFileIcon } from "#/components/icon/AddFileIcon";
+import { ChevronIcon } from "#/components/icon/ChevronIcon";
+import { DeleteIcon } from "#/components/icon/DeleteIcon";
 import { DownloadIcon } from "#/components/icon/DownloadIcon";
 import { EditorScreenIcon } from "#/components/icon/EditorScreenIcon";
 import { ErrorIcon } from "#/components/icon/ErrorIcon";
 import { FileIcon } from "#/components/icon/FileIcon";
+import { FolderIcon } from "#/components/icon/FolderIcon";
 import type { IconProps } from "#/components/icon/Icon";
 import { Icon } from "#/components/icon/Icon";
+import { LinkIcon } from "#/components/icon/LinkIcon";
 import { LoadFromEditorIcon } from "#/components/icon/LoadFromEditorIcon";
+import { MoveDownIcon } from "#/components/icon/MoveDownIcon";
+import { MoveUpIcon } from "#/components/icon/MoveUpIcon";
 import { NewFileIcon } from "#/components/icon/NewFileIcon";
+import { NewFolderIcon } from "#/components/icon/NewFolderIcon";
 import { OpenIcon } from "#/components/icon/OpenIcon";
 import { PauseIcon } from "#/components/icon/PauseIcon";
+import { RenameIcon } from "#/components/icon/RenameIcon";
 import { ResetIcon } from "#/components/icon/ResetIcon";
 import { RunIcon } from "#/components/icon/RunIcon";
 import { RunScreenIcon } from "#/components/icon/RunScreenIcon";
 import { SaveIcon } from "#/components/icon/SaveIcon";
 import { StepIcon } from "#/components/icon/StepIcon";
+import { UnlinkIcon } from "#/components/icon/UnlinkIcon";
 
 // icon/ のアイコンを全部並べる。アイコンを足したら、ここの icons にも足す。
 
@@ -32,6 +42,16 @@ const icons: { name: string; Component: ComponentType<IconProps> }[] = [
   { name: "SaveIcon", Component: SaveIcon },
   { name: "LoadFromEditorIcon", Component: LoadFromEditorIcon },
   { name: "DownloadIcon", Component: DownloadIcon },
+  { name: "ChevronIcon", Component: ChevronIcon },
+  { name: "FolderIcon", Component: FolderIcon },
+  { name: "NewFolderIcon", Component: NewFolderIcon },
+  { name: "AddFileIcon", Component: AddFileIcon },
+  { name: "RenameIcon", Component: RenameIcon },
+  { name: "DeleteIcon", Component: DeleteIcon },
+  { name: "MoveUpIcon", Component: MoveUpIcon },
+  { name: "MoveDownIcon", Component: MoveDownIcon },
+  { name: "UnlinkIcon", Component: UnlinkIcon },
+  { name: "LinkIcon", Component: LinkIcon },
 ];
 
 const meta = {

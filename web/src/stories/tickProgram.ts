@@ -70,11 +70,12 @@ export const TICK_SOURCE = sourceOf(false);
 /** エラーのあるソースの結果。並びはファイル、行、列の順。 */
 export const TICK_BUILD_WITH_ERRORS: Casl2xResult = {
   image: null,
+  programs: [],
   labels: [],
   lines: [],
   errors: [
-    { file: TICK_FILE_NAME, line: 8, column: 19, message: "16 進定数は # の後に 4 桁ちょうどで書く（#A）" },
-    { file: TICK_FILE_NAME, line: 22, column: 9, message: "命令コードは英大文字で書く（ld）" },
+    { file: TICK_FILE_NAME, line: 8, column: 19, message: "16 進定数は # の後に 4 桁ちょうどで書く（#A）", stage: "assemble" },
+    { file: TICK_FILE_NAME, line: 22, column: 9, message: "命令コードは英大文字で書く（ld）", stage: "assemble" },
   ],
 };
 
@@ -83,11 +84,11 @@ export const TICK_BUILD: Casl2xResult = (() => {
   const image = [`// ${TICK_FILE_NAME} をアセンブルした`, "@0000"];
   const lines: Casl2xResult["lines"] = [];
   // ラベルの表（docs/design/basic/casl2x.md 2 章）: 入口名は START の行で、番地は実行開始番地（BOOT の 0010）
-  const labels: Casl2xResult["labels"] = [{ program: "TICK", name: "TICK", address: 0x0010, file: TICK_FILE_NAME, line: 2 }];
+  const labels: Casl2xResult["labels"] = [{ program: "TICK", name: "TICK", address: 0x0010, file: TICK_FILE_NAME, line: 2, kind: "entry" }];
   defs(false).forEach((d, i) => {
     const label = d.parts[0];
     if (d.address !== undefined && label !== "" && !label.startsWith(";")) {
-      labels.push({ program: "TICK", name: label, address: d.address, file: TICK_FILE_NAME, line: i + 1 });
+      labels.push({ program: "TICK", name: label, address: d.address, file: TICK_FILE_NAME, line: i + 1, kind: "local" });
     }
     if (d.org !== undefined) image.push("@" + hex4(d.org));
     if (d.words === undefined || d.address === undefined) return;
@@ -97,8 +98,11 @@ export const TICK_BUILD: Casl2xResult = (() => {
     const firsts = d.parts[1] === "DC" ? (d.parts[2]?.startsWith("'") ? [0] : d.words.map((_, j) => j)) : [0];
     for (const j of firsts) lines.push({ address: address + j, file: TICK_FILE_NAME, line: i + 1 });
   });
+  // プログラムの表（docs/design/basic/casl2x.md 1 章）: 先頭 0000、大きさは最後のワードの次まで、実行開始は BOOT
+  const size = Math.max(...defs(false).map((d) => (d.address ?? 0) + (d.words?.length ?? 0)));
   return {
     image: image.join("\n") + "\n",
+    programs: [{ name: "TICK", file: TICK_FILE_NAME, line: 2, base: 0x0000, size, entry: 0x0010 }],
     labels: labels.sort((a, b) => a.address - b.address),
     lines: lines.sort((a, b) => a.address - b.address),
     errors: [],

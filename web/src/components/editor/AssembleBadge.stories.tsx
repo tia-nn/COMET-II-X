@@ -17,12 +17,12 @@ export const Errors: Story = {
   args: { status: { kind: "error", count: 2 } },
 };
 
-// アセンブル済み: blue-50 の地、blue-600 の点、blue-900 の文字。ワード数は等幅
+// アセンブル済み: blue-50 の地、blue-600 の点、blue-900 の文字。ワードの数は出さない（段階 4b）
 export const Assembled: Story = {
-  args: { status: { kind: "ok", words: 99 } },
+  args: { status: { kind: "ok" } },
 };
 
-// 桁の多いワード数
-export const ManyWords: Story = {
-  args: { status: { kind: "ok", words: 65536 } },
+// 桁の多いエラーの数
+export const ManyErrors: Story = {
+  args: { status: { kind: "error", count: 128 } },
 };

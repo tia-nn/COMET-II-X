@@ -5,7 +5,7 @@
 // - 問題の一覧の右端に出す、その行の命令の語
 // - アセンブル済みのワード数と、実行の画面に読み込むときの名前
 
-import { type Casl2xError, type Casl2xLine, WebTools } from "#/core/index";
+import type { Casl2xError, Casl2xLine } from "#/core/index";
 
 /**
  * アセンブラの桁（符号位置で 1 から）を、行の文字列の UTF-16 の位置（0 から）に直す。
@@ -87,15 +87,4 @@ export function lineErrorMessage(errors: readonly Casl2xError[]): string {
 export function instructionWord(lineText: string): string {
   const m = /^[^\s;]*[ \t]+([^\s;]+)/.exec(lineText);
   return m?.[1] ?? "";
-}
-
-/** イメージの語（`@` の行と注釈を除いたもの）の数。 */
-export function imageWordCount(image: string): number {
-  return WebTools.imageLineAddresses(image).filter((a) => a >= 0).length;
-}
-
-/** 実行の画面に読み込むときの名前。ソースの名前の拡張子を `.hex` に置き換える（例: main.cas → main.hex。5.4 節）。 */
-export function hexFileName(sourceName: string): string {
-  const dot = sourceName.lastIndexOf(".");
-  return (dot > 0 ? sourceName.slice(0, dot) : sourceName) + ".hex";
 }

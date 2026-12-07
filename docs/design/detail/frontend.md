@@ -78,7 +78,7 @@ web/
     core/        コアの入口（再輸出）
     sim/         実行の制御（3 章）。画面との約束の型（types.ts）、SimController と中の部品
     viewModel/   パネルごとの表示の関数（2.4 節）と、表示のための TS（トレースの解析とトレースの表の行、値の形、番地の計算、メモリのダンプの強調、命令、イメージの行、ディスプレイの文字）
-    editor/      エディタのソース（EditorController。基本設計 3.3 節）、CASL II/X の色分けとエラーの位置の計算（基本設計 3.5 節）
+    editor/      エディタのプロジェクト（EditorController。基本設計 3.3 節）、プロジェクトの木とパスと zip の計算、CASL II/X の色分けとエラーの位置の計算（基本設計 3.5 節）
     hooks/       React とのつなぎ（useSim、useEditor）
     components/  画面の部品。下の分け方で、パネルごとか役割ごとのディレクトリに置く
     styles/      CSS の入口（index.css）
@@ -122,7 +122,9 @@ web/
 | コアの状態、制御の状態、速さ、ブレークポイント、開いたイメージ、読み込みの誤り | `SimController` |
 | トレースのリングバッファ、最新のステップの前のレジスタの値（3.8 節） | `SimController` の中の `TraceRecorder` |
 | メモリのダンプのスクロールの位置、目盛りの表示など、画面だけの状態 | 各パネルの `useState`。表示に要るものは `viewModel/` の関数に引数で渡す（2.4 節） |
-| エディタのソース、ファイルの名前、保存していない変更（基本設計 3.3 節）、アセンブルの結果（基本設計 3.4 節） | `EditorController` |
+| エディタのプロジェクト（名前、ファイル、フォルダ、リンクの順、選んでいるファイル、保存していない変更。基本設計 3.3 節）、アセンブルとリンクの結果（基本設計 3.4 節） | `EditorController` |
+| ファイルのツリーのフォルダの開閉、名前を変えている行（基本設計 3.10 節） | ファイルのツリーのパネルの `useState` |
+| ファイルごとの元に戻すの履歴とカーソルの位置（基本設計 3.3 節） | `SourceEditor` の中（ファイルのパスごとの CodeMirror の `EditorState`） |
 | 画面のモード（実行の画面かエディタの画面か。基本設計 3.1 節） | `Screen` の `useState`。`Screen` がヘッダーの画面の切り替えに渡す |
 | フォーカスしているレジスタ（PR か SP。基本設計 2.2 節） | `RunnerScreen` の `useState`。レジスタのパネルとメモリのパネルで分け合うため |
 
@@ -272,7 +274,7 @@ web/
 
 ### 4.1 実行の画面
 
-- **ヘッダー**（基本設計 2.1 節）: `Header` は、画面のモードと切り替えの操作を props で受け取る（基本設計 3.1 節）。実行の画面の部分は、`RegisterPanel` などのパネルと同じく、`Header.tsx` の中で `useSim` を使って `SimView` と `SimActions`（2.1 節）につなぐ（`App` ではつながない）。エディタの画面の部分は、同じく `useEditor` で `EditorView` と `EditorActions` につなぐ（4.2 節）。実行の操作と状態表示に出すものは `runControlsViewModel`（2.4 節）で作る。`Header` の中の部品（`ScreenTabs`、`Toolbar`、`SpeedSelect`、`StatusPill`、`InstructionCount`、`SourceFileField`）は、表示するものと操作を props で受け取る。
+- **ヘッダー**（基本設計 2.1 節）: `Header` は、画面のモードと切り替えの操作を props で受け取る（基本設計 3.1 節）。実行の画面の部分は、`RegisterPanel` などのパネルと同じく、`Header.tsx` の中で `useSim` を使って `SimView` と `SimActions`（2.1 節）につなぐ（`App` ではつながない）。エディタの画面の部分は、同じく `useEditor` で `EditorView` と `EditorActions` につなぐ（4.2 節）。実行の操作と状態表示に出すものは `runControlsViewModel`（2.4 節）で作る。`Header` の中の部品（`ScreenTabs`、`Toolbar`、`SpeedSelect`、`StatusPill`、`InstructionCount`、`ProjectField`）は、表示するものと操作を props で受け取る。
 - **レジスタ**（基本設計 2.2 節）: `RegisterPanel` は `useSim` で `SimView` につなぎ、値と強調（変わったか、フォーカスか）を `registerPanelViewModel`（2.4 節）で作る。中の部品（`RegisterRow`、`FlagRegister`、`ControlRegisters`）は、値と強調を props で受け取る。
 - **メモリのダンプ**（基本設計 2.3 節）: `MemoryPanel` は `useSim` で `SimView` につなぎ、描く行の範囲と追っているレジスタを `memoryPanelViewModel`（2.4 節）に渡して、読んだ値と強調を作る。中の部品（`MemoryDump`、`StackView`、`DeviceRegisters`、`MemoryWord`、`MemoryLegend`）は、読んだ値と強調を props で受け取る。
 - **イメージ**（基本設計 2.5 節）: 行と番地は、開いたイメージが変わったときだけ作る（`imageIndex`。2.4 節）。行ごとの強調は `imagePanelViewModel` で作る。行は `memo` にし、実行中の描き直しで変わらない行は描き直さない。
@@ -281,22 +283,33 @@ web/
 
 画面のモード（`AppMode` の `run` と `editor`。基本設計 3.1 節）は、`Screen` の `useState` に持つ（2.3 節）。
 
-エディタのソース（基本設計 3.3 節）:
+段階 4b で、1 つのファイルの形（`SourceFileField`、`comet2x.editor`）を複数のファイルの形（基本設計 3 章）に置き換える。この節は置き換えた後の形で書く（仮置きと書いたもののほかは決定）。
 
-- ソースの中身、ファイルの名前、保存していない変更があるか（ダウンロードしていない変更があるか。画面には出さず、「新規」「開く」の確認に使う）は、`EditorController`（`src/editor/`）が持つ。`SimController` と同じく React の外のクラスにし、版の番号と購読で React につなぐ（`useEditor`。3.1 節と同じ形）。`App` で 1 つ作り、`EditorView` と `EditorActions` として `EditorContext` で配る。確認の窓とダウンロードはブラウザに頼るので、関数をコンストラクタで受け取る（Node.js でテストできるようにするため）。
+エディタのプロジェクト（基本設計 3.3 節）:
+
+- プロジェクト（名前、ファイル、フォルダ、リンクの順、選んでいるファイル、保存していない変更があるか）は、`EditorController`（`src/editor/`）が持つ。`SimController` と同じく React の外のクラスにし、版の番号と購読で React につなぐ（`useEditor`。3.1 節と同じ形）。`App` で 1 つ作り、`EditorView` と `EditorActions` として `EditorContext` で配る。確認の窓とダウンロードはブラウザに頼るので、関数をコンストラクタで受け取る（Node.js でテストできるようにするため）。
 - ブラウザへの自動の保存も、確認の窓やダウンロードと同じく、読み書きの関数を `EditorDeps` でコンストラクタに渡す（Node.js でテストできるようにするため）。
+- 段階 4b で `EditorDeps` に足すもの（仮置き）: 名前の重なりを知らせる `alert`、削除と置き換えの `confirm`（文を引数で受け取る形にし、「捨ててよいか」もこれで聞く）、バイナリのダウンロード（zip のため。`download` を `string | Uint8Array` を受け取る形にする）。
+- `EditorView` と `EditorActions` の形（仮置き。名前は作りながら変えてよい）:
+  - 読む: `getProjectName()`、`getFiles()`（パスと中身の組。パスの順）、`getFolders()`、`getLinkOrder()`、`getSelected()`（選んでいるファイルのパス。ファイルがなければ `undefined`）、`getSource(path)`、`isDirty()`、`getBuild()`（リンクの結果）、`getUnlinkedErrors()`（リンクしないファイルの `assemble` の `errors` をツリーの並びでつないだもの）、`isBuildStale()`。
+  - 操作: プロジェクトの `newProject()`、`openProject(zipName, bytes)`、`saveProject()`、`renameProject(name)`。ファイルの `select(path)`、`setSource(path, source)`、`newFile()`、`newFolder()`、`addFiles(files)`、`rename(path, newPath)`、`remove(path)`。リンクの順の `moveUp(path)`、`moveDown(path)`、`unlink(path)`、`link(path)`。`downloadImage()`。
+  - `newFile()` と `newFolder()` は作ったパスを返し、ファイルのツリーのパネルがその行の名前の変更を始める。
+- アセンブルとリンク（基本設計 3.4 節）: リンクの順のファイルを `Casl2x.build` に渡す。リンクしないファイルは、それぞれ `Casl2x.assemble` に渡し、`errors` だけを使う（`object` は捨てる）。リンクしないファイルの結果は、パスと中身が同じなら前の結果を使い回す（仮置き。リンクの順の変更だけでアセンブルし直さないため）。
+- zip（基本設計 3.3 節）: 読み書きに `fflate` を使う（仮置き。小さく、依存がなく、同期の API で Node.js でもテストできるため）。zip とプロジェクトの間の直し（`project.json` の読み書き、頭のフォルダを外す、`.cas` だけを読む）は、`editor/projectZip.ts` の React を知らない関数にして、Node.js でテストする。
+- パスの計算（名前の決まり、重ならない名前（`untitled-2.cas`）、木の行の並び、フォルダの名前の変更で中のパスを直す）は、`editor/projectPath.ts` と `editor/projectTree.ts` の React を知らない関数にして、Node.js でテストする（仮置き）。
 
 エディタからの読み込み（基本設計 3.4 節）:
 
 - アセンブルの結果（`Casl2x.build` の結果）は `EditorController` が持ち、`EditorView` で見せる（決定。2.3 節）。実行の画面のイメージのパネルは、`EditorContext` から `useEditor` で受け取り、ボタンを押せるかを決め、押したらイメージを `SimActions.open` に渡す（決定）。`SimController` と `EditorController` は互いを知らない。
-- 渡すのは、名前とイメージの文字列だけ。`SimActions.open` をそのまま使い、`SimActions` は変えない（仮置き）。ラベルの表と行の表（[basic/casl2x.md](../basic/casl2x.md) 2 章、3 章）は、実行の画面での使い道を決めるまで渡さない。
+- 渡すのは、名前（プロジェクトの名前に `.hex` を付けたもの。基本設計 3.4 節）とイメージの文字列だけ。`SimActions.open` をそのまま使い、`SimActions` は変えない（仮置き）。ラベルの表と行の表（[basic/casl2x.md](../basic/casl2x.md) 2 章、3 章）は、実行の画面での使い道を決めるまで渡さない。
 
 ソースのパネル（基本設計 3.5 節）:
 
 - 編集の部分は CodeMirror 6 で作る。使うのは `@codemirror/state`、`@codemirror/view`、`@codemirror/language`、`@codemirror/commands`。`@codemirror/lint` は使わない。見た目がデザインと違い、エラーの持ち方は基本設計 3.4 節で決めているため。
 - CodeMirror の `EditorView` は、`SourceEditor` が最初の描画のあとに 1 つ作り、アンマウントで壊す。書き換えるたびに `EditorActions.setSource` に渡す。ソースの持ち主は `EditorController` のまま（上記）。
-- 「新規」「開く」でソースが外から変わったら（`EditorView.getSource()` が CodeMirror の中身と違ったら）、中身を置き換え、元に戻す（undo）の履歴を消し、カーソルを先頭に置く。
-- 問題の一覧とラベルの表で行と桁へ移る操作は、`SourceEditor` が「行と桁へ移る」関数を ref で出し、エディタの画面の中身（`EditorScreen`）が問題の一覧とラベルの表に渡す。`EditorController` は通さない（カーソルの位置は画面だけの状態のため）。
+- `SourceEditor` は、ファイルのパスごとに CodeMirror の `EditorState` を `Map` に持ち、選び直したら `EditorView.setState` で入れ替える（元に戻すの履歴とカーソルの位置を残すため。基本設計 3.3 節）。初めて選んだファイルは、その中身で `EditorState` を作る。
+- プロジェクトの「新規」「開く」でファイルが外から変わったら（`EditorView.getSource(path)` が持っている `EditorState` の中身と違ったら）、そのファイルの `EditorState` を作り直す（履歴を消し、カーソルを先頭に置く）。消したファイルの `EditorState` は捨てる。名前を変えたファイルは、新しいパスへ移す（仮置き）。`EditorController` は名前の変更を知らせないので、なくなったパスと新しく現れたパス（`EditorState` を持っていないもの）を中身で突き合わせ、中身が同じものが 1 組だけなら移す。2 組以上あれば（空のファイルがいくつもあるなど）移さずに捨てる（仮置き。`editor/editorStates.ts` の React を知らない関数にして、Node.js でテストする）。
+- 問題の一覧とラベルの表で行と桁へ移る操作は、`SourceEditor` が「ファイルと行と桁へ移る」関数（`goTo(path, line, column)`）を ref で出し、エディタの画面の中身（`EditorScreen`）が問題の一覧とラベルの表に渡す。カーソルの位置は画面だけの状態なので、`EditorController` は通さない。ほかのファイルへ移るときは、`EditorActions.select(path)` で選び直し、`SourceEditor` が次に `EditorState` を入れ替えたときに、その行と桁へ移る（仮置き）。
 - ラベルの表の「行」と定義の行へ移る動きのため、`Casl2x.build` の `labels` に、定義したファイルと行（`file`、`line`）を足す（basic/casl2x.md 2 章）。Web の側でソースから探し直さない。
 - 部品とファイル（2.2 節。名前は作りながら変えてよい）:
   - `components/editor/`: `SourcePanel`（パネル。`useEditor` でつなぐ）、`SourceEditor`（CodeMirror を包む）、`AssembleBadge`（結果の印）、`ProblemList`、`SourceStatusBar`。story の title は `Editor/…`。
@@ -310,6 +323,14 @@ web/
   - `components/icon/`: `DownloadIcon`（下向きの矢印）。
   - `editor/`: ラベルの表の行（番地の 16 進、補足）を作る関数。React を知らない関数にして、Node.js でテストする。
 - 「行と桁へ移る」関数は、`EditorScreen` が `SourcePanel` と `LabelPanel` に同じ ref を渡して分け合う（上記）。
+
+プロジェクトの欄、ファイルのツリー、リンクの順（基本設計 3.2 節、3.10 節、3.11 節。部品の名前は作りながら変えてよい）:
+
+- `components/header/`: `ProjectField`（プロジェクトの欄。`SourceFileField` を置き換える。形は同じで、「開く」の `accept` と読み上げの名前が違う）。`Header` が `useEditor` でつなぐ。
+- `components/editor/`: `FileTreePanel`（パネル。`useEditor` でつなぎ、開閉と名前を変えている行を `useState` に持つ）、`FileTreeRow`（フォルダとファイルの行、名前の変更の入力欄）、`LinkOrderPanel`（パネル。`useEditor` でつなぐ）、`LinkOrderRow`、`UnlinkedFileRow`。story の title は `Editor/…`。
+- `components/icon/`: `ChevronIcon`、`FolderIcon`、`NewFolderIcon`、`AddFileIcon`、`RenameIcon`、`DeleteIcon`、`MoveUpIcon`、`MoveDownIcon`、`UnlinkIcon`、`LinkIcon`（2.2 節の決まりどおり、画面での意味で名前を付ける）。
+- `editor/`: 木の行（段、開閉、エラーの数、リンクしない印）、リンクの順の行（先頭の番地）、ラベルの表のプログラムごとのまとまりを作る関数。React を知らない関数にして、Node.js でテストする。
+- `EditorScreen` は、左の列（`FileTreePanel`、`LinkOrderPanel`）、`SourcePanel`、右の列（`LabelPanel`、`AssembledImagePanel`）を並べる（基本設計 3.8 節）。
 
 ### 4.3 クラスの書き方
 

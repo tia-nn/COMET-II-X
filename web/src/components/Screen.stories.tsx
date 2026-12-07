@@ -5,7 +5,7 @@ import { EditorContext } from "#/hooks/useEditor";
 import { SimContext } from "#/hooks/useSim";
 import { type FakeEditorState, fakeEditor } from "#/stories/fakeEditor";
 import { type FakeState, fakeSim } from "#/stories/fakeSim";
-import { TICK_BUILD_WITH_ERRORS, TICK_FILE_NAME, TICK_SOURCE_WITH_ERRORS } from "#/stories/tickProgram";
+import { KERNEL_EDITOR_ASSEMBLE_ERROR } from "#/stories/kernelProject";
 
 // 画面全体（ヘッダーと、モードで切り替わる中身）。App は SimController（コア）を作るので、story ではその中身の Screen を、
 // 作り物の SimView と EditorView で描く（docs/design/detail/frontend.md 2.1 節）。
@@ -18,7 +18,7 @@ const meta = {
   parameters: { layout: "fullscreen" },
   args: {
     state: { fileName: "add.mem", instructionCount: 5, speed: 10 },
-    editor: { fileName: TICK_FILE_NAME, source: TICK_SOURCE_WITH_ERRORS, build: TICK_BUILD_WITH_ERRORS, dirty: true },
+    editor: KERNEL_EDITOR_ASSEMBLE_ERROR,
   },
   render: ({ state, editor }) => (
     <SimContext value={fakeSim(state)}>
@@ -40,7 +40,7 @@ export const Run: Story = {
   },
 };
 
-// ヘッダーの「エディタ」のタブを押した後: エディタの画面（デザインの段階 4a のエラーあり）
+// ヘッダーの「エディタ」のタブを押した後: エディタの画面（デザインの段階 4b のアセンブルのエラー）
 export const Editor: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("tab", { name: "エディタ" }));

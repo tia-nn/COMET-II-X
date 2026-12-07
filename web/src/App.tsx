@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { Screen } from "#/components/Screen";
-import { confirmDiscardInBrowser, downloadInBrowser, EditorController, loadSavedInBrowser, storeSavedInBrowser } from "#/editor/EditorController";
+import { alertInBrowser, confirmInBrowser, downloadInBrowser, EditorController, loadSavedInBrowser, storeSavedInBrowser } from "#/editor/EditorController";
 import { type Editor, EditorContext } from "#/hooks/useEditor";
 import { type Sim, SimContext } from "#/hooks/useSim";
 import { SimController } from "#/sim/SimController";
 
 // 画面の土台。SimController を 1 つ作り、SimView と SimActions として Context で配る（docs/design/detail/frontend.md 2.3 節）。
-// エディタのソースも同じく、EditorController を 1 つ作って EditorView と EditorActions として配る（5.3 節）。
+// エディタのプロジェクトも同じく、EditorController を 1 つ作って EditorView と EditorActions として配る（5.3 節）。
 export function App() {
   const [simController] = useState(() => new SimController());
   // StrictMode はマウント、アンマウント、マウントを続けて行うので、マウントのたびに動かせる状態に戻す
@@ -21,7 +21,8 @@ export function App() {
   const [editorController] = useState(
     () =>
       new EditorController({
-        confirmDiscard: confirmDiscardInBrowser,
+        confirm: confirmInBrowser,
+        alert: alertInBrowser,
         download: downloadInBrowser,
         loadSaved: loadSavedInBrowser,
         storeSaved: storeSavedInBrowser,

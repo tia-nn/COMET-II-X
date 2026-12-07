@@ -4,6 +4,7 @@ import { EditorContext } from "#/hooks/useEditor";
 import { SimContext } from "#/hooks/useSim";
 import { type FakeEditorState, fakeEditor } from "#/stories/fakeEditor";
 import { type FakeState, fakeSim } from "#/stories/fakeSim";
+import { KERNEL_EDITOR, KERNEL_EDITOR_LINK_ERROR } from "#/stories/kernelProject";
 import { TICK_BUILD, TICK_FILE_NAME } from "#/stories/tickProgram";
 
 // 画面のデザインの段階 3 の「イメージ（$readmemh）」。見出しの下にファイルの欄がある（docs/design/basic/frontend.md 2.5 節）。
@@ -150,9 +151,30 @@ export const LongFileName: Story = {
   args: { state: { fileName: "interrupt-timer-and-display-test.mem", imageText: ADD_TEXT, PR: 0x0018, memory: memoryOf(0x0010, ADD) } },
 };
 
-// エディタのソースがアセンブル済み: 「エディタから読み込む」を押せる（押すと tick.hex として開く）
+// エディタのプロジェクトをリンクできた: 「エディタから読み込む」を押せる（押すとプロジェクトの名前に .hex を付けた tick.hex として開く）
 export const EditorAssembled: Story = {
   args: { editor: { fileName: TICK_FILE_NAME, build: TICK_BUILD } },
+};
+
+// デザインの段階 4b のプロジェクト kernel をリンクできた: 押すと kernel.hex として開く
+export const EditorLinkedProject: Story = {
+  args: { editor: KERNEL_EDITOR },
+};
+
+// エディタのプロジェクトにリンクのエラーがある: 押せない（ホバーで「ソースにエラーがあります」）
+export const EditorLinkError: Story = {
+  args: { editor: KERNEL_EDITOR_LINK_ERROR },
+};
+
+// リンクしないファイルにだけエラーがある: リンクの結果にエラーがないので押せる（basic/frontend.md 3.4 節）
+export const EditorUnlinkedError: Story = {
+  args: {
+    editor: {
+      ...KERNEL_EDITOR,
+      files: { ...KERNEL_EDITOR.files, "lib/old.cas": "" },
+      unlinkedErrors: [{ file: "lib/old.cas", line: 2, column: 9, message: "命令コードは英大文字で書く（ld）", stage: "assemble" }],
+    },
+  },
 };
 
 // エディタのソースを書き換えた後、まだアセンブルし直していない: 押せない（ホバーで「ソースにエラーがあります」）

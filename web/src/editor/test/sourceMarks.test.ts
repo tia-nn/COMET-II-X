@@ -1,17 +1,8 @@
 // ソースのパネルに出す印の計算（docs/design/basic/frontend.md 3.5 節）。
 // 桁はアセンブラと同じく Unicode の符号位置で 1 から数え、タブも 1 桁（docs/design/basic/casl2x.md 4 章）。
 import { describe, expect, it } from "vitest";
-import {
-  columnToOffset,
-  errorsByLine,
-  hexFileName,
-  imageWordCount,
-  instructionWord,
-  lineAddresses,
-  lineErrorMessage,
-  offsetToColumn,
-  termEnd,
-} from "#/editor/sourceMarks";
+import type { Casl2xError } from "#/core/index";
+import { columnToOffset, errorsByLine, instructionWord, lineAddresses, lineErrorMessage, offsetToColumn, termEnd } from "#/editor/sourceMarks";
 
 describe("columnToOffset（符号位置の桁から UTF-16 の位置へ）", () => {
   it("ASCII だけの行では、桁 - 1", () => {
@@ -118,11 +109,11 @@ describe("lineAddresses（番地の列の表）", () => {
 });
 
 describe("errorsByLine（行ごとのエラー）", () => {
-  const errors = [
-    { file: "a.cas", line: 0, column: 0, message: "行のないエラー" },
-    { file: "a.cas", line: 2, column: 5, message: "1 つ目" },
-    { file: "b.cas", line: 2, column: 1, message: "ほかのファイル" },
-    { file: "a.cas", line: 2, column: 9, message: "2 つ目" },
+  const errors: Casl2xError[] = [
+    { file: "a.cas", line: 0, column: 0, message: "行のないエラー", stage: "assemble" },
+    { file: "a.cas", line: 2, column: 5, message: "1 つ目", stage: "assemble" },
+    { file: "b.cas", line: 2, column: 1, message: "ほかのファイル", stage: "assemble" },
+    { file: "a.cas", line: 2, column: 9, message: "2 つ目", stage: "assemble" },
   ];
 
   it("今のファイルで行が 1 以上のものだけを、errors の順のまま行ごとにまとめる", () => {
@@ -134,14 +125,14 @@ describe("errorsByLine（行ごとのエラー）", () => {
 
 describe("lineErrorMessage（行の右の理由）", () => {
   it("1 つなら、その理由", () => {
-    expect(lineErrorMessage([{ file: "a.cas", line: 1, column: 1, message: "理由" }])).toBe("理由");
+    expect(lineErrorMessage([{ file: "a.cas", line: 1, column: 1, message: "理由", stage: "assemble" }])).toBe("理由");
   });
 
   it("2 つ以上なら、最初の理由と「ほか N 件」", () => {
     const text = lineErrorMessage([
-      { file: "a.cas", line: 1, column: 1, message: "最初" },
-      { file: "a.cas", line: 1, column: 3, message: "次" },
-      { file: "a.cas", line: 1, column: 5, message: "その次" },
+      { file: "a.cas", line: 1, column: 1, message: "最初", stage: "assemble" },
+      { file: "a.cas", line: 1, column: 3, message: "次", stage: "assemble" },
+      { file: "a.cas", line: 1, column: 5, message: "その次", stage: "assemble" },
     ]);
     expect(text.startsWith("最初")).toBe(true);
     expect(text).toContain("ほか 2 件");
@@ -166,19 +157,5 @@ describe("instructionWord（問題の一覧の右端の命令の語）", () => {
   it("注釈の行は空", () => {
     expect(instructionWord("; tick.cas")).toBe("");
     expect(instructionWord("    ; 注釈")).toBe("");
-  });
-});
-
-describe("imageWordCount（アセンブル済みのワード数）", () => {
-  it("@ の行と注釈を除いた語の数", () => {
-    const image = ["// 注釈", "@0000", "1210 // 0000: LAD GR1,1", "0001", "@0010", "", "8100", ""].join("\n");
-    expect(imageWordCount(image)).toBe(3);
-  });
-});
-
-describe("hexFileName（実行の画面に読み込むときの名前）", () => {
-  it("拡張子を .hex に置き換える", () => {
-    expect(hexFileName("main.cas")).toBe("main.hex");
-    expect(hexFileName("tick.cas")).toBe("tick.hex");
   });
 });

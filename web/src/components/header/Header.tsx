@@ -1,6 +1,6 @@
 import { InstructionCount } from "#/components/header/InstructionCount";
+import { ProjectField } from "#/components/header/ProjectField";
 import { ScreenTabs } from "#/components/header/ScreenTabs";
-import { SourceFileField } from "#/components/header/SourceFileField";
 import { StatusPill } from "#/components/header/StatusPill";
 import { Toolbar } from "#/components/header/Toolbar";
 import type { EditorActions } from "#/editor/EditorController";
@@ -15,9 +15,9 @@ import { runControlsViewModel } from "#/viewModel/runControls";
 //   1 行に収まらない幅（xl 未満）では、実行の操作を 2 行目に回す（デザインの「ヘッダーの幅」）。
 //   表示するものは SimContext の SimView から読み、操作は SimActions に渡す。中の部品（Toolbar など）は props で受け取る。
 //   どのボタンを押せるか、状態表示に何を出すかは viewModel/runControls.ts で決める。
-// エディタの画面（画面のデザインの段階 4a のヘッダー）: 真ん中にソースのファイルの欄。
+// エディタの画面（画面のデザインの段階 4b のヘッダー）: 真ん中にプロジェクトの欄。
 //   実行の画面に合わせて真ん中に置く。アセンブルは自動で行うので、アセンブルの操作は置かない（docs/design/basic/frontend.md 3.2 節）。
-//   xl 未満では、ファイルの欄を 2 行目に回す。
+//   xl 未満では、プロジェクトの欄を 2 行目に回す。
 //   表示するものは EditorContext の EditorView から読み、操作は EditorActions に渡す。
 
 export type HeaderProps = {
@@ -30,7 +30,7 @@ export function Header({ mode, onModeChange }: HeaderProps) {
     // スクロールしても画面の上に残す。パネルの中の上に残る見出し（z-10）より前に出す
     <header className="sticky top-0 z-20 border-b border-gray-200 bg-white">
       {/* 名前と画面の切り替えは、モードを変えても作り直さない（押したタブのフォーカスを残すため）。 */}
-      {/* xl 以上では、左右を同じ幅の列にした 3 列の格子にして、実行の操作（エディタの画面ではソースのファイルの欄）を画面の真ん中に置く */}
+      {/* xl 以上では、左右を同じ幅の列にした 3 列の格子にして、実行の操作（エディタの画面ではプロジェクトの欄）を画面の真ん中に置く */}
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3 px-5 py-3 xl:grid xl:grid-cols-[1fr_auto_1fr]">
         <div className="flex shrink-0 items-center gap-5 self-stretch whitespace-nowrap">
           {/* 名前だけを出す（「シミュレータ」はタブの題に任せる）。右の縦線で画面の切り替えと区切る */}
@@ -44,28 +44,27 @@ export function Header({ mode, onModeChange }: HeaderProps) {
   );
 }
 
-/** エディタの画面: ソースのファイルの欄。 */
+/** エディタの画面: プロジェクトの欄（docs/design/basic/frontend.md 3.2 節）。 */
 function EditorControls() {
   const { view, actions } = useEditor();
   return (
     // xl 未満では 2 行目に回す
     <div className="flex basis-full flex-wrap items-center gap-x-5 gap-y-3 xl:basis-auto">
-      <SourceFileField
-        fileName={view.getFileName()}
-        onNew={() => actions.newFile()}
-        onOpen={(file) => openSourceFile(file, actions)}
-        onSave={() => actions.save()}
-        onRename={(name) => actions.rename(name)}
-        accept=".cas"
+      <ProjectField
+        name={view.getProjectName()}
+        onNew={() => actions.newProject()}
+        onOpen={(file) => openProjectFile(file, actions)}
+        onSave={() => actions.saveProject()}
+        onRename={(name) => actions.renameProject(name)}
       />
     </div>
   );
 }
 
-/** 選んだファイルを読み、エディタのソースにする。読めなかったら alert で知らせる。 */
-function openSourceFile(file: File, actions: EditorActions) {
-  file.text().then(
-    (text) => actions.open(file.name, text),
+/** 選んだ zip を読み、エディタのプロジェクトにする。読めなかったら alert で知らせる。 */
+function openProjectFile(file: File, actions: EditorActions) {
+  file.arrayBuffer().then(
+    (buffer) => actions.openProject(file.name, new Uint8Array(buffer)),
     (e: unknown) => {
       console.error(e);
       alert(`${file.name} を読み込めませんでした。`);

@@ -1,11 +1,11 @@
 import { Panel } from "#/components/common/Panel";
 import { AssembledImage } from "#/components/editor/AssembledImage";
 import { DownloadIcon } from "#/components/icon/DownloadIcon";
-import { hexFileName } from "#/editor/sourceMarks";
+import { imageFileName } from "#/editor/EditorController";
 import { useEditor } from "#/hooks/useEditor";
 
 // エディタの画面のイメージのパネル（画面のデザインの段階 4a の「イメージ（$readmemh）」）。docs/design/basic/frontend.md 3.7 節。
-// - 見出しに、ソースの名前の拡張子を .hex にした名前を出す。
+// - 見出しに、プロジェクトの名前に .hex を付けた名前を出す。
 // - 今の結果（EditorView.getBuild()）の image を 1 行ずつ出す。書き換えてからアセンブルし直すまでは、前の結果のまま。
 //   エラーがあるとき（image が null）は、イメージの代わりに案内の文を出す。
 // - 下の段に「名前 をダウンロード」のボタンと 2 つの手順を置く。ボタンは EditorActions.downloadImage を呼ぶ。
@@ -16,7 +16,7 @@ const STEPS = ["エラーのないソースにする。書き換えると自動�
 export function AssembledImagePanel() {
   const { view, actions } = useEditor();
   const image = view.getBuild().image;
-  const hexName = hexFileName(view.getFileName());
+  const hexName = imageFileName(view.getProjectName());
   const disabled = image === null || view.isBuildStale();
 
   return (

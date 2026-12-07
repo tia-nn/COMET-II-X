@@ -1,32 +1,8 @@
-// EditorController のブラウザへの自動の保存（docs/design/basic/frontend.md 3.3 節）と、
-// 保存していない変更があっても中身が空なら「新規」「開く」で確かめないこと。
-// localStorage の読み書きは作り物に差し替える。タイマーは Vitest の作り物で進める。
+// EditorController のブラウザへの自動の保存（docs/design/basic/frontend.md 3.3 節）。
+// localStorage は作り物（loadSaved と storeSaved）にし、書き込んだ文字列を確かめる。
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ASSEMBLE_DELAY_MS, EDITOR_STORAGE_KEY, EditorController, parseSavedSource } from "#/editor/EditorController";
-
-// エラーのないソース（docs/spec/casl2x/1-assembler.md）
-const VALID = ["MAIN    START BEGIN", "        DS    16", "BEGIN   LAD   GR1,1", "        END", ""].join("\n");
-
-function make(saved: string | null = null, confirmAnswer = true) {
-  const confirmDiscard = vi.fn(() => confirmAnswer);
-  const download = vi.fn<(fileName: string, text: string) => void>();
-  const loadSaved = vi.fn(() => saved);
-  const storeSaved = vi.fn<(text: string) => void>();
-  const editor = new EditorController({ confirmDiscard, download, loadSaved, storeSaved });
-  return { editor, confirmDiscard, download, loadSaved, storeSaved };
-}
-
-/** 最後に書き込んだもの。 */
-function lastStored(storeSaved: { mock: { calls: [string][] } }): unknown {
-  const calls = storeSaved.mock.calls;
-  const last = calls[calls.length - 1];
-  if (last === undefined) throw new Error("書き込んでいない");
-  return JSON.parse(last[0]);
-}
-
-function savedText(fileName: string, source: string, dirty: boolean): string {
-  return JSON.stringify({ fileName, source, dirty });
-}
+import { ASSEMBLE_DELAY_MS, EDITOR_STORAGE_KEY } from "#/editor/EditorController";
+import { broken, make, program, zipOf } from "#/editor/test/editorHarness";
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -36,172 +12,173 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+function saved(value: object): string {
+  return JSON.stringify(value);
+}
+
+const STORED = {
+  name: "kernel",
+  files: [
+    { path: "boot.cas", source: program("BOOT") },
+    { path: "lib/a.cas", source: "; a" },
+  ],
+  folders: ["lib", "empty"],
+  link: ["boot.cas"],
+  selected: "lib/a.cas",
+  dirty: true,
+};
+
 describe("鍵", () => {
-  it("comet2x.editor", () => {
-    expect(EDITOR_STORAGE_KEY).toBe("comet2x.editor");
+  it("comet2x.project（仮置き）", () => {
+    expect(EDITOR_STORAGE_KEY).toBe("comet2x.project");
   });
 });
 
 describe("開いたとき", () => {
-  it("残したものがなければ untitled.cas の空のソースで、保存していない変更はない", () => {
-    const { editor, loadSaved, storeSaved } = make(null);
-    expect(loadSaved).toHaveBeenCalled();
-    expect(editor.getFileName()).toBe("untitled.cas");
-    expect(editor.getSource()).toBe("");
-    expect(editor.isDirty()).toBe(false);
-    expect(storeSaved).not.toHaveBeenCalled();
-  });
-
-  it("残した名前、中身、保存していない変更を戻す", () => {
-    const { editor } = make(savedText("tick.cas", "A\n", true));
-    expect(editor.getFileName()).toBe("tick.cas");
-    expect(editor.getSource()).toBe("A\n");
+  it("残したものがあれば戻す。保存していない変更があるかと選んでいるファイルも戻す", () => {
+    const { editor } = make({ saved: saved(STORED) });
+    expect(editor.getProjectName()).toBe("kernel");
+    expect(editor.getFiles()).toEqual(["lib/a.cas", "boot.cas"]);
+    expect([...editor.getFolders()].sort()).toEqual(["empty", "lib"]);
+    expect(editor.getLinkOrder()).toEqual(["boot.cas"]);
+    expect(editor.getSelected()).toBe("lib/a.cas");
+    expect(editor.getSource("lib/a.cas")).toBe("; a");
     expect(editor.isDirty()).toBe(true);
   });
 
-  it("保存していない変更がないものも、そのまま戻す", () => {
-    const { editor } = make(savedText("tick.cas", "A\n", false));
-    expect(editor.isDirty()).toBe(false);
-  });
-
-  it("戻した中身をアセンブルしておく", () => {
-    const { editor } = make(savedText("main.cas", VALID, false));
-    expect(editor.getBuild().image).not.toBeNull();
+  it("戻したプロジェクトをすぐにアセンブルしてある", () => {
+    const { editor } = make({ saved: saved(STORED) });
     expect(editor.isBuildStale()).toBe(false);
+    expect(editor.getBuild().programs.map((p) => p.file)).toEqual(["boot.cas"]);
   });
 
-  it("戻した後、ダウンロードしていなければ「新規」で確かめる", () => {
-    const { editor, confirmDiscard } = make(savedText("tick.cas", "A\n", true), false);
-    editor.newFile();
-    expect(confirmDiscard).toHaveBeenCalledTimes(1);
-    expect(editor.getFileName()).toBe("tick.cas");
+  it("リンクしないファイルもすぐにアセンブルしてあり、そのエラーを出す", () => {
+    const { editor } = make({ saved: saved({ ...STORED, files: [...STORED.files, { path: "old.cas", source: broken("OLD") }] }) });
+    expect(editor.getUnlinkedErrors().some((e) => e.file === "old.cas")).toBe(true);
   });
 
-  it("戻した後、ダウンロード済みなら「新規」で確かめない", () => {
-    const { editor, confirmDiscard } = make(savedText("tick.cas", "A\n", false));
-    editor.newFile();
-    expect(confirmDiscard).not.toHaveBeenCalled();
-    expect(editor.getFileName()).toBe("untitled.cas");
+  it("保存していない変更がない状態も戻す", () => {
+    const { editor } = make({ saved: saved({ ...STORED, dirty: false }) });
+    expect(editor.isDirty()).toBe(false);
   });
 
   it.each([
     ["JSON でない", "{"],
     ["null", "null"],
-    ["配列", "[]"],
-    ["名前がない", JSON.stringify({ source: "A", dirty: false })],
-    ["中身が文字列でない", JSON.stringify({ fileName: "a.cas", source: 1, dirty: false })],
-    ["dirty が真偽値でない", JSON.stringify({ fileName: "a.cas", source: "A", dirty: "true" })],
-  ])("読めない値（%s）は無いものとして扱う", (_, text) => {
-    const { editor } = make(text);
-    expect(editor.getFileName()).toBe("untitled.cas");
-    expect(editor.getSource()).toBe("");
+    ["名前がない", saved({ ...STORED, name: undefined })],
+    ["files の形が違う", saved({ ...STORED, files: [{ path: "a.cas" }] })],
+    ["folders が配列でない", saved({ ...STORED, folders: "lib" })],
+    ["link に文字列でないもの", saved({ ...STORED, link: [1] })],
+    ["dirty が真偽でない", saved({ ...STORED, dirty: "yes" })],
+    ["段階 4a の形", saved({ name: "a.cas", source: "x", dirty: false })],
+  ])("読めない値（%s）は無いものとして、「新規」と同じプロジェクトにする", (_, value) => {
+    const { editor } = make({ saved: value });
+    expect(editor.getProjectName()).toBe("untitled");
+    expect(editor.getFiles()).toEqual(["untitled.cas"]);
+    expect(editor.getLinkOrder()).toEqual(["untitled.cas"]);
+    expect(editor.getSelected()).toBe("untitled.cas");
     expect(editor.isDirty()).toBe(false);
   });
 });
 
-describe("parseSavedSource", () => {
-  it("形の合う JSON を読む", () => {
-    expect(parseSavedSource(savedText("a.cas", "X", true))).toEqual({ fileName: "a.cas", source: "X", dirty: true });
-  });
+describe("書き込み", () => {
+  /** 最後に書き込んだものを読む。 */
+  function last(storeSaved: ReturnType<typeof make>["storeSaved"]) {
+    const text = storeSaved.mock.calls.at(-1)?.[0];
+    return text === undefined ? undefined : JSON.parse(text);
+  }
 
-  it("null は undefined", () => {
-    expect(parseSavedSource(null)).toBeUndefined();
-  });
-});
-
-describe("書き込む時機", () => {
-  it("書き換えたら、300ms 空いてから書き込む", () => {
+  it("中身を書き換えたら、300ms 空いてから書き込む", () => {
     const { editor, storeSaved } = make();
-    editor.setSource("A");
+    editor.setSource("untitled.cas", "abc");
     expect(storeSaved).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(ASSEMBLE_DELAY_MS - 1);
-    expect(storeSaved).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(1);
-    expect(storeSaved).toHaveBeenCalledTimes(1);
-    expect(lastStored(storeSaved)).toEqual({ fileName: "untitled.cas", source: "A", dirty: true });
+    vi.advanceTimersByTime(ASSEMBLE_DELAY_MS);
+    expect(last(storeSaved)).toEqual({
+      name: "untitled",
+      files: [{ path: "untitled.cas", source: "abc" }],
+      folders: [],
+      link: ["untitled.cas"],
+      selected: "untitled.cas",
+      dirty: true,
+    });
   });
 
-  it("書き換えるたびに数え直し、最後の中身を 1 回だけ書き込む", () => {
+  it.each<[string, (e: ReturnType<typeof make>["editor"]) => void]>([
+    ["新しいファイル", (e) => e.newFile()],
+    ["新しいフォルダ", (e) => e.newFolder()],
+    ["名前の変更", (e) => e.rename("untitled.cas", "a.cas")],
+    ["削除", (e) => e.remove("untitled.cas")],
+    ["外す", (e) => e.unlink("untitled.cas")],
+    ["プロジェクトの名前", (e) => e.renameProject("os")],
+    [
+      "選ぶ",
+      (e) => {
+        e.newFile();
+        e.select("untitled.cas");
+      },
+    ],
+    ["「新規」", (e) => e.newProject()],
+  ])("%sの後はすぐに書き込む", (_, act) => {
     const { editor, storeSaved } = make();
-    editor.setSource("A");
-    vi.advanceTimersByTime(ASSEMBLE_DELAY_MS - 1);
-    editor.setSource("AB");
-    vi.advanceTimersByTime(ASSEMBLE_DELAY_MS - 1);
-    expect(storeSaved).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(1);
-    expect(storeSaved).toHaveBeenCalledTimes(1);
-    expect(lastStored(storeSaved)).toEqual({ fileName: "untitled.cas", source: "AB", dirty: true });
+    act(editor);
+    expect(storeSaved).toHaveBeenCalled();
+    const stored = last(storeSaved);
+    expect(stored.name).toBe(editor.getProjectName());
+    expect(stored.link).toEqual(editor.getLinkOrder());
+    expect(stored.selected).toBe(editor.getSelected() ?? null);
+    expect(stored.dirty).toBe(editor.isDirty());
   });
 
-  it("「開く」ですぐに書き込む", () => {
+  it("「開く」の後はすぐに書き込む", () => {
     const { editor, storeSaved } = make();
-    editor.open("tick.cas", "B");
-    expect(lastStored(storeSaved)).toEqual({ fileName: "tick.cas", source: "B", dirty: false });
+    editor.openProject("os.zip", zipOf({ files: [{ path: "k/boot.cas", source: "b" }], folders: ["k", "empty"], link: ["k/boot.cas"] }));
+    const stored = last(storeSaved);
+    expect(stored.name).toBe("os");
+    expect(stored.files).toEqual([{ path: "k/boot.cas", source: "b" }]);
+    expect(stored.folders.sort()).toEqual(["empty", "k"]);
+    expect(stored.selected).toBe("k/boot.cas");
+    expect(stored.dirty).toBe(false);
   });
 
-  it("「新規」ですぐに書き込む", () => {
-    const { editor, storeSaved } = make(savedText("tick.cas", "B", false));
-    editor.newFile();
-    expect(lastStored(storeSaved)).toEqual({ fileName: "untitled.cas", source: "", dirty: false });
-  });
-
-  it("捨てないと答えたら書き込まない", () => {
-    const { editor, storeSaved } = make(savedText("tick.cas", "B", true), false);
-    editor.newFile();
-    editor.open("x.cas", "X");
-    expect(storeSaved).not.toHaveBeenCalled();
-  });
-
-  it("名前を変えたらすぐに書き込む。保存していない変更は変えない", () => {
-    const { editor, storeSaved } = make(savedText("tick.cas", "B", true));
-    editor.rename("main");
-    expect(lastStored(storeSaved)).toEqual({ fileName: "main.cas", source: "B", dirty: true });
-  });
-
-  it("書き換えた直後に名前を変えても、今の中身を書き込む", () => {
+  it("ファイルがなければ selected は null", () => {
     const { editor, storeSaved } = make();
-    editor.setSource("A");
-    editor.rename("main.cas");
-    expect(lastStored(storeSaved)).toEqual({ fileName: "main.cas", source: "A", dirty: true });
+    editor.remove("untitled.cas");
+    expect(last(storeSaved).selected).toBeNull();
   });
 
-  it("「保存」で変更がなくなったら、すぐに書き込む", () => {
-    const { editor, storeSaved } = make(savedText("tick.cas", "B", true));
-    editor.save();
-    expect(lastStored(storeSaved)).toEqual({ fileName: "tick.cas", source: "B", dirty: false });
+  it("「保存」で保存していない変更をなくしても、書き込んだものは消えない", () => {
+    const { editor, storeSaved } = make();
+    editor.setSource("untitled.cas", "abc");
+    vi.advanceTimersByTime(ASSEMBLE_DELAY_MS);
+    editor.saveProject();
+    const stored = last(storeSaved);
+    expect(stored.files).toEqual([{ path: "untitled.cas", source: "abc" }]);
+    expect(stored.dirty).toBe(false);
   });
 
-  it("「保存」はダウンロードもする（localStorage への書き込みとは別）", () => {
-    const { editor, download } = make(savedText("tick.cas", "B", true));
-    editor.save();
-    expect(download).toHaveBeenCalledWith("tick.cas", "B");
-  });
-});
-
-describe("中身が空なら確かめない", () => {
-  it("書き換えて空に戻したとき、「新規」で確かめない", () => {
-    const { editor, confirmDiscard } = make(null, false);
-    editor.open("tick.cas", "B");
-    editor.setSource("");
-    expect(editor.isDirty()).toBe(true);
-    editor.newFile();
-    expect(confirmDiscard).not.toHaveBeenCalled();
-    expect(editor.getFileName()).toBe("untitled.cas");
-  });
-
-  it("書き換えて空に戻したとき、「開く」で確かめない", () => {
-    const { editor, confirmDiscard } = make(null, false);
-    editor.setSource("A");
-    editor.setSource("");
-    editor.open("tick.cas", "B");
-    expect(confirmDiscard).not.toHaveBeenCalled();
-    expect(editor.getSource()).toBe("B");
-  });
-
-  it("中身が空白だけなら空ではないので確かめる", () => {
-    const { editor, confirmDiscard } = make(null, false);
-    editor.setSource(" ");
-    editor.newFile();
-    expect(confirmDiscard).toHaveBeenCalledTimes(1);
+  it("書き込んだものから開き直すと、同じプロジェクトに戻る", () => {
+    const first = make();
+    first.editor.openProject(
+      "os.zip",
+      zipOf({
+        files: [
+          { path: "k/boot.cas", source: "b" },
+          { path: "m.cas", source: "m" },
+        ],
+        folders: ["k", "x/y"],
+        link: ["m.cas", "k/boot.cas"],
+      }),
+    );
+    first.editor.select("k/boot.cas");
+    first.editor.setSource("m.cas", "m2");
+    vi.advanceTimersByTime(ASSEMBLE_DELAY_MS);
+    const second = make({ saved: first.storage.value });
+    expect(second.editor.getProjectName()).toBe("os");
+    expect(second.editor.getFiles()).toEqual(first.editor.getFiles());
+    expect([...second.editor.getFolders()].sort()).toEqual([...first.editor.getFolders()].sort());
+    expect(second.editor.getLinkOrder()).toEqual(["m.cas", "k/boot.cas"]);
+    expect(second.editor.getSelected()).toBe("k/boot.cas");
+    expect(second.editor.getSource("m.cas")).toBe("m2");
+    expect(second.editor.isDirty()).toBe(true);
   });
 });

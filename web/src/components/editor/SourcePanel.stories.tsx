@@ -6,8 +6,9 @@ import { EditorContext } from "#/hooks/useEditor";
 import { type FakeEditorState, fakeEditor } from "#/stories/fakeEditor";
 import { TICK_BUILD, TICK_BUILD_WITH_ERRORS, TICK_FILE_NAME, TICK_SOURCE, TICK_SOURCE_WITH_ERRORS } from "#/stories/tickProgram";
 
-// 画面のデザインの段階 4a の「ソース」（エラーあり、アセンブル済み）。docs/design/basic/frontend.md 3.5 節。
-// 作り物の EditorView で描く（7.2 節）。書き換えは記録するだけなので、アセンブルし直さない（印は前の結果のものを写す）。
+// 画面のデザインの段階 4b の「ソース」（エラーあり、アセンブル済み）。docs/design/basic/frontend.md 3.5 節。
+// 作り物の EditorView で描く（detail/frontend.md 5.2 節）。書き換えとファイルの選び直しは記録するだけなので、
+// アセンブルし直さず（印は前の結果のものを写す）、問題の一覧でほかのファイルの問題を押しても選んでいるファイルは変わらない。
 // 高さは置いた場所に合わせるので、画面に近い高さの箱に入れる。
 type Args = { editor: FakeEditorState };
 
@@ -33,12 +34,12 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-// デザインのエラーあり: 8 行の #A と 22 行の ld に波線と理由。番地の列は消える。問題を押すとその行と桁へ移る
+// エラーあり: 8 行の #A と 22 行の ld に波線と理由、見出しは「エラー 2 件」。番地の列は消える。問題を押すとその行と桁へ移る
 export const WithErrors: Story = {
   args: { editor: { fileName: TICK_FILE_NAME, source: TICK_SOURCE_WITH_ERRORS, build: TICK_BUILD_WITH_ERRORS } },
 };
 
-// デザインのアセンブル済み: 番地の列と「アセンブル済み · N ワード」。問題はありません
+// デザインのアセンブル済み: 番地の列と「アセンブル済み」。問題はありません
 export const Assembled: Story = {
   args: { editor: { fileName: TICK_FILE_NAME, source: TICK_SOURCE, build: TICK_BUILD } },
 };
@@ -55,9 +56,9 @@ export const SeveralOnOneLine: Story = {
       build: {
         ...TICK_BUILD_WITH_ERRORS,
         errors: [
-          { file: TICK_FILE_NAME, line: 8, column: 15, message: "例: 1 つ目の誤り" },
-          { file: TICK_FILE_NAME, line: 8, column: 19, message: "16 進定数は # の後に 4 桁ちょうどで書く（#A）" },
-          { file: TICK_FILE_NAME, line: 27, column: 0, message: "例: 桁の分からない誤り" },
+          { file: TICK_FILE_NAME, line: 8, column: 15, message: "例: 1 つ目の誤り", stage: "assemble" },
+          { file: TICK_FILE_NAME, line: 8, column: 19, message: "16 進定数は # の後に 4 桁ちょうどで書く（#A）", stage: "assemble" },
+          { file: TICK_FILE_NAME, line: 27, column: 0, message: "例: 桁の分からない誤り", stage: "assemble" },
         ],
       },
     },
@@ -72,7 +73,7 @@ export const ManyProblems: Story = {
       source: TICK_SOURCE_WITH_ERRORS,
       build: {
         ...TICK_BUILD_WITH_ERRORS,
-        errors: Array.from({ length: 26 }, (_, i) => ({ file: TICK_FILE_NAME, line: i + 2, column: 9, message: `例: ${i + 2} 行の誤り` })),
+        errors: Array.from({ length: 26 }, (_, i) => ({ file: TICK_FILE_NAME, line: i + 2, column: 9, message: `例: ${i + 2} 行の誤り`, stage: "assemble" })),
       },
     },
   },
@@ -94,12 +95,66 @@ export const WideCharacters: Story = {
       ].join("\n"),
       build: {
         image: null,
+        programs: [],
         labels: [],
         lines: [],
         errors: [
-          { file: "wide.cas", line: 3, column: 21, message: "16 進定数は # の後に 4 桁ちょうどで書く（#ZZ）" },
-          { file: "wide.cas", line: 4, column: 10, message: "16 進定数は # の後に 4 桁ちょうどで書く（#XYZ）" },
+          { file: "wide.cas", line: 3, column: 21, message: "16 進定数は # の後に 4 桁ちょうどで書く（#ZZ）", stage: "assemble" },
+          { file: "wide.cas", line: 4, column: 10, message: "16 進定数は # の後に 4 桁ちょうどで書く（#XYZ）", stage: "assemble" },
         ],
+      },
+    },
+  },
+};
+
+// 複数のファイル（デザインの段階 4b に近い形）。見出しにフォルダの部分を gray-500 で出したパス。
+// 問題の一覧はすべてのファイルのもの: リンクのエラー（リンクの印）と、リンクしないファイル lib/old.cas のエラー。
+// 見出しの印は選んでいるファイルのアセンブルのエラーだけを数えるので、リンクのエラーしかない kernel/boot.cas は「アセンブル済み」
+const SEVERAL_FILES: FakeEditorState = {
+  projectName: "os",
+  files: {
+    "kernel/boot.cas": ["BOOT    START BEGIN", "        DS    16", "BEGIN   CALL  PUTC", "        RET", "        END", ""].join("\n"),
+    "lib/old.cas": ["OLD     START", "        ld    GR1,0", "        END", ""].join("\n"),
+    "main.cas": ["MAIN    START", "        RET", "        END", ""].join("\n"),
+  },
+  link: ["kernel/boot.cas", "main.cas"],
+  selected: "kernel/boot.cas",
+  build: {
+    image: null,
+    programs: [],
+    labels: [],
+    lines: [],
+    errors: [{ file: "kernel/boot.cas", line: 3, column: 15, message: "PUTC は定義されていない", stage: "link" }],
+  },
+  unlinkedErrors: [{ file: "lib/old.cas", line: 2, column: 9, message: "命令コードは英大文字で書く（ld）", stage: "assemble" }],
+};
+
+export const SeveralFiles: Story = {
+  args: { editor: SEVERAL_FILES },
+};
+
+// リンクしないファイルを選んでいるとき: 番地の列は出さない。見出しの印はそのファイルのアセンブルのエラーの数
+export const UnlinkedFile: Story = {
+  args: {
+    editor: {
+      ...SEVERAL_FILES,
+      selected: "lib/old.cas",
+    },
+  },
+};
+
+// ファイルが 1 つもないとき: 編集の部分の代わりに案内の文。見出しのパスと印は出さない
+export const NoFiles: Story = {
+  args: {
+    editor: {
+      files: {},
+      link: [],
+      build: {
+        image: null,
+        programs: [],
+        labels: [],
+        lines: [],
+        errors: [{ file: "", line: 0, column: 0, message: "プログラムが 1 つもない", stage: "link" }],
       },
     },
   },

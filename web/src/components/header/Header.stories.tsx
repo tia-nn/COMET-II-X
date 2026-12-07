@@ -6,6 +6,7 @@ import { SimContext } from "#/hooks/useSim";
 import type { AppMode } from "#/model";
 import { type FakeEditorState, fakeEditor } from "#/stories/fakeEditor";
 import { type FakeState, fakeSim } from "#/stories/fakeSim";
+import { KERNEL_EDITOR } from "#/stories/kernelProject";
 
 // 画面のデザインの段階 3 のヘッダー（実行の画面）と段階 4a のヘッダー（エディタの画面）。
 // 実行の画面の状態は「状態表示のバリエーション」の段階 3 までの状態。ファイルの欄はイメージのパネルにある（basic/frontend.md 2.5 節）。
@@ -30,7 +31,7 @@ const meta = {
   args: {
     state: { fileName: "add.mem", instructionCount: 5, speed: 10 },
     mode: "run",
-    editor: { fileName: "tick.cas" },
+    editor: KERNEL_EDITOR,
   },
   argTypes: { mode: { control: "inline-radio", options: ["run", "editor"] } },
   // mode の値を変えたら描き直す
@@ -65,26 +66,26 @@ export const PowerOffFailure: Story = {
   args: { state: { fileName: "add.mem", haltReason: 1, exitCode: 3, instructionCount: 41, speed: 10 } },
 };
 
-// 開いた直後: 名前は untitled.cas
+// 開いた直後: プロジェクトの名前は untitled
 export const EditorUntitled: Story = {
   args: { mode: "editor", editor: {} },
 };
 
-// エディタの画面: tick.cas
+// エディタの画面: デザインの段階 4b のプロジェクト kernel
 export const EditorSaved: Story = {
   args: { mode: "editor" },
 };
 
-// エディタの画面で、tick.cas に保存していない変更がある。未保存の印は出さない（basic/frontend.md 3.2 節）ので、見た目は EditorSaved と同じ
+// エディタの画面で、プロジェクトに保存していない変更がある。未保存の印は出さない（basic/frontend.md 3.2 節）ので、見た目は EditorSaved と同じ
 export const EditorDirty: Story = {
-  args: { mode: "editor", editor: { fileName: "tick.cas", dirty: true } },
+  args: { mode: "editor", editor: { ...KERNEL_EDITOR, dirty: true } },
 };
 
-// 長い名前は … で省略する
+// 長いプロジェクトの名前は … で省略する
 export const EditorLongName: Story = {
   args: {
     mode: "editor",
-    editor: { fileName: "interrupt-timer-and-display.cas" },
+    editor: { ...KERNEL_EDITOR, projectName: "interrupt-timer-and-display" },
   },
 };
 

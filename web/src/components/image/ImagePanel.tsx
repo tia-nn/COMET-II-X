@@ -3,7 +3,7 @@ import { Panel } from "#/components/common/Panel";
 import { LoadFromEditorIcon } from "#/components/icon/LoadFromEditorIcon";
 import { FileInput } from "#/components/image/FileInput";
 import { IMAGE_LINE_HEIGHT, ImageLine } from "#/components/image/ImageLine";
-import { hexFileName } from "#/editor/sourceMarks";
+import { imageFileName } from "#/editor/EditorController";
 import { useEditor } from "#/hooks/useEditor";
 import { useSim } from "#/hooks/useSim";
 import { imageIndex, imagePanelViewModel } from "#/viewModel/imagePanel";
@@ -62,7 +62,7 @@ export function ImagePanel() {
             label: "エディタから読み込む",
             icon: <LoadFromEditorIcon />,
             onClick: () => {
-              if (editorImage !== null) actions.open(hexFileName(editor.getFileName()), editorImage);
+              if (editorImage !== null) actions.open(imageFileName(editor.getProjectName()), editorImage);
             },
             disabled: editorImage === null,
             title: editorImage === null ? "ソースにエラーがあります" : undefined,
