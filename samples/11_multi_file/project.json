@@ -1,0 +1,9 @@
+{
+  "format": "comet2x-project",
+  "version": 1,
+  "link": [
+    "main.cas",
+    "lib/display.cas",
+    "lib/number.cas"
+  ]
+}

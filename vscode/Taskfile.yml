@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+
+# VS Code 拡張機能（vscode/）のタスク。ルートの Taskfile.yml から `vscode` 名前空間で include される。
+# build と test は先にコアのビルド（:build）を走らせる。
+version: "3"
+
+tasks:
+  build:
+    desc: Type-check and bundle the VS Code extension into vscode/dist/
+    deps:
+      - :build
+    cmds:
+      - npm run build
+
+  test:
+    desc: Run the VS Code extension tests (Vitest)
+    deps:
+      - :build
+    cmds:
+      - npm test
+
+  lint:
+    desc: Check formatting and run the Biome linter on the VS Code extension
+    cmds:
+      - npm run lint
+
+  format:
+    desc: Format the VS Code extension and apply safe Biome fixes in place
+    cmds:
+      - npm run format
+
+  package:
+    desc: Build and package the VS Code extension as a .vsix file
+    deps:
+      - :build
+    cmds:
+      - npm run package

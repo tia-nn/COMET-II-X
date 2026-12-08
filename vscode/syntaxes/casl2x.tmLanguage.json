@@ -1,0 +1,156 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "CASL II/X",
+  "scopeName": "source.casl2x",
+  "patterns": [{ "include": "#comment-line" }, { "include": "#statement-line" }],
+  "repository": {
+    "comment-line": {
+      "name": "comment.line.semicolon.casl2x",
+      "match": "^[ \\t]*;.*$"
+    },
+    "statement-line": {
+      "patterns": [{ "include": "#no-operand-line" }, { "include": "#control-register-line" }, { "include": "#general-statement-line" }]
+    },
+    "no-operand-line": {
+      "match": "^(?:([^\\s;]+))?[ \\t]+(NOP|RET|IRET|EI|DI|HLT|END|RPUSH|RPOP)(?=[ \\t;]|$)(?:[ \\t]+((?:;.*)?)|(;.*))?$",
+      "captures": {
+        "1": { "name": "entity.name.label.casl2x" },
+        "2": {
+          "patterns": [{ "include": "#opcode" }]
+        },
+        "3": { "name": "comment.line.semicolon.casl2x" },
+        "4": { "name": "comment.line.semicolon.casl2x" }
+      }
+    },
+    "control-register-line": {
+      "match": "^(?:([^\\s;]+))?[ \\t]+(LDC|STC)(?:[ \\t]+((?:(?:'(?:''|[^'])*(?:'|$))|[^\\s;'])+))?(?:[ \\t]+((?:;.*)|(?:[^;].*)))?$",
+      "captures": {
+        "1": { "name": "entity.name.label.casl2x" },
+        "2": { "name": "keyword.mnemonic.privileged.casl2x" },
+        "3": {
+          "patterns": [{ "include": "#control-register-operands" }]
+        },
+        "4": {
+          "patterns": [{ "include": "#trailing-comment" }]
+        }
+      }
+    },
+    "general-statement-line": {
+      "match": "^(?:([^\\s;]+))?(?:[ \\t]+([^\\s;]+)(?:[ \\t]+((?:(?:'(?:''|[^'])*(?:'|$))|[^\\s;'])+))?(?:[ \\t]+((?:;.*)|(?:[^;].*)))?)?(;.*)?$",
+      "captures": {
+        "1": { "name": "entity.name.label.casl2x" },
+        "2": {
+          "patterns": [{ "include": "#opcode" }]
+        },
+        "3": {
+          "patterns": [{ "include": "#operands" }]
+        },
+        "4": {
+          "patterns": [{ "include": "#trailing-comment" }]
+        },
+        "5": { "name": "comment.line.semicolon.casl2x" }
+      }
+    },
+    "opcode": {
+      "patterns": [
+        {
+          "name": "keyword.control.directive.casl2x",
+          "match": "^(START|END|DS|DC|ORG|GLOBAL|MACRO)$"
+        },
+        {
+          "name": "keyword.mnemonic.privileged.casl2x",
+          "match": "^(LDC|STC|IRET|EI|DI|HLT)$"
+        },
+        {
+          "name": "keyword.mnemonic.casl2x",
+          "match": "^(NOP|LD|ST|LAD|ADDA|SUBA|ADDL|SUBL|AND|OR|XOR|CPA|CPL|SLA|SRA|SLL|SRL|JMI|JNZ|JZE|JUMP|JPL|JOV|PUSH|POP|CALL|RET|SVC)$"
+        },
+        {
+          "name": "support.function.macro.casl2x",
+          "match": "^(RPUSH|RPOP)$"
+        },
+        {
+          "name": "entity.name.function.macro.casl2x",
+          "match": "^[^\\s;]+$"
+        }
+      ]
+    },
+    "control-register-operands": {
+      "patterns": [
+        {
+          "match": "^([^,]*),(SP|VTB|KSP|DSP)(?=$|,)",
+          "captures": {
+            "1": {
+              "patterns": [{ "include": "#operands" }]
+            },
+            "2": { "name": "variable.language.control-register.casl2x" }
+          }
+        },
+        { "include": "#operands" }
+      ]
+    },
+    "operands": {
+      "patterns": [
+        { "include": "#string-literal" },
+        { "include": "#literal-prefix" },
+        { "include": "#register" },
+        { "include": "#macro-param" },
+        { "include": "#hex-number" },
+        { "include": "#decimal-number" }
+      ]
+    },
+    "string-literal": {
+      "name": "string.quoted.single.casl2x",
+      "begin": "'",
+      "end": "'|$",
+      "patterns": [
+        {
+          "name": "constant.character.escape.casl2x",
+          "match": "''"
+        }
+      ]
+    },
+    "literal-prefix": {
+      "match": "(^|,)(=)",
+      "captures": {
+        "2": { "name": "keyword.operator.literal.casl2x" }
+      }
+    },
+    "register": {
+      "match": "(^|[=,])(GR[0-7])(?=$|,)",
+      "captures": {
+        "2": { "name": "variable.language.register.casl2x" }
+      }
+    },
+    "macro-param": {
+      "match": "(^|[=,])(&[A-Z][A-Z0-9]*)(?=$|,)",
+      "captures": {
+        "2": { "name": "variable.parameter.casl2x" }
+      }
+    },
+    "hex-number": {
+      "match": "(^|[=,])(#[0-9A-Fa-f]+)(?=$|,)",
+      "captures": {
+        "2": { "name": "constant.numeric.hex.casl2x" }
+      }
+    },
+    "decimal-number": {
+      "match": "(^|[=,])([+-]?[0-9]+)(?=$|,)",
+      "captures": {
+        "2": { "name": "constant.numeric.decimal.casl2x" }
+      }
+    },
+    "trailing-comment": {
+      "patterns": [
+        {
+          "name": "comment.line.semicolon.casl2x",
+          "match": "^;.*$"
+        },
+        {
+          "name": "comment.line.implicit.casl2x",
+          "match": "^[^;].*$"
+        }
+      ]
+    }
+  }
+}

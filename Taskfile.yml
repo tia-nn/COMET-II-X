@@ -18,6 +18,9 @@ includes:
   web:
     taskfile: ./web/Taskfile.yml
     dir: ./web
+  vscode:
+    taskfile: ./vscode/Taskfile.yml
+    dir: ./vscode
 
 tasks:
   build:
@@ -30,6 +33,7 @@ tasks:
     deps:
       - tests:test
       - web:test
+      - vscode:test
 
   # フォーマッタ・リンターはHaxeのソースすべて（sim/とtests/）にまとめてかける。
   # 設定はルートのhxformat.json（formatterが対象ファイルから親ディレクトリへ探す）と
@@ -52,8 +56,9 @@ tasks:
       - npm exec haxelib run checkstyle -- --exitcode --nostyle -s sim -s tests
 
   lint:
-    desc: Check formatting, run checkstyle, and lint the frontend
+    desc: Check formatting, run checkstyle, and lint the frontend and VS Code extension
     deps:
       - format-check
       - checkstyle
       - web:lint
+      - vscode:lint

@@ -1,0 +1,32 @@
+; lib/display.cas: ディスプレイ（80 桁 × 25 行、#E000〜）への描画サブルーチン集
+;
+; 公開するラベル（GLOBAL）:
+;   POSADR: 行 GR1（0〜24）と桁 GR2（0〜79）から表示番地を計算し GR0 に返す
+;   PUTS:   表示番地 GR1 へ、文字列先頭 GR2 から GR3 文字分を描画する
+
+DISP    START
+        GLOBAL POSADR,PUTS
+
+; POSADR: GR0 ← #E000 + GR1 * 128 + GR2
+POSADR  RPUSH
+        SLL   GR1,7           ; 行番号 × 128（ディスプレイの 1 行の間隔）
+        ADDL  GR1,GR2         ; + 桁番号
+        LAD   GR0,#E000
+        ADDL  GR0,GR1         ; #E000 + オフセット
+        RPOP
+        RET
+
+; PUTS: 番地 GR1 へ、文字列 GR2 から GR3 文字を順に書く
+PUTS    RPUSH
+LOOP    CPL   GR3,=0          ; 残り文字数が 0 なら終了
+        JZE   DONE
+        LD    GR4,0,GR2       ; 1 文字読み出し
+        ST    GR4,0,GR1       ; ディスプレイへ書き込み
+        LAD   GR1,1,GR1
+        LAD   GR2,1,GR2
+        SUBA  GR3,=1
+        JUMP  LOOP
+DONE    RPOP
+        RET
+
+        END

@@ -30,6 +30,7 @@ COMET II/X の各パーツを、どう実装するかを書く場所。基本設
 | `simulator.md` | [コアの API と出力の渡し方](basic/simulator.md) | [中核と外側の層の分け方、コアの内部の作り、ディレクトリとビルド](detail/simulator.md) | 段階 1〜 |
 | `frontend.md` | [画面の設計。実行の画面、エディタの画面、見た目](basic/frontend.md) | [アーキテクチャ、実行の制御、画面の部品、テストと Storybook](detail/frontend.md) | 段階 1〜 |
 | `casl2x.md` | [`Casl2x` の API。入口、ラベルの表、行の表、エラー](basic/casl2x.md) | [アセンブラとリンカの構成と処理の流れ、命令表、テスト](detail/casl2x.md) | 段階 4〜 |
+| `vscode.md` | [VS Code 拡張機能。色分け、診断、ホバー、補完、ジャンプ、project.json](basic/vscode.md) | [実装構成、層の分け方、project.json 探索、ビルドとテスト](detail/vscode.md) | 段階 4b〜 |
 | `test.md` | — | [テストの仕組み。手書きテストの置き場所と実行方法、ランダム生成器](detail/test.md) | 段階 1〜（段階 3 まで書いた） |
 | `lint.md` | — | [フォーマッタ・リンター（Haxe・Biome）の設定の意図](detail/lint.md) | 段階 1〜 |
 | `rtl.md` | — | COMET II/X Core の RTL。マイクロアーキテクチャ、メモリのインタフェース、テストベンチとトレースの出力 | R1 |

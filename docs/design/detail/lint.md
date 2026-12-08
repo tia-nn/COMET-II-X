@@ -14,7 +14,7 @@
 - 命名: 普通のフィールドは camelCase と UPPER_CASE のどちらも許す（`GR`・`SP`・`PR` のようなレジスタ名を仕様どおりに書くため）。enum のコンストラクタは PascalCase。abstract のフィールドはどちらも許す。`static inline` の定数は UPPER_CASE、`static final` は UPPER_CASE と camelCase のどちらも許す。
 - VS Code の haxe-checkstyle 拡張が同梱する checkstyle は、lix で固定した版より古いことがある。結果が食い違ったら `npm run lint` を正とする。
 
-## フロントエンド（`biome.jsonc`・`web/biome.jsonc`）
+## フロントエンド・VS Code 拡張機能（`biome.jsonc`・`web/biome.jsonc`・`vscode/biome.jsonc`）
 
-- ルートの `biome.jsonc` は、リポジトリのルートを開いた VS Code の Biome 拡張が設定を見つけられるよう配置している。対象を `web/**` のみに限定し（`.gitignore` 連携、スペース 2 インデント・1 行 160 文字）、ルートの JSON や Haxe 側の `.d.ts` には触れない。
-- 細かいリントルール（`recommended`）、`organizeImports`、文字列のクォート、Tailwind CSS（`@theme`・`@apply`）の構文設定は `web/biome.jsonc` に置く。
+- ルートの `biome.jsonc` は、リポジトリのルートを開いた VS Code の Biome 拡張が設定を見つけられるよう配置している。対象を `web/**` と `vscode/**` に限定し（`.gitignore` 連携、スペース 2 インデント・1 行 160 文字）、ルートの JSON や Haxe 側の `.d.ts` には触れない。
+- 細かいリントルール（`recommended`）、`organizeImports`、文字列のクォート設定は `web/biome.jsonc` と `vscode/biome.jsonc` に置く（`web/` 側は加えて Tailwind CSS の構文設定を持つ）。

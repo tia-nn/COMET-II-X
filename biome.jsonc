@@ -10,10 +10,10 @@
     "clientKind": "git",
     "useIgnoreFile": true
   },
-  // 扱うのは web/ の下だけ。ルートの JSON や sim/ の .d.ts（Haxe の側のファイル）には触れない。
-  // web/ の下のファイルには web/biome.jsonc の files.includes が使われる
+  // 扱うのは web/ と vscode/ の下だけ。ルートの JSON や sim/ の .d.ts（Haxe の側のファイル）には触れない。
+  // 各サブディレクトリの files.includes が使われる
   "files": {
-    "includes": ["web/**"]
+    "includes": ["web/**", "vscode/**"]
   },
   // 整形の設定は、この設定ファイル自身にも使われるのでここに置く。
   // 今のコードの書き方に合わせる（スペース 2 つのインデント）。1 行の長さは Haxe の側（haxe-formatter の既定）と同じ 160 文字

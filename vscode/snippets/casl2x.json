@@ -1,0 +1,17 @@
+{
+  "Program Template": {
+    "prefix": "start",
+    "body": ["${1:NAME}\tSTART\t${2}", "\t${0}", "\tEND"],
+    "description": "通常のプログラム・サブルーチンの雛形（START 〜 END）"
+  },
+  "Kernel Start Program Template": {
+    "prefix": "kstart",
+    "body": ["${1:MAIN}\tSTART\t${2:BEGIN}", "\tDS\t16\t\t; ベクタ表領域 (0x0000〜0x000F)", "${2:BEGIN}\t${0}", "\tEND"],
+    "description": "先頭プログラム（ベクタ領域 16 ワード確保付き）の雛形"
+  },
+  "Macro Definition Template": {
+    "prefix": "macro",
+    "body": ["${1:NAME}\tMACRO\t${2:&A}", "\t${0}", "\tEND"],
+    "description": "マクロ定義の雛形（MACRO 〜 END）"
+  }
+}

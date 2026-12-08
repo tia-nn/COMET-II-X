@@ -1,0 +1,93 @@
+{
+  "name": "casl2x",
+  "displayName": "CASL II/X",
+  "description": "CASL II/X language support for COMET II/X",
+  "version": "0.1.0",
+  "publisher": "comet2x",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Linters",
+    "Snippets"
+  ],
+  "main": "./dist/extension.js",
+  "imports": {
+    "#/*": [
+      "./src/*",
+      "./src/*.ts"
+    ]
+  },
+  "activationEvents": [
+    "onLanguage:casl2x",
+    "workspaceContains:**/project.json"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "casl2x",
+        "aliases": [
+          "CASL II/X",
+          "casl2x"
+        ],
+        "extensions": [
+          ".cas"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "casl2x",
+        "scopeName": "source.casl2x",
+        "path": "./syntaxes/casl2x.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "casl2x",
+        "path": "./snippets/casl2x.json"
+      }
+    ],
+    "configuration": {
+      "title": "CASL II/X",
+      "properties": {
+        "casl2x.diagnostics.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "アセンブラ・リンカによるリアルタイム診断を有効にする"
+        },
+        "casl2x.diagnostics.debounceMs": {
+          "type": "number",
+          "default": 300,
+          "minimum": 0,
+          "description": "入力停止から診断を実行するまでの待ち時間（ミリ秒）"
+        },
+        "casl2x.project.configFile": {
+          "type": "string",
+          "default": "project.json",
+          "description": "複数ファイル構成を検出するための設定ファイル名"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "npm run typecheck && node esbuild.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "biome check",
+    "format": "biome check --write",
+    "package": "npm run build && vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.9",
+    "@types/node": "26.6.11",
+    "@types/vscode": "^1.90.0",
+    "@vscode/vsce": "^3.0.0",
+    "esbuild": "^0.28.0",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

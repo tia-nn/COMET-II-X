@@ -1,0 +1,44 @@
+; lib/number.cas: 16 ビット数値の文字列変換サブルーチン集
+;
+; 公開するラベル（GLOBAL）:
+;   TOHEX: GR1（符号なし 16 ビット）を 16 進 4 桁の文字列として GR2 指す領域へ書く
+;   TODEC: GR1（符号なし 16 ビット）を 10 進 5 桁の文字列（0 埋め）として GR2 指す領域へ書く
+
+NUM     START
+        GLOBAL TOHEX,TODEC
+
+; TOHEX: GR1 の 16 ビット値を上位ニブルから 4 文字の 16 進 ASCII 文字へ変換
+TOHEX   RPUSH
+        LAD   GR3,4           ; 4 桁
+LOOP    LD    GR4,GR1
+        SRL   GR4,12          ; 上位 4 ビットを最下位へ
+        LD    GR5,HEXCHR,GR4  ; '0'〜'F' を引く
+        ST    GR5,0,GR2
+        SLL   GR1,4           ; 次の 4 ビットへ
+        LAD   GR2,1,GR2
+        SUBA  GR3,=1
+        JNZ   LOOP
+        RPOP
+        RET
+
+; TODEC: GR1 の符号なし 16 ビット値を 10000, 1000, 100, 10, 1 の各桁へ変換
+TODEC   RPUSH
+        LAD   GR3,0           ; POW10 の添字（0〜4）
+DLOOP   LD    GR4,POW10,GR3   ; 位の基準値
+        LAD   GR5,#0030       ; 桁の文字（'0' = #0030）
+SUB     CPL   GR1,GR4         ; GR1 < 位の基準値 なら次の位へ
+        JMI   NEXT
+        SUBL  GR1,GR4
+        LAD   GR5,1,GR5       ; 桁を 1 増やす
+        JUMP  SUB
+NEXT    ST    GR5,0,GR2
+        LAD   GR2,1,GR2
+        LAD   GR3,1,GR3
+        CPL   GR3,=5
+        JNZ   DLOOP
+        RPOP
+        RET
+
+HEXCHR  DC    '0123456789ABCDEF'
+POW10   DC    10000,1000,100,10,1
+        END

@@ -1,0 +1,70 @@
+; 11_multi_file/main.cas: 複数ファイルリンクのサンプルプロジェクト
+;
+; project.json の link 順に main.cas, lib/display.cas, lib/number.cas を連結し、
+; ユーザー定義マクロ PUTSTR・特権命令 LDC・他ファイルのサブルーチン（POSADR, PUTS, TOHEX, TODEC）を使って
+; SP / VTB の初期値と 1〜100 の総和をディスプレイ（#E000〜）に表示して終了コード 0 で停止する。
+
+; ---- マクロ定義 ----
+; PUTSTR &ROW,&COL,&STR,&LEN: 指定行・桁に文字列を描画する
+PUTSTR  MACRO &ROW,&COL,&STR,&LEN
+        LAD   GR1,&ROW
+        LAD   GR2,&COL
+        CALL  POSADR
+        LD    GR1,GR0
+        LAD   GR2,&STR
+        LAD   GR3,&LEN
+        CALL  PUTS
+        END
+
+; ---- メインプログラム ----
+MAIN    START BEGIN
+        DS    16              ; ベクタ表領域（0x0000〜0x000F）
+
+BEGIN   LDC   GR1,SP          ; リセット時の SP（#E000）を 16 進文字列へ
+        LAD   GR2,SPHEX
+        CALL  TOHEX
+
+        LDC   GR1,VTB         ; リセット時の VTB（#0000）を 16 進文字列へ
+        LAD   GR2,VTBHEX
+        CALL  TOHEX
+
+        ; 1〜100 の総和（5050 = #13BA）を計算（同名ローカルラベル LOOP の動作確認も兼ねる）
+        LAD   GR1,0
+        LAD   GR2,1
+LOOP    ADDL  GR1,GR2
+        LAD   GR2,1,GR2
+        CPL   GR2,=101
+        JNZ   LOOP
+
+        LAD   GR2,SUMDEC
+        CALL  TODEC           ; 10 進 5 桁へ変換
+        LAD   GR2,SUMHEX
+        CALL  TOHEX           ; 16 進 4 桁へ変換（TOHEX は GR1 を消費しないよう RPUSH で保護済み）
+
+        ; 結果をディスプレイへ出力
+        PUTSTR 0,0,TITLE,28
+        PUTSTR 1,0,RULE,28
+        PUTSTR 3,0,SPROW,11
+        PUTSTR 4,0,VTBROW,11
+        PUTSTR 6,0,SUMROW,26
+
+        LAD   GR0,0           ; 終了コード 0 で電源オフ
+        ST    GR0,#FF01
+
+; ---- 表示用データ ----
+TITLE   DC    'COMET II/X MULTI-FILE SAMPLE'
+RULE    DC    '============================'
+
+SPROW   DC    'SP  = #'
+SPHEX   DS    4
+
+VTBROW  DC    'VTB = #'
+VTBHEX  DS    4
+
+SUMROW  DC    'SUM 1..100 = '
+SUMDEC  DS    5
+        DC    ' (#'
+SUMHEX  DS    4
+        DC    ')'
+
+        END

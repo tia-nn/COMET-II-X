@@ -10,5 +10,9 @@ web/dist/
 web/storybook-static/
 web/tsconfig.tsbuildinfo
 
+### VS Code Extension ###
+vscode/dist/
+vscode/*.vsix
+
 ### Obsidian ###
 .obsidian

@@ -27,10 +27,11 @@ jobs:
         with:
           node-version: lts/*
           cache: npm
-          # ルートとweb/のpackage-lock.jsonの両方をキャッシュのキーにする
+          # ルート、web/、vscode/ の package-lock.json をキャッシュのキーにする
           cache-dependency-path: |
             package-lock.json
             web/package-lock.json
+            vscode/package-lock.json
 
       # lixのキャッシュ（Haxe本体とライブラリの実体）。.haxercとhaxe_librariesが変わったら作り直す
       - name: Cache Haxe toolchain and libraries
@@ -45,6 +46,10 @@ jobs:
       # フロントエンドの依存はweb/package.jsonに分けてある（docs/design/detail/frontend.md 2.2節）
       - name: Install web dependencies
         run: npm ci --prefix web
+
+      # VS Code 拡張機能の依存は vscode/package.json に分けてある（docs/design/detail/vscode.md）
+      - name: Install vscode dependencies
+        run: npm ci --prefix vscode
 
       # Haxe本体はhaxeのシムが初回に自動で取ってくるが、haxe_libraries/のライブラリは
       # 自動では取ってこないため、明示的にダウンロードする
@@ -61,6 +66,11 @@ jobs:
       - name: Build web
         if: ${{ !cancelled() }}
         run: npx task web:build
+
+      # VS Code 拡張機能の型検査（tsc）とバンドル（esbuild）。コアのビルドも先に走る
+      - name: Build vscode
+        if: ${{ !cancelled() }}
+        run: npx task vscode:build
 
       # テストが落ちてもフォーマット・リンターの結果は見たいので、前のステップの成否によらず走らせる
       - name: Lint (format check and checkstyle)

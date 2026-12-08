@@ -1,0 +1,11 @@
+src/**
+test/**
+node_modules/**
+tsconfig.json
+vitest.config.mts
+biome.jsonc
+esbuild.mjs
+Taskfile.yml
+**/*.map
+**/*.vsix
+.vscode-test/**
