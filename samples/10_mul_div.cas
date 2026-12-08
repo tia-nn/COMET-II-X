@@ -1,0 +1,291 @@
+; 10_mul_div: 乗算・除算のマクロ（符号なし 16 ビット）
+;
+; COMET II/X には乗算・除算の命令がなく、CASL II/X のマクロ本体にもラベルを書けない。
+; そこで、ループを持つ計算本体を別プログラム MATH のサブルーチン（UMUL、UDIV）に置き、
+; マクロ MUL / DIV で引数の受け渡し・レジスタの退避復元・CALL を包む構成にしている。
+; （標準マクロ IN / OUT が SVC を包むのと同じ考え方。）
+;
+; マクロの使い方:
+;   MUL &DST,&SRC       ; &DST ← (&DST) × (&SRC) の下位 16 ビット
+;   DIV &Q,&REM,&SRC    ; &Q ← (&Q) ÷ (&SRC) の商、&REM ← 余り
+;
+; 制約:
+;   - &DST、&Q、&REM には GR0〜GR7 を書く（&Q と &REM には別のレジスタを指定する）。
+;   - &SRC には GR0〜GR7、ラベル（メモリ）、リテラル（=10 など）を書ける。
+;     指標レジスタ付き（TBL,GR1 など）は書けない（コンマで実引数が分かれるため）。
+;   - &DST（DIV では &Q と &REM）以外の汎用レジスタ（GR0〜GR7）と SP は保存する。
+;   - ワーク領域（MWORK0〜MWORK2）を共有するため、割り込みハンドラとの併用（再入）はできない。
+;
+; このサンプルは、MUL と DIV を使って九九の表（1〜9）と 16 ビット計算の例を
+; ディスプレイ（#E000〜）に表示し、終了コード 0 で電源オフして止まる。
+
+; ---- マクロ定義 ----
+
+; MUL &DST,&SRC: &DST ← (&DST) × (&SRC)（符号なし 16 ビット、下位 16 ビット）
+; FR は結果（&DST）の値に応じて設定され、OF = 0。
+MUL     MACRO &DST,&SRC
+        ST    GR7,MWORK0      ; GR7 を退避（全レジスタ無傷）
+        LD    GR7,&DST        ; &DST が GR7 でも退避前の値を読める
+        ST    GR7,MWORK1      ; 第 1 引数（被乗数）
+        LD    GR7,MWORK0      ; GR7 を一旦戻す（&SRC が GR7 の場合に備える）
+        LD    GR7,&SRC
+        ST    GR7,MWORK2      ; 第 2 引数（乗数）
+        LD    GR7,MWORK0      ; GR7 を戻してから呼び出す
+        CALL  UMUL
+        LD    &DST,MWORK1     ; 結果を書く
+        END
+
+; DIV &Q,&REM,&SRC: (&Q) ÷ (&SRC) の商を &Q に、余りを &REM に格納（符号なし 16 ビット）
+; 除数が 0 のときは商 = #FFFF、余り = 被除数。FR は &REM の値に応じて設定され、OF = 0。
+DIV     MACRO &Q,&REM,&SRC
+        ST    GR7,MWORK0      ; GR7 を退避
+        LD    GR7,&Q
+        ST    GR7,MWORK1      ; 第 1 引数（被除数）
+        LD    GR7,MWORK0      ; GR7 を一旦戻す
+        LD    GR7,&SRC
+        ST    GR7,MWORK2      ; 第 2 引数（除数）
+        LD    GR7,MWORK0      ; GR7 を戻してから呼び出す
+        CALL  UDIV
+        LD    &Q,MWORK1       ; 商を書く
+        LD    &REM,MWORK2     ; 余りを書く
+        END
+
+; ---- メインプログラム: 九九の表と 16 ビット計算例を表示 ----
+MAIN    START BEGIN
+        DS    16              ; ベクタ表は使わない
+
+BEGIN   LAD   GR7,#E000       ; 行 0: タイトル
+        LAD   GR1,TITLE
+        LD    GR2,TITLEL
+        CALL  PRTSTR
+
+        LAD   GR7,#E080       ; 行 1: 列見出し（#E000 + 128）
+        LAD   GR1,HDR1
+        LD    GR2,HDRLEN
+        CALL  PRTSTR
+
+        LAD   GR7,#E100       ; 行 2: 区切り線（#E000 + 256）
+        LAD   GR1,HDR2
+        LD    GR2,HDRLEN
+        CALL  PRTSTR
+
+        ; 九九の表（行 i = 1..9、列 j = 1..9）
+        LAD   GR1,1           ; i = 1
+ROWLP   LAD   GR7,2,GR1       ; 表示行 = i + 2
+        MUL   GR7,=128        ; 行のオフセット = 行 × 128
+        LAD   GR7,#E000,GR7   ; 行の先頭番地
+
+        LAD   GR3,#0020       ; 行見出し「 i |」
+        ST    GR3,0,GR7
+        LAD   GR3,#0030,GR1   ; '0' + i
+        ST    GR3,1,GR7
+        LAD   GR3,#0020
+        ST    GR3,2,GR7
+        LAD   GR3,#007C       ; '|'
+        ST    GR3,3,GR7
+        LAD   GR7,4,GR7
+
+        LAD   GR2,1           ; j = 1
+COLLP   LD    GR3,GR1
+        MUL   GR3,GR2         ; GR3 = i × j
+        DIV   GR3,GR4,=10     ; GR3 = 十の位、GR4 = 一の位
+
+        LAD   GR5,#0020       ; 区切りの空白
+        ST    GR5,0,GR7
+        LD    GR3,GR3         ; 十の位が 0 なら空白にする
+        JNZ   TENS
+        LAD   GR3,#0020
+        JUMP  PUTTEN
+TENS    LAD   GR3,#0030,GR3
+PUTTEN  ST    GR3,1,GR7
+        LAD   GR4,#0030,GR4
+        ST    GR4,2,GR7
+        LAD   GR7,3,GR7
+
+        LAD   GR2,1,GR2
+        CPL   GR2,=10
+        JNZ   COLLP
+
+        LAD   GR1,1,GR1
+        CPL   GR1,=10
+        JNZ   ROWLP
+
+        ; 行 13: 16 ビット計算の見出し
+        LAD   GR7,13
+        MUL   GR7,=128
+        LAD   GR7,#E000,GR7
+        LAD   GR1,EXHDR
+        LD    GR2,EXHDRL
+        CALL  PRTSTR
+
+        ; 行 14: 123 * 456 = 56088
+        LAD   GR7,14
+        MUL   GR7,=128
+        LAD   GR7,#E000,GR7
+        LAD   GR1,EX1
+        LD    GR2,EX1L
+        CALL  PRTSTR
+        LAD   GR1,123
+        MUL   GR1,=456
+        CALL  PRTDEC
+
+        ; 行 15: 56088 / 789 = 71 R 69
+        LAD   GR7,15
+        MUL   GR7,=128
+        LAD   GR7,#E000,GR7
+        LAD   GR1,EX2
+        LD    GR2,EX2L
+        CALL  PRTSTR
+        LD    GR1,=56088
+        DIV   GR1,GR2,=789
+        PUSH  0,GR2           ; 余りを退避
+        CALL  PRTDEC          ; 商（GR1）
+        LAD   GR1,REMTXT
+        LD    GR2,REMLEN
+        CALL  PRTSTR          ; ' R '
+        POP   GR1
+        CALL  PRTDEC          ; 余り
+
+        ; 行 16: 65535 / 7 = 9362 R 1
+        LAD   GR7,16
+        MUL   GR7,=128
+        LAD   GR7,#E000,GR7
+        LAD   GR1,EX3
+        LD    GR2,EX3L
+        CALL  PRTSTR
+        LAD   GR1,#FFFF
+        DIV   GR1,GR2,=7
+        PUSH  0,GR2           ; 余りを退避
+        CALL  PRTDEC          ; 商（GR1）
+        LAD   GR1,REMTXT
+        LD    GR2,REMLEN
+        CALL  PRTSTR          ; ' R '
+        POP   GR1
+        CALL  PRTDEC          ; 余り
+
+        LAD   GR0,0           ; 終了コード 0 で電源オフ
+        ST    GR0,#FF01
+
+; 文字列をディスプレイへ書く（GR1: 先頭番地、GR2: 長さ、GR7: 出力先 → 更新して返す）
+PRTSTR  PUSH  0,GR1
+        PUSH  0,GR2
+        PUSH  0,GR3
+        LD    GR2,GR2
+        JZE   PRTSE
+PRTSL   LD    GR3,0,GR1
+        ST    GR3,0,GR7
+        LAD   GR1,1,GR1
+        LAD   GR7,1,GR7
+        SUBA  GR2,=1
+        JNZ   PRTSL
+PRTSE   POP   GR3
+        POP   GR2
+        POP   GR1
+        RET
+
+; 符号なし 16 ビット整数を 10 進数で表示（GR1: 値、GR7: 出力先 → 更新して返す）
+PRTDEC  PUSH  0,GR1
+        PUSH  0,GR2
+        PUSH  0,GR3
+        LAD   GR3,0           ; 積んだ桁数
+PRTDL   DIV   GR1,GR2,=10     ; GR1 = 商、GR2 = 余り
+        LAD   GR2,#0030,GR2   ; '0' + 余り
+        PUSH  0,GR2
+        LAD   GR3,1,GR3
+        LD    GR1,GR1         ; 商が 0 になるまで繰り返す
+        JNZ   PRTDL
+PRTDO   POP   GR2
+        ST    GR2,0,GR7
+        LAD   GR7,1,GR7
+        SUBA  GR3,=1
+        JNZ   PRTDO
+        POP   GR3
+        POP   GR2
+        POP   GR1
+        RET
+
+TITLE   DC    '9x9 TABLE (MUL & DIV MACRO)'
+TITLEL  DC    27
+HDR1    DC    '   |  1  2  3  4  5  6  7  8  9'
+HDR2    DC    '---+---------------------------'
+HDRLEN  DC    31
+EXHDR   DC    '16-BIT EXAMPLES:'
+EXHDRL  DC    16
+EX1     DC    '  123 * 456 = '
+EX1L    DC    14
+EX2     DC    '  56088 / 789 = '
+EX2L    DC    16
+EX3     DC    '  65535 / 7 = '
+EX3L    DC    14
+REMTXT  DC    ' R '
+REMLEN  DC    3
+        END
+
+; ---- 演算サブルーチン（符号なし 16 ビット乗算・除算） ----
+MATH    START
+        GLOBAL UMUL,UDIV,MWORK0,MWORK1,MWORK2
+
+; UMUL: MWORK1 ← MWORK1 × MWORK2（下位 16 ビット）。全レジスタ保存
+UMUL    PUSH  0,GR1
+        PUSH  0,GR2
+        PUSH  0,GR3
+        PUSH  0,GR4
+        LD    GR1,MWORK1      ; a（被乗数）
+        LD    GR2,MWORK2      ; b（乗数）
+        LAD   GR3,0           ; acc = 0
+        JZE   MULDON          ; 乗数が 0 なら終了
+MULLP   LD    GR4,GR2
+        AND   GR4,=1          ; 最下位ビットを見る
+        JZE   MULNXT
+        ADDL  GR3,GR1         ; acc += a
+MULNXT  SLL   GR1,1           ; a <<= 1
+        SRL   GR2,1           ; b >>= 1
+        JNZ   MULLP
+MULDON  ST    GR3,MWORK1
+        POP   GR4
+        POP   GR3
+        POP   GR2
+        POP   GR1
+        RET
+
+; UDIV: MWORK1 ← MWORK1 ÷ MWORK2（商）、MWORK2 ← 余り。全レジスタ保存
+; 除数が 0 のときは商 = #FFFF、余り = 被除数
+UDIV    PUSH  0,GR1
+        PUSH  0,GR2
+        PUSH  0,GR3
+        PUSH  0,GR4
+        PUSH  0,GR5
+        LD    GR3,MWORK2      ; d（除数）
+        JZE   DIVZ            ; ゼロ除算
+        LAD   GR1,0           ; r（余り）= 0
+        LD    GR2,MWORK1      ; q（被除数 → 商）
+        LAD   GR4,16          ; 16 ビット分繰り返す
+DIVLP   LD    GR5,GR2
+        SRL   GR5,15          ; q の最上位ビット（0 または 1）
+        SLL   GR2,1           ; q <<= 1
+        SLL   GR1,1           ; r <<= 1（16 ビット除算の途中では桁溢れしない）
+        OR    GR1,GR5         ; r の bit0 に q の bit15 を入れる
+        CPL   GR1,GR3         ; r < d か？
+        JMI   DIVNXT
+        SUBL  GR1,GR3         ; r -= d
+        LAD   GR2,1,GR2       ; q |= 1
+DIVNXT  SUBA  GR4,=1
+        JNZ   DIVLP
+        ST    GR2,MWORK1      ; 商
+        ST    GR1,MWORK2      ; 余り
+        JUMP  DIVEND
+DIVZ    LD    GR1,MWORK1      ; ゼロ除算: 余り = 被除数、商 = #FFFF
+        ST    GR1,MWORK2
+        LAD   GR1,#FFFF
+        ST    GR1,MWORK1
+DIVEND  POP   GR5
+        POP   GR4
+        POP   GR3
+        POP   GR2
+        POP   GR1
+        RET
+
+MWORK0  DS    1               ; GR7 の一時退避
+MWORK1  DS    1               ; 第 1 引数 / 乗算結果・商
+MWORK2  DS    1               ; 第 2 引数 / 剰余
+        END
